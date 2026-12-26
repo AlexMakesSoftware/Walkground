@@ -1,0 +1,53 @@
+package io.github.alexmakessoftware.walkground
+
+import io.github.alexmakessoftware.walkground.world.Detail
+import io.github.alexmakessoftware.walkground.world.Mesh
+import io.github.alexmakessoftware.walkground.world.World
+import io.github.alexmakessoftware.walkground.world.buildStrip
+import java.util.concurrent.Executors
+
+private const val THREAD_NAME = "StripBuilder"
+
+/** Android runs this as background work, which can't hold up the drawing thread. */
+private const val THREAD_PRIORITY = Thread.NORM_PRIORITY - 1
+
+/** A strip's number and its triangles. */
+class BuiltStrip(val strip: Int, val mesh: Mesh)
+
+/**
+ * Builds strips on a thread of its own, one at a time, reusing one mesh. Every function must be called from the same
+ * thread, and none of them waits.
+ */
+class StripBuilder(private val world: World, private val detail: Detail) {
+    private val builderThread = Executors.newSingleThreadExecutor { work ->
+        Thread(work, THREAD_NAME).apply { priority = THREAD_PRIORITY }
+    }
+
+    /** Null from when a strip is asked for until it's released. */
+    private var spareMesh: Mesh? = Mesh()
+
+    @Volatile
+    private var finished: BuiltStrip? = null
+
+    /** Does nothing unless the previous strip has been taken and released. */
+    fun startBuilding(strip: Int) {
+        val mesh = spareMesh ?: return
+        spareMesh = null
+        builderThread.execute {
+            mesh.clear()
+            world.buildStrip(strip, detail, mesh)
+            finished = BuiltStrip(strip, mesh)
+        }
+    }
+
+    /** Hands a strip over once. Null when none is ready. */
+    fun finishedStrip(): BuiltStrip? = finished?.also { finished = null }
+
+    /** Its mesh may be used for the next strip, so [built] must not be read afterwards. */
+    fun release(built: BuiltStrip) {
+        spareMesh = built.mesh
+    }
+
+    /** Ends the thread, after any strip it's still building. Nothing can be built afterwards. */
+    fun finish() = builderThread.shutdown()
+}

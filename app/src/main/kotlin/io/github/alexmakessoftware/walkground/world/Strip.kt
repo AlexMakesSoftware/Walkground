@@ -57,9 +57,17 @@ private const val VERGE_GRASS_RANGE = 0.4
 
 /** The strips that should exist when the walker is [distance] metres along: one behind, their own and 11 ahead. */
 fun stripsAround(distance: Double): IntRange {
-    val own = floor(distance / STRIP_METRES).toInt()
+    val own = stripAt(distance)
     return own - STRIPS_BEHIND..own + STRIPS_AHEAD
 }
+
+/** The nearest strip that should exist but isn't among those [held], or null when none is missing. */
+fun nextStripToBuild(distance: Double, held: Set<Int>): Int? {
+    val own = stripAt(distance)
+    return stripsAround(distance).filter { it !in held }.minByOrNull { abs(it - own) }
+}
+
+private fun stripAt(distance: Double): Int = floor(distance / STRIP_METRES).toInt()
 
 /** Adds one strip of ground and everything growing or lying on it. */
 fun World.buildStrip(strip: Int, detail: Detail, into: Mesh) {

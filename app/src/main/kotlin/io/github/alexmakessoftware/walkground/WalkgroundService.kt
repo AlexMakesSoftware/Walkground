@@ -4,19 +4,25 @@ import android.hardware.display.DisplayManager
 import android.service.wallpaper.WallpaperService
 import android.view.Display
 import android.view.SurfaceHolder
+import io.github.alexmakessoftware.walkground.world.Detail
+import io.github.alexmakessoftware.walkground.world.World
+import kotlin.random.Random
 
 private const val MAX_FRAMES_PER_SECOND = 30
+
+/** How many different worlds there are, the same as in the prototype. */
+private const val SEED_COUNT = 1 shl 24
 
 /** What Android starts to show the wallpaper. */
 class WalkgroundService : WallpaperService() {
 
     override fun onCreateEngine(): Engine = WalkgroundEngine()
 
-    /** One running wallpaper. The preview and the applied wallpaper can run side by side, each with its own. */
+    /** One running wallpaper. The preview and the applied wallpaper can run side by side, each with its own world. */
     private inner class WalkgroundEngine : Engine() {
         private val screen = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
         private val renderThread = RenderThread(
-            SkyRenderer(),
+            WalkRenderer(World(seed = Random.nextInt(SEED_COUNT)), Detail.MEDIUM),
             FramePacer(MAX_FRAMES_PER_SECOND),
             screenRefreshRate = { screen.refreshRate },
         )

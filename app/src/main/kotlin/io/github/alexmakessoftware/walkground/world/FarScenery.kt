@@ -89,8 +89,18 @@ private const val CLOUD_DISTANCE_RANGE = 160
 private const val SLOWEST_CLOUD = 1.2
 private const val CLOUD_SPEED_RANGE = 1.4
 
+/** Clouds that drift this far right of the middle come back in from the same distance on the left. */
+private const val CLOUD_LIMIT_METRES = 800
+private const val CLOUD_WRAP_METRES = 2 * CLOUD_LIMIT_METRES
+
 /** A cloud, where it starts and how fast it drifts, in metres a second. */
 class Cloud(val mesh: Mesh, val start: Point, val speed: Double)
+
+/** Where it has drifted to, seen from the walker, after [seconds] of walking. */
+fun Cloud.positionAt(seconds: Double): Point {
+    val drifted = start.x + seconds * speed
+    return start.copy(x = (drifted + CLOUD_LIMIT_METRES) % CLOUD_WRAP_METRES - CLOUD_LIMIT_METRES)
+}
 
 /** Adds the mountains. Each corner's extra number is how snowy its face is, a plain number of about -0.4 to 1.4. */
 fun World.buildMountains(into: Mesh) = buildRange(MOUNTAINS, into) { height, column, row ->

@@ -10,11 +10,17 @@ import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
 import java.util.concurrent.CountDownLatch
+import kotlin.math.roundToInt
 
 private const val TAG = "RenderThread"
 
 private const val OPENGL_ES_VERSION = 3
 private const val BITS_PER_COLOUR = 8
+private const val DEPTH_BITS = 24
+
+/** How many points inside each pixel are checked for edges. More looks smoother and costs more. */
+private const val ANTIALIASING_SAMPLES = 4
+private const val NO_ANTIALIASING = 0
 
 /** Enough to get over losing the graphics once, without retrying for ever on a phone that can't draw. */
 private const val MAX_FAILED_FRAMES_IN_A_ROW = 3
@@ -42,7 +48,6 @@ class RenderThread(
     private var surfaceWidth = 0
     private var surfaceHeight = 0
 
-    private var refreshesUntilNextFrame = 0
     private var previousFrameNanos: Long? = null
     private var failedFramesInARow = 0
 
@@ -86,6 +91,7 @@ class RenderThread(
     fun finish() {
         runAndWait {
             stopDrawing()
+            sceneRenderer.finish()
             releaseGraphics()
             surface = null
         }
@@ -108,22 +114,25 @@ class RenderThread(
 
     private fun stopDrawing() {
         choreographer.removeFrameCallback(onScreenRefresh)
-        refreshesUntilNextFrame = 0
         previousFrameNanos = null
         failedFramesInARow = 0
     }
 
     private fun drawIfFrameIsDue(refreshNanos: Long) {
-        refreshesUntilNextFrame--
-        if (refreshesUntilNextFrame <= 0) {
-            drawFrame(refreshNanos)
-            refreshesUntilNextFrame = framePacer.refreshesPerFrame(screenRefreshRate())
-        }
+        if (isFrameDue(refreshNanos)) drawFrame(refreshNanos)
         if (failedFramesInARow < MAX_FAILED_FRAMES_IN_A_ROW) {
             choreographer.postFrameCallback(onScreenRefresh)
         } else {
             Log.e(TAG, "Giving up drawing until the wallpaper is next shown")
         }
+    }
+
+    /** Goes by time, because this thread isn't told about refreshes that happen while it's busy drawing. */
+    private fun isFrameDue(refreshNanos: Long): Boolean {
+        val previousNanos = previousFrameNanos ?: return true
+        val refreshRate = screenRefreshRate()
+        val refreshesSincePrevious = ((refreshNanos - previousNanos) / NANOS_PER_SECOND * refreshRate).roundToInt()
+        return refreshesSincePrevious >= framePacer.refreshesPerFrame(refreshRate)
     }
 
     private fun drawFrame(refreshNanos: Long) {
@@ -169,14 +178,19 @@ class RenderThread(
         return eglContext != EGL14.EGL_NO_CONTEXT
     }
 
+    private fun chooseConfig(): EGLConfig? =
+        chooseConfig(ANTIALIASING_SAMPLES) ?: chooseConfig(NO_ANTIALIASING)
+
     /** EGL lists the deepest colours first, so asking for 8 bits can return 10. This picks exactly 8. */
-    private fun chooseConfig(): EGLConfig? {
+    private fun chooseConfig(antialiasingSamples: Int): EGLConfig? {
         val wanted = intArrayOf(
             EGL14.EGL_RENDERABLE_TYPE, EGLExt.EGL_OPENGL_ES3_BIT_KHR,
             EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT,
             EGL14.EGL_RED_SIZE, BITS_PER_COLOUR,
             EGL14.EGL_GREEN_SIZE, BITS_PER_COLOUR,
             EGL14.EGL_BLUE_SIZE, BITS_PER_COLOUR,
+            EGL14.EGL_DEPTH_SIZE, DEPTH_BITS,
+            EGL14.EGL_SAMPLES, antialiasingSamples,
             EGL14.EGL_NONE,
         )
         val count = IntArray(1)
