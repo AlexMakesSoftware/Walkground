@@ -16,6 +16,17 @@ pull request:
 Say "the maintainer" where a person must be mentioned. Commits use the GitHub username and its noreply address, already
 set in this repository's git config; don't change it.
 
+## Build and check
+
+Needs a full JDK 17 or later (a JRE has no compiler) and the Android SDK with platform 36 and build tools 36.0.0. Point
+`ANDROID_HOME` at the SDK, and `JAVA_HOME` at the JDK if it isn't the default Java. Then, from the repository root:
+
+```
+./gradlew assembleDebug        # build; the APK lands in app/build/outputs/apk/debug/
+./gradlew testDebugUnitTest    # unit tests
+./gradlew lintDebug            # lint; any warning fails it
+```
+
 ## Agent skills
 
 ### Issue tracker
