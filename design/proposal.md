@@ -120,7 +120,7 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 | **Done:** [1. Bare wallpaper](https://github.com/AlexMakesSoftware/Walkground/issues/1) | A plain sky runs as a wallpaper on the A33 and stops completely when hidden |
 | **Done:** [2. Lie of the land](https://github.com/AlexMakesSoftware/Walkground/issues/2) | Path, ground, seasons and biomes as tested code, with nothing drawn yet |
 | **Done:** [3. Plants and strips](https://github.com/AlexMakesSoftware/Walkground/issues/3) | Plants, rocks, mountains and clouds, built in strips. Also tested code, with nothing drawn yet |
-| 4. Draw the walk | The prototype's scene on the phone |
+| **Done:** [4. Draw the walk](https://github.com/AlexMakesSoftware/Walkground/issues/4) | The prototype's scene on the phone |
 | 5. Battery test | **Decision point:** carry on, simplify or stop |
 | 6. Settings | An app icon, speed, level of detail, and a button straight to Android's preview. On the A33, live wallpapers are hidden in a menu in the wallpaper screen, so people can't be expected to find Walkground there |
 | 7. Battery Saver, heat and reliability | Includes long runs, restarts, rotation and Android 8.0 |
@@ -132,7 +132,7 @@ After that, decide on water, more biomes, or the next kind of environment.
 
 - **Automatic tests:** the same seed gives the same world; strips join without gaps; trees stay off the path; the number of strips stays fixed.
 - **On the A33 (Android 16):** battery use against a still wallpaper under the same conditions; processor and graphics load; frame timing; memory; temperature; and proof that drawing stops when hidden.
-- **During the battery test:** keep the phone unplugged, and stop the screen from dimming. The A33 can dim for up to 20 seconds before it switches off, which would skew the figures.
+- **During the battery test:** keep the phone unplugged, and stop the screen from dimming. The A33 can dim for up to 20 seconds before it switches off, which would skew the figures. If the cost is too high, try it without antialiasing first: it's one constant in `RenderThread`. In a debug build, the drawing thread used 8 to 10 ms of processor time a frame, over half of it outside our own drawing code.
 - **Long runs:** at least 60 minutes of constant drawing to look for heat, slowing down or growing memory.
 - **Results** are written up in the repository, including any limits found on particular phones.
 - **Battery limit:** at most 2 percentage points more per hour than a still wallpaper, with the home screen showing constantly and the same brightness. Aim for under 1. If the home screen is visible for 30 minutes a day in total, the limit works out at about 1% of the battery a day. This is our own figure: a search found no agreed standard, and the published percentages gave no traceable measurements.
@@ -145,4 +145,4 @@ GPL-3.0-or-later. Anyone who distributes a modified version must publish its sou
 ## 8. Still open
 
 - **Rotating the applied wallpaper on a phone.** The A33's home screen didn't rotate during testing. Ticket 7 covers it.
-- **Recovering from a real graphics driver failure.** Only a simulated loss has been tested.
+- **Recovering from a real graphics driver failure.** Only a simulated loss has been tested, including one part-way through a walk: the same world came back at the same place.
