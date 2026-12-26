@@ -1,0 +1,17 @@
+# Walkground
+
+An Android live wallpaper: a slow walk through generated low-poly landscapes. Spec in `fn_spec.md`, design in
+`design/proposal.md`, decisions in `docs/adr/`.
+
+## No personal details
+
+This repository will become public, history included. Never put these in a file, commit message, branch name, issue or
+pull request:
+
+- real names, email addresses or places
+- paths from anyone's home folder, or details of their machines and network
+- device serial numbers, or raw phone logs and bug reports; copy out only the lines that matter
+- signing keys, passwords or tokens
+
+Say "the maintainer" where a person must be mentioned. Commits use the GitHub username and its noreply address, already
+set in this repository's git config; don't change it.

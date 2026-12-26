@@ -1,0 +1,13 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+*.jks
+*.keystore
+
+# Machine-specific or private
+.claude/settings.local.json
+.env
+keystore.properties
