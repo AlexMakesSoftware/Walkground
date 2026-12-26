@@ -1,12 +1,11 @@
 package io.github.alexmakessoftware.walkground.world
 
 /**
- * The plant amounts are relative: the next ticket uses them to decide how much grows. [treeMix] is the chance of each
- * kind of tree: pine, broadleaf, birch, acacia and cactus, in that order. [bare] leans the path towards bare earth.
- * A biome with no sky or grass of its own takes the season's.
+ * The plant amounts are relative. [treeMix] is the chance of each kind of tree; kinds with none are left out. [bare]
+ * leans the path towards bare earth. A biome with no sky, grass, leaves or flowers of its own takes the season's.
  */
 enum class Biome(
-    val treeMix: List<Double>,
+    val treeMix: Map<TreeKind, Double>,
     val trees: Double,
     val tufts: Double,
     val flowerAmount: Double,
@@ -21,9 +20,13 @@ enum class Biome(
     val earth: Colour,
     val mount: Colour,
     val hill: Colour,
+    val pine: Colour,
+    val rock: Colour,
+    val leaf: List<Colour>? = null,
+    val flowers: List<Colour>? = null,
 ) {
     SNOWY_PINES(
-        treeMix = listOf(1.0, 0.0, 0.0, 0.0, 0.0),
+        treeMix = mapOf(TreeKind.PINE to 1.0),
         trees = 0.75,
         tufts = 0.12,
         flowerAmount = 0.0,
@@ -38,9 +41,12 @@ enum class Biome(
         earth = colourOf(0xB9B3A8),
         mount = colourOf(0x7F8C9C),
         hill = colourOf(0xB4C5CD),
+        pine = colourOf(0x3B6A63),
+        rock = colourOf(0x8D949B),
+        leaf = listOf(colourOf(0xC9D6D8), colourOf(0xDFE7EA), colourOf(0xB7C7C9)),
     ),
     PINE_FOREST(
-        treeMix = listOf(0.9, 0.03, 0.07, 0.0, 0.0),
+        treeMix = mapOf(TreeKind.PINE to 0.9, TreeKind.BROADLEAF to 0.03, TreeKind.BIRCH to 0.07),
         trees = 1.0,
         tufts = 0.8,
         flowerAmount = 0.3,
@@ -55,9 +61,12 @@ enum class Biome(
         earth = colourOf(0xA08A6B),
         mount = colourOf(0x728494),
         hill = colourOf(0x4F7D76),
+        pine = colourOf(0x2F5F55),
+        rock = colourOf(0x8B9296),
+        leaf = listOf(colourOf(0x6D8F4C), colourOf(0x8A9C4B), colourOf(0x5F8148)),
     ),
     BIRCH_WOOD(
-        treeMix = listOf(0.08, 0.1, 0.82, 0.0, 0.0),
+        treeMix = mapOf(TreeKind.PINE to 0.08, TreeKind.BROADLEAF to 0.1, TreeKind.BIRCH to 0.82),
         trees = 0.9,
         tufts = 1.0,
         flowerAmount = 0.6,
@@ -69,9 +78,11 @@ enum class Biome(
         earth = colourOf(0xBBA07A),
         mount = colourOf(0x8492A0),
         hill = colourOf(0x6F977F),
+        pine = colourOf(0x3F7355),
+        rock = colourOf(0xA3A49B),
     ),
     WOODLAND(
-        treeMix = listOf(0.22, 0.6, 0.18, 0.0, 0.0),
+        treeMix = mapOf(TreeKind.PINE to 0.22, TreeKind.BROADLEAF to 0.6, TreeKind.BIRCH to 0.18),
         trees = 0.95,
         tufts = 1.0,
         flowerAmount = 0.5,
@@ -83,9 +94,11 @@ enum class Biome(
         earth = colourOf(0xB8976C),
         mount = colourOf(0x8492A0),
         hill = colourOf(0x6F977F),
+        pine = colourOf(0x3F7355),
+        rock = colourOf(0x9B9C93),
     ),
     MEADOW(
-        treeMix = listOf(0.1, 0.75, 0.15, 0.0, 0.0),
+        treeMix = mapOf(TreeKind.PINE to 0.1, TreeKind.BROADLEAF to 0.75, TreeKind.BIRCH to 0.15),
         trees = 0.14,
         tufts = 1.9,
         flowerAmount = 3.0,
@@ -97,9 +110,11 @@ enum class Biome(
         earth = colourOf(0xC2A377),
         mount = colourOf(0x8795A5),
         hill = colourOf(0x7BA383),
+        pine = colourOf(0x4B8263),
+        rock = colourOf(0xA5A59D),
     ),
     SAVANNA(
-        treeMix = listOf(0.0, 0.06, 0.0, 0.94, 0.0),
+        treeMix = mapOf(TreeKind.BROADLEAF to 0.06, TreeKind.ACACIA to 0.94),
         trees = 0.3,
         tufts = 1.9,
         flowerAmount = 0.0,
@@ -114,9 +129,12 @@ enum class Biome(
         earth = colourOf(0xC39362),
         mount = colourOf(0xA08D83),
         hill = colourOf(0xA9A272),
+        pine = colourOf(0x6D7F45),
+        rock = colourOf(0xA88E74),
+        leaf = listOf(colourOf(0x8A9A45), colourOf(0x9AA64D), colourOf(0x7B8C40)),
     ),
     DESERT(
-        treeMix = listOf(0.0, 0.0, 0.0, 0.05, 0.95),
+        treeMix = mapOf(TreeKind.ACACIA to 0.05, TreeKind.CACTUS to 0.95),
         trees = 0.24,
         tufts = 0.3,
         flowerAmount = 0.15,
@@ -131,6 +149,10 @@ enum class Biome(
         earth = colourOf(0xCAA06B),
         mount = colourOf(0xB9775A),
         hill = colourOf(0xD0A077),
+        pine = colourOf(0x6D8F5A),
+        rock = colourOf(0xB9835C),
+        leaf = listOf(colourOf(0xA9A05C), colourOf(0xB3A566), colourOf(0x97914F)),
+        flowers = listOf(colourOf(0xE36F8F), colourOf(0xF0C24F), colourOf(0xF4EFE2)),
     ),
     ;
 

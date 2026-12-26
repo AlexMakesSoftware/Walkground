@@ -2,6 +2,9 @@ package io.github.alexmakessoftware.walkground.world
 
 private const val STEP = 0x6D2B79F5
 
+/** Turns a fraction into a seed for another run of random numbers. */
+internal const val SEED_RANGE = 2147483648.0
+
 /** Repeatable random numbers: the same seed always gives the same ones, and the same ones as the prototype. */
 class SeededRandom(seed: Int) {
     private var state = seed
@@ -14,3 +17,6 @@ class SeededRandom(seed: Int) {
         return asFraction(mixed xor (mixed ushr 14))
     }
 }
+
+/** Left or right of the path: -1 or 1. */
+internal fun SeededRandom.nextSide(): Int = if (nextFraction() < 0.5) -1 else 1

@@ -8,7 +8,6 @@ private const val SECTION_METRES = 170.0
 /** How far one biome takes to turn into the next, half each side of the boundary between their sections. */
 private const val BLEND_METRES = 50.0
 
-private const val FULL_TURN_RADIANS = 6.283
 private const val PHASE_COUNT = 5
 private const val LEAST_HILLINESS = 5.0
 private const val HILLINESS_RANGE = 7.0
@@ -46,7 +45,7 @@ private const val BARE_ABOVE = 0.62
  * The lie of the land for one seed. Distances are metres walked from the start, and may be negative. Safe to ask from
  * several threads at once.
  */
-class World(private val seed: Int) {
+class World(internal val seed: Int) {
     val season: Season
     private val route: BiomeRoute
     private val phases: List<Double>
@@ -57,7 +56,7 @@ class World(private val seed: Int) {
         val random = SeededRandom(seed)
         season = Season.entries[(random.nextFraction() * Season.entries.size).toInt()]
         route = BiomeRoute(seed, first = Biome.entries[(random.nextFraction() * Biome.entries.size).toInt()])
-        phases = List(PHASE_COUNT) { random.nextFraction() * FULL_TURN_RADIANS }
+        phases = List(PHASE_COUNT) { random.nextFraction() * TURN_RADIANS }
         hilliness = LEAST_HILLINESS + random.nextFraction() * HILLINESS_RANGE
     }
 

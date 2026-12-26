@@ -12,6 +12,9 @@ internal fun colourOf(rgb: Int): Colour = Colour(
     blue = (rgb and 0xFF) / FULL_CHANNEL,
 )
 
+internal fun Colour.scaled(factor: Double): Colour =
+    Colour((red * factor).toFloat(), (green * factor).toFloat(), (blue * factor).toFloat())
+
 internal fun lerp(from: Colour, to: Colour, progress: Double): Colour = Colour(
     red = lerp(from.red.toDouble(), to.red.toDouble(), progress).toFloat(),
     green = lerp(from.green.toDouble(), to.green.toDouble(), progress).toFloat(),
