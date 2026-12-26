@@ -111,17 +111,17 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 
 `fn_spec.md` now says that the first release has the walk-through only, and that Android's wallpaper screen controls the lock screen.
 
-**What the lock-screen decision means in practice:** we can't guarantee "off by default". No public Android call was found that lets an app choose the screen for a live wallpaper. Where no separate lock picture is set, Android may show Walkground there too. This needs checking on the A33.
+**What the lock-screen decision means in practice:** we can't guarantee "off by default". No public Android call was found that lets an app choose the screen for a live wallpaper. Where no separate lock picture is set, Android may show Walkground there too; it did on an Android 8.0 emulator. On the A33 (Android 16) the picker offers home, lock or both, and choosing home only left the lock screen's own picture in place.
 
 ## 5. Order of work
 
 | Ticket | Result |
 |---|---|
-| [1. Bare wallpaper](https://github.com/AlexMakesSoftware/Walkground/issues/1) | A plain sky runs as a wallpaper on the A33 and stops completely when hidden |
+| **Done:** [1. Bare wallpaper](https://github.com/AlexMakesSoftware/Walkground/issues/1) | A plain sky runs as a wallpaper on the A33 and stops completely when hidden |
 | 2. World building | Paths, ground, biomes and plants as tested code, with nothing drawn yet |
 | 3. Draw the walk | The prototype's scene on the phone |
 | 4. Battery test | **Decision point:** carry on, simplify or stop |
-| 5. Settings | Speed, level of detail, and opening Android's preview |
+| 5. Settings | An app icon, speed, level of detail, and a button straight to Android's preview. On the A33, live wallpapers are hidden in a menu in the wallpaper screen, so people can't be expected to find Walkground there |
 | 6. Battery Saver, heat and reliability | Includes long runs, restarts, rotation and Android 8.0 |
 | 7. F-Droid release | Licence files, listing and a build from published source |
 
@@ -142,4 +142,5 @@ GPL-3.0-or-later. Anyone who distributes a modified version must publish its sou
 
 ## 8. Still open
 
-- **Lock-screen behaviour on the A33.** Ticket 1 checks it.
+- **Rotating the applied wallpaper on a phone.** The A33's home screen didn't rotate during testing. Ticket 6 covers it.
+- **Recovering from a real graphics driver failure.** Only a simulated loss has been tested.
