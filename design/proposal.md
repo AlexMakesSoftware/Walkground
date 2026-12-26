@@ -118,7 +118,7 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 | Ticket | Result |
 |---|---|
 | **Done:** [1. Bare wallpaper](https://github.com/AlexMakesSoftware/Walkground/issues/1) | A plain sky runs as a wallpaper on the A33 and stops completely when hidden |
-| [2. Lie of the land](https://github.com/AlexMakesSoftware/Walkground/issues/2) | Path, ground, seasons and biomes as tested code, with nothing drawn yet |
+| **Done:** [2. Lie of the land](https://github.com/AlexMakesSoftware/Walkground/issues/2) | Path, ground, seasons and biomes as tested code, with nothing drawn yet |
 | [3. Plants and strips](https://github.com/AlexMakesSoftware/Walkground/issues/3) | Plants, rocks, mountains and clouds, built in strips. Also tested code, with nothing drawn yet |
 | 4. Draw the walk | The prototype's scene on the phone |
 | 5. Battery test | **Decision point:** carry on, simplify or stop |
@@ -132,6 +132,7 @@ After that, decide on water, more biomes, or the next kind of environment.
 
 - **Automatic tests:** the same seed gives the same world; strips join without gaps; trees stay off the path; the number of strips stays fixed.
 - **On the A33 (Android 16):** battery use against a still wallpaper under the same conditions; processor and graphics load; frame timing; memory; temperature; and proof that drawing stops when hidden.
+- **During the battery test:** keep the phone unplugged, and stop the screen from dimming. The A33 can dim for up to 20 seconds before it switches off, which would skew the figures.
 - **Long runs:** at least 60 minutes of constant drawing to look for heat, slowing down or growing memory.
 - **Results** are written up in the repository, including any limits found on particular phones.
 - **Battery limit:** at most 2 percentage points more per hour than a still wallpaper, with the home screen showing constantly and the same brightness. Aim for under 1. If the home screen is visible for 30 minutes a day in total, the limit works out at about 1% of the battery a day. This is our own figure: a search found no agreed standard, and the published percentages gave no traceable measurements.
