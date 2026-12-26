@@ -117,7 +117,7 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 
 | Ticket | Result |
 |---|---|
-| [1. Bare wallpaper](tickets/001-bare-wallpaper.md) | A plain sky runs as a wallpaper on the A33 and stops completely when hidden |
+| [1. Bare wallpaper](https://github.com/AlexMakesSoftware/Walkground/issues/1) | A plain sky runs as a wallpaper on the A33 and stops completely when hidden |
 | 2. World building | Paths, ground, biomes and plants as tested code, with nothing drawn yet |
 | 3. Draw the walk | The prototype's scene on the phone |
 | 4. Battery test | **Decision point:** carry on, simplify or stop |

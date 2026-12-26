@@ -15,3 +15,17 @@ pull request:
 
 Say "the maintainer" where a person must be mentioned. Commits use the GitHub username and its noreply address, already
 set in this repository's git config; don't change it.
+
+## Agent skills
+
+### Issue tracker
+
+Tickets are GitHub Issues, handled with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels, unchanged. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
