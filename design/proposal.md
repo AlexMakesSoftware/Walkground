@@ -119,7 +119,7 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 |---|---|
 | **Done:** [1. Bare wallpaper](https://github.com/AlexMakesSoftware/Walkground/issues/1) | A plain sky runs as a wallpaper on the A33 and stops completely when hidden |
 | **Done:** [2. Lie of the land](https://github.com/AlexMakesSoftware/Walkground/issues/2) | Path, ground, seasons and biomes as tested code, with nothing drawn yet |
-| [3. Plants and strips](https://github.com/AlexMakesSoftware/Walkground/issues/3) | Plants, rocks, mountains and clouds, built in strips. Also tested code, with nothing drawn yet |
+| **Done:** [3. Plants and strips](https://github.com/AlexMakesSoftware/Walkground/issues/3) | Plants, rocks, mountains and clouds, built in strips. Also tested code, with nothing drawn yet |
 | 4. Draw the walk | The prototype's scene on the phone |
 | 5. Battery test | **Decision point:** carry on, simplify or stop |
 | 6. Settings | An app icon, speed, level of detail, and a button straight to Android's preview. On the A33, live wallpapers are hidden in a menu in the wallpaper screen, so people can't be expected to find Walkground there |
