@@ -21,39 +21,49 @@ class WalkgroundService : WallpaperService() {
     private inner class WalkgroundEngine : Engine() {
         private val screen = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
         private val savedSettings = SavedSettings(defaultPreferences())
-        private val renderer = WalkRenderer(World(seed = Random.nextInt(SEED_COUNT)), savedSettings.read())
-        private val renderThread = RenderThread(
-            renderer,
-            FramePacer(MAX_FRAMES_PER_SECOND),
-            screenRefreshRate = { screen.refreshRate },
-        )
+
+        // Android holds on to closed engines, so onDestroy lets go of these two, which use nearly all the memory.
+        private var renderer: WalkRenderer?
+        private var renderThread: RenderThread?
+
+        init {
+            val newRenderer = WalkRenderer(World(seed = Random.nextInt(SEED_COUNT)), savedSettings.read())
+            renderer = newRenderer
+            renderThread = RenderThread(
+                newRenderer,
+                FramePacer(MAX_FRAMES_PER_SECOND),
+                screenRefreshRate = { screen.refreshRate },
+            )
+        }
 
         private val holdStillWatcher = HoldStillWatcher(this@WalkgroundService) { reason ->
-            renderThread.setHoldStill(reason != null)
+            renderThread?.setHoldStill(reason != null)
         }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-            renderThread.surfaceReady(holder.surface, width, height)
+            renderThread?.surfaceReady(holder.surface, width, height)
         }
 
         override fun onSurfaceDestroyed(holder: SurfaceHolder) {
-            renderThread.surfaceLost()
+            renderThread?.surfaceLost()
         }
 
         override fun onVisibilityChanged(visible: Boolean) {
             if (visible) {
-                renderer.settings = savedSettings.read()
+                renderer?.settings = savedSettings.read()
                 holdStillWatcher.start()
-                renderThread.resume()
+                renderThread?.resume()
             } else {
                 holdStillWatcher.stop()
-                renderThread.pause()
+                renderThread?.pause()
             }
         }
 
         override fun onDestroy() {
             holdStillWatcher.stop()
-            renderThread.finish()
+            renderThread?.finish()
+            renderThread = null
+            renderer = null
         }
     }
 }
