@@ -4,7 +4,6 @@ import android.hardware.display.DisplayManager
 import android.service.wallpaper.WallpaperService
 import android.view.Display
 import android.view.SurfaceHolder
-import io.github.alexmakessoftware.walkground.world.Detail
 import io.github.alexmakessoftware.walkground.world.World
 import kotlin.random.Random
 
@@ -21,8 +20,10 @@ class WalkgroundService : WallpaperService() {
     /** One running wallpaper. The preview and the applied wallpaper can run side by side, each with its own world. */
     private inner class WalkgroundEngine : Engine() {
         private val screen = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        private val savedSettings = SavedSettings(defaultPreferences())
+        private val renderer = WalkRenderer(World(seed = Random.nextInt(SEED_COUNT)), savedSettings.read())
         private val renderThread = RenderThread(
-            WalkRenderer(World(seed = Random.nextInt(SEED_COUNT)), Detail.MEDIUM),
+            renderer,
             FramePacer(MAX_FRAMES_PER_SECOND),
             screenRefreshRate = { screen.refreshRate },
         )
@@ -36,7 +37,12 @@ class WalkgroundService : WallpaperService() {
         }
 
         override fun onVisibilityChanged(visible: Boolean) {
-            if (visible) renderThread.resume() else renderThread.pause()
+            if (visible) {
+                renderer.settings = savedSettings.read()
+                renderThread.resume()
+            } else {
+                renderThread.pause()
+            }
         }
 
         override fun onDestroy() {

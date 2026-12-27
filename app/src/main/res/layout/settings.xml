@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textAppearance="?android:attr/textAppearanceLarge" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/wallpaper_description" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_gap"
+            android:text="@string/speed_label"
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+        <RadioGroup
+            android:id="@+id/speed_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/speed_label">
+
+            <RadioButton
+                android:id="@+id/speed_slow"
+                style="@style/Choice"
+                android:text="@string/speed_slow" />
+
+            <RadioButton
+                android:id="@+id/speed_medium"
+                style="@style/Choice"
+                android:text="@string/speed_medium" />
+
+            <RadioButton
+                android:id="@+id/speed_fast"
+                style="@style/Choice"
+                android:text="@string/speed_fast" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_gap"
+            android:text="@string/detail_label"
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+        <RadioGroup
+            android:id="@+id/detail_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/detail_label">
+
+            <RadioButton
+                android:id="@+id/detail_low"
+                style="@style/Choice"
+                android:text="@string/detail_low" />
+
+            <RadioButton
+                android:id="@+id/detail_medium"
+                style="@style/Choice"
+                android:text="@string/detail_medium" />
+
+            <RadioButton
+                android:id="@+id/detail_high"
+                style="@style/Choice"
+                android:text="@string/detail_high" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/detail_note" />
+
+        <LinearLayout
+            android:id="@+id/preview_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_gap"
+            android:orientation="vertical">
+
+            <Button
+                android:id="@+id/preview_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/preview_button" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/preview_note" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

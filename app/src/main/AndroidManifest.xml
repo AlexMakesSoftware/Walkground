@@ -9,8 +9,18 @@
         android:required="true" />
 
     <application
-        android:icon="@drawable/sky"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name">
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Walkground">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 
         <service
             android:name=".WalkgroundService"

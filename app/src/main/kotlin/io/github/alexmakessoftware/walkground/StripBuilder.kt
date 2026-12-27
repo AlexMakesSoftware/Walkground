@@ -11,14 +11,14 @@ private const val THREAD_NAME = "StripBuilder"
 /** Android runs this as background work, which can't hold up the drawing thread. */
 private const val THREAD_PRIORITY = Thread.NORM_PRIORITY - 1
 
-/** A strip's number and its triangles. */
-class BuiltStrip(val strip: Int, val mesh: Mesh)
+/** A strip's number, the detail it was built at and its triangles. */
+class BuiltStrip(val strip: Int, val detail: Detail, val mesh: Mesh)
 
 /**
  * Builds strips on a thread of its own, one at a time, reusing one mesh. Every function must be called from the same
  * thread, and none of them waits.
  */
-class StripBuilder(private val world: World, private val detail: Detail) {
+class StripBuilder(private val world: World) {
     private val builderThread = Executors.newSingleThreadExecutor { work ->
         Thread(work, THREAD_NAME).apply { priority = THREAD_PRIORITY }
     }
@@ -30,13 +30,13 @@ class StripBuilder(private val world: World, private val detail: Detail) {
     private var finished: BuiltStrip? = null
 
     /** Does nothing unless the previous strip has been taken and released. */
-    fun startBuilding(strip: Int) {
+    fun startBuilding(strip: Int, detail: Detail) {
         val mesh = spareMesh ?: return
         spareMesh = null
         builderThread.execute {
             mesh.clear()
             world.buildStrip(strip, detail, mesh)
-            finished = BuiltStrip(strip, mesh)
+            finished = BuiltStrip(strip, detail, mesh)
         }
     }
 

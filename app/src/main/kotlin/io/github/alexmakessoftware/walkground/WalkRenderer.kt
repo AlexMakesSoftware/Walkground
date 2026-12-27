@@ -22,8 +22,6 @@ import io.github.alexmakessoftware.walkground.world.stripsAround
 import io.github.alexmakessoftware.walkground.world.viewMatrix
 import kotlin.math.PI
 
-private const val WALKING_METRES_PER_SECOND = 1.2
-
 /** A frame after a long gap moves the walk on by no more than this, so that it never jumps. */
 private const val LONGEST_FRAME_SECONDS = 0.1
 
@@ -51,10 +49,17 @@ private val AT_THE_CAMERA = Point(0.0, 0.0, 0.0)
 
 /**
  * Draws the walk through [world], building strips as it goes. It opens on plain sky, as it does again if the graphics
- * are lost, and walks on once every strip is ready.
+ * are lost or the detail changes, and walks on once every strip is ready.
  */
-class WalkRenderer(private val world: World, detail: Detail) : SceneRenderer {
-    private val stripBuilder = StripBuilder(world, detail)
+class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRenderer {
+    /** May be set from any thread. */
+    @Volatile
+    var settings: WalkSettings = settings
+
+    private val stripBuilder = StripBuilder(world)
+
+    /** The detail of the strips held. */
+    private var stripDetail = settings.detail
 
     private lateinit var stripProgram: ShaderProgram
     private lateinit var farHillProgram: ShaderProgram
@@ -93,8 +98,7 @@ class WalkRenderer(private val world: World, detail: Detail) : SceneRenderer {
         mountains = bufferOf(Mesh().also(world::buildMountains))
         clouds = world.clouds().associateWith { bufferOf(it.mesh) }
 
-        walking = false
-        openingHaze = 1.0
+        startAgainBehindHaze()
     }
 
     private fun bufferOf(mesh: Mesh) = MeshBuffer().apply { upload(mesh) }
@@ -105,27 +109,43 @@ class WalkRenderer(private val world: World, detail: Detail) : SceneRenderer {
     }
 
     override fun draw(elapsedSeconds: Float) {
-        if (walking) moveForward(elapsedSeconds.toDouble().coerceAtMost(LONGEST_FRAME_SECONDS))
+        val (speed, detail) = settings
+        if (detail != stripDetail) rebuildAt(detail)
+        if (walking) moveForward(elapsedSeconds.toDouble().coerceAtMost(LONGEST_FRAME_SECONDS), speed)
         uploadFinishedStrip()
         discardPassedStrips()
         val missingStrip = nextStripToBuild(distance, strips.keys)
-        if (missingStrip == null) walking = true else stripBuilder.startBuilding(missingStrip)
+        if (missingStrip == null) walking = true else stripBuilder.startBuilding(missingStrip, stripDetail)
         drawScene()
     }
 
     override fun finish() = stripBuilder.finish()
 
-    private fun moveForward(frameSeconds: Double) {
+    private fun rebuildAt(detail: Detail) {
+        stripDetail = detail
+        spareBuffers.addAll(strips.values)
+        strips.clear()
+        startAgainBehindHaze()
+    }
+
+    private fun startAgainBehindHaze() {
+        walking = false
+        openingHaze = 1.0
+    }
+
+    private fun moveForward(frameSeconds: Double, speed: WalkingSpeed) {
         seconds += frameSeconds
-        distance += frameSeconds * WALKING_METRES_PER_SECOND
+        distance += frameSeconds * speed.metresPerSecond
         openingHaze = (openingHaze - frameSeconds / SECONDS_TO_CLEAR_HAZE).coerceAtLeast(0.0)
     }
 
     private fun uploadFinishedStrip() {
         val built = stripBuilder.finishedStrip() ?: return
-        val buffer = spareBuffers.removeFirstOrNull() ?: MeshBuffer()
-        buffer.upload(built.mesh)
-        strips[built.strip] = buffer
+        if (built.detail == stripDetail) {
+            val buffer = spareBuffers.removeFirstOrNull() ?: MeshBuffer()
+            buffer.upload(built.mesh)
+            strips[built.strip] = buffer
+        }
         stripBuilder.release(built)
     }
 
