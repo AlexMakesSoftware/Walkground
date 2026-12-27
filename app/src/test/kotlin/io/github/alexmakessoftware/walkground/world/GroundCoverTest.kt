@@ -1,12 +1,14 @@
 package io.github.alexmakessoftware.walkground.world
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val TOLERANCE = 1e-5
 private const val SHARE_OF_SLOPE_FOLLOWED = 0.8
 private const val SLOPE_ACROSS = 0.3
 private const val SLOPE_ALONG = -0.5
+private const val TOP_ABOVE_FOOT = 0.408
 
 private const val CORNERS_PER_SIDE = 12
 private const val NEAR_END_CORNER = 8
@@ -57,6 +59,26 @@ class GroundCoverTest {
                 val isFarEnd = (flat - FOOT) dot (farEnd - nearEnd) > 0
                 assertEquals(flat.y + if (isFarEnd) farLift else -farLift, tilted.y, TOLERANCE)
             }
+        }
+    }
+
+    @Test
+    fun `says where the top of the log lies`() {
+        for (seed in SEEDS) {
+            var log: FallenLog? = null
+            val mesh = Mesh().also { log = it.log(FOOT, SeededRandom(seed), ::evenSlope) }
+            val (topMiddle, toFarEnd) = log!!.topMiddle to log!!.toFarEnd
+            val corners = logOn(seed, ::evenSlope)
+            val nearEnd = corners[NEAR_END_CORNER]
+            val farEnd = corners[FAR_END_CORNER]
+
+            assertTrue(mesh.floatCount > 0)
+            assertEquals(FOOT.x, topMiddle.x, TOLERANCE)
+            assertEquals(FOOT.z, topMiddle.z, TOLERANCE)
+            assertEquals(FOOT.y + TOP_ABOVE_FOOT, topMiddle.y, TOLERANCE)
+            assertEquals((farEnd.x - nearEnd.x) / 2, toFarEnd.x, TOLERANCE)
+            assertEquals((farEnd.y - nearEnd.y) / 2, toFarEnd.y, TOLERANCE)
+            assertEquals((farEnd.z - nearEnd.z) / 2, toFarEnd.z, TOLERANCE)
         }
     }
 }

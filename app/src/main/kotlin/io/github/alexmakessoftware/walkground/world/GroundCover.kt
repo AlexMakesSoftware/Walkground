@@ -16,7 +16,7 @@ private const val LEAST_FLOWER_PATCH = 0.42
 private const val ROCKS = 5
 private const val SHRUBS = 8
 private const val MOST_SHRUBS_AMOUNT = 1.1
-private const val LOG_CHANCE = 0.22
+internal const val LOG_CHANCE = 0.22
 
 private const val NEAREST_TUFT = 1.05
 private const val TUFT_REACH = 13
@@ -90,14 +90,17 @@ private const val LOG_RADIUS = 0.24
 private const val LOG_SIDES = 7
 private const val RANDOM_HALF_TURN_RADIANS = 3.14
 
+/** Where a log lies. [toFarEnd] goes from the middle of its top to the far end of its top. */
+internal class FallenLog(val topMiddle: Point, val toFarEnd: Point)
+
 /** Grass, flowers, rocks, shrubs and the odd fallen log. They share one run of random numbers, so keep their order. */
-internal fun World.addGroundCover(stripStart: Double, detail: Detail, random: SeededRandom, into: Mesh) {
+internal fun World.addGroundCover(stripStart: Double, detail: Detail, random: SeededRandom, into: Mesh): FallenLog? {
     val ground = Ground(this, stripStart, random)
     repeat(detail.countOf(TUFTS)) { ground.addTuft(into) }
     repeat(detail.countOf(FLOWER_PATCHES)) { ground.addFlower(into) }
     repeat(ROCKS) { ground.addRock(into) }
     repeat(detail.countOf(SHRUBS)) { ground.addShrub(into) }
-    ground.maybeAddLog(into)
+    return ground.maybeAddLog(into)
 }
 
 /** The prototype loops while the count is below the amount, so part of one counts as a whole one. */
@@ -220,14 +223,14 @@ private class Ground(private val world: World, private val stripStart: Double, p
         into.blob(centre, size * SHRUB_LENGTH, height, size * SHRUB_WIDTH, colour, random, { SHRUB_SWAY })
     }
 
-    fun maybeAddLog(into: Mesh) {
-        if (random.nextFraction() >= LOG_CHANCE) return
+    fun maybeAddLog(into: Mesh): FallenLog? {
+        if (random.nextFraction() >= LOG_CHANCE) return null
         val blend = world.biomesAt(stripStart)
         val mostly = if (blend.progress < HALFWAY) blend.from else blend.to
-        if (mostly == Biome.DESERT) return
+        if (mostly == Biome.DESERT) return null
         val distance = distanceAlong()
         val foot = at(random.nextSide() * (NEAREST_LOG + random.nextFraction() * LOG_REACH), distance)
-        into.log(foot, random, ::heightAt)
+        return into.log(foot, random, ::heightAt)
     }
 
     private fun swayingAbove(groundHeight: Double, sway: Double): (Point) -> Double =
@@ -237,7 +240,7 @@ private class Ground(private val world: World, private val stripStart: Double, p
 }
 
 /** A fallen trunk lying on [foot], pointing any way and tilted with the ground under its ends. */
-internal fun Mesh.log(foot: Point, random: SeededRandom, groundHeightAt: (x: Double, z: Double) -> Double) {
+internal fun Mesh.log(foot: Point, random: SeededRandom, groundHeightAt: (x: Double, z: Double) -> Double): FallenLog {
     val heading = random.nextFraction() * RANDOM_HALF_TURN_RADIANS
     val halfLength = LEAST_LOG_HALF_LENGTH + random.nextFraction() * LOG_HALF_LENGTH_RANGE
     val dx = cos(heading)
@@ -268,4 +271,8 @@ internal fun Mesh.log(foot: Point, random: SeededRandom, groundHeightAt: (x: Dou
         triangle(near[side], near[next], nearEnd, LOG_WOOD, outwardFrom = middle)
         triangle(far[side], far[next], farEnd, LOG_WOOD, outwardFrom = middle)
     }
+    return FallenLog(
+        topMiddle = Point(middle.x, middle.y + LOG_RADIUS, middle.z),
+        toFarEnd = farEnd - middle,
+    )
 }

@@ -82,6 +82,14 @@ class StripBuilderTest {
     }
 
     @Test
+    fun `hands over the animal in its strip`() {
+        val withAnimal = (0..2000).first { world.buildStrip(it, Detail.MEDIUM, Mesh()) != null }
+        builder.startBuilding(withAnimal, Detail.MEDIUM)
+        val built = waitForStrip()
+        assertEquals(world.buildStrip(withAnimal, Detail.MEDIUM, Mesh())!!.waitsAt, built.animal!!.waitsAt)
+    }
+
+    @Test
     fun `reuses a released mesh`() {
         builder.startBuilding(3, Detail.MEDIUM)
         val first = waitForStrip()

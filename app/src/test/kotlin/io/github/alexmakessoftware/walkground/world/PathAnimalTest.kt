@@ -1,0 +1,124 @@
+package io.github.alexmakessoftware.walkground.world
+
+import kotlin.math.tan
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private const val STRIP = 3
+private const val STRIP_START = 48.0
+private const val LEAVES_WITHIN = 10.0
+private const val GONE_AFTER = 14.0
+private const val TOLERANCE = 1e-9
+
+private val NARROW = FieldOfView(tanAcross = 0.3, tanUp = 0.67)
+private val WIDE = FieldOfView(tanAcross = 0.67, tanUp = 0.3)
+
+private class StillAnimal(override val waitsAt: Point) : PathAnimal {
+    override val leavesWithin = LEAVES_WITHIN
+
+    override fun addTo(mesh: Mesh, secondsSinceLeaving: Double?) = Unit
+}
+
+class PathAnimalTest {
+    private val animals = PathAnimals()
+
+    /** [x] is to the side of a straight path, [alongStrip] as in the strip's mesh. */
+    private fun putAnimal(x: Double = 2.0, alongStrip: Double = 4.0, strip: Int = STRIP): PathAnimal =
+        StillAnimal(Point(x, 0.0, alongStrip)).also { animals.put(strip, it) }
+
+    /** What's seen when the animal of [STRIP] is [ahead] metres ahead. */
+    private fun seenFrom(
+        ahead: Double,
+        seconds: Double = 0.0,
+        view: FieldOfView = WIDE,
+        alongStrip: Double = 4.0,
+    ): List<AnimalInView> {
+        val camera = Camera(
+            position = Point(0.0, 1.75, STRIP_START + alongStrip - ahead),
+            forward = Point(0.0, 0.0, 1.0),
+            right = Point(-1.0, 0.0, 0.0),
+            up = Point(0.0, 1.0, 0.0),
+        )
+        return animals.animalsAt(seconds, camera, view)
+    }
+
+    @Test
+    fun `waits while the walker is further off`() {
+        val animal = putAnimal()
+        for (ahead in listOf(150.0, 30.0, 10.1)) {
+            val seen = seenFrom(ahead).single()
+            assertEquals(STRIP, seen.strip)
+            assertSame(animal, seen.animal)
+            assertNull(seen.secondsSinceLeaving)
+        }
+    }
+
+    @Test
+    fun `leaves once the walker is within its distance, and counts from then`() {
+        putAnimal()
+        seenFrom(30.0)
+        assertEquals(0.0, seenFrom(LEAVES_WITHIN, seconds = 5.0).single().secondsSinceLeaving!!, TOLERANCE)
+        assertEquals(2.0, seenFrom(9.0, seconds = 7.0).single().secondsSinceLeaving!!, TOLERANCE)
+    }
+
+    @Test
+    fun `leaves sooner near the side of a narrow view, but not of a wide one`() {
+        putAnimal(x = 5.0)
+        seenFrom(40.0, view = WIDE)
+        assertNull(seenFrom(18.0, view = WIDE).single().secondsSinceLeaving)
+        assertEquals(0.0, seenFrom(18.0, view = NARROW).single().secondsSinceLeaving!!, TOLERANCE)
+    }
+
+    @Test
+    fun `does not mind being at the side while far off`() {
+        putAnimal(x = 9.0)
+        assertNull(seenFrom(21.0, view = NARROW).single().secondsSinceLeaving)
+    }
+
+    @Test
+    fun `waits just inside the edge of the view`() {
+        putAnimal(x = 0.89 * 18.0 * tan(0.5))
+        assertNull(seenFrom(18.0, view = FieldOfView(tanAcross = tan(0.5), tanUp = 1.0)).single().secondsSinceLeaving)
+    }
+
+    @Test
+    fun `is dropped a while after leaving, and stays gone`() {
+        putAnimal()
+        seenFrom(30.0)
+        seenFrom(10.0, seconds = 1.0)
+        assertTrue(seenFrom(9.0, seconds = 1.0 + GONE_AFTER - 0.1).isNotEmpty())
+        assertTrue(seenFrom(8.0, seconds = 1.0 + GONE_AFTER).isEmpty())
+        assertTrue(seenFrom(30.0, seconds = 1.0 + GONE_AFTER).isEmpty())
+    }
+
+    @Test
+    fun `is never shown if the walker starts too close`() {
+        putAnimal()
+        assertTrue(seenFrom(9.0).isEmpty())
+        assertTrue(seenFrom(30.0).isEmpty())
+    }
+
+    @Test
+    fun `is never shown if it starts at the side and close`() {
+        putAnimal(x = 8.0)
+        assertTrue(seenFrom(15.0, view = NARROW).isEmpty())
+    }
+
+    @Test
+    fun `is forgotten when its strip is no longer kept`() {
+        putAnimal()
+        val kept = putAnimal(strip = STRIP + 1)
+        animals.keepOnly(STRIP + 1..STRIP + 5)
+        assertSame(kept, seenFrom(30.0).single().animal)
+    }
+
+    @Test
+    fun `is forgotten when everything is cleared`() {
+        putAnimal()
+        animals.clear()
+        assertTrue(seenFrom(30.0).isEmpty())
+    }
+}

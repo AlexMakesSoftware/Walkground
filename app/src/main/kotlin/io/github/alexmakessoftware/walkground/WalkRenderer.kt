@@ -8,6 +8,7 @@ import io.github.alexmakessoftware.walkground.world.HeadMovement
 import io.github.alexmakessoftware.walkground.world.HeadShift
 import io.github.alexmakessoftware.walkground.world.Look
 import io.github.alexmakessoftware.walkground.world.Mesh
+import io.github.alexmakessoftware.walkground.world.PathAnimals
 import io.github.alexmakessoftware.walkground.world.Point
 import io.github.alexmakessoftware.walkground.world.STRIP_METRES
 import io.github.alexmakessoftware.walkground.world.WalkingPace
@@ -73,11 +74,14 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
     private val strips = mutableMapOf<Int, MeshBuffer>()
     private val spareBuffers = ArrayDeque<MeshBuffer>()
     private lateinit var birds: MeshBuffer
+    private lateinit var animalBuffer: MeshBuffer
     private lateinit var foothills: MeshBuffer
     private lateinit var mountains: MeshBuffer
     private lateinit var clouds: Map<Cloud, MeshBuffer>
 
     private val birdMesh = Mesh()
+    private val pathAnimals = PathAnimals()
+    private val animalMesh = Mesh()
     private val viewMatrix = FloatArray(MATRIX_SIZE)
     private var view = fieldOfView(width = 1, height = 1)
 
@@ -105,8 +109,10 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
 
         // Any older buffers went with the graphics they belonged to.
         strips.clear()
+        pathAnimals.clear()
         spareBuffers.clear()
         birds = MeshBuffer()
+        animalBuffer = MeshBuffer()
         foothills = bufferOf(Mesh().also(world::buildFoothills))
         mountains = bufferOf(Mesh().also(world::buildMountains))
         clouds = world.clouds().associateWith { bufferOf(it.mesh) }
@@ -140,6 +146,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
         stripDetail = detail
         spareBuffers.addAll(strips.values)
         strips.clear()
+        pathAnimals.clear()
         startAgainBehindHaze()
     }
 
@@ -169,13 +176,16 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
             val buffer = spareBuffers.removeFirstOrNull() ?: MeshBuffer()
             buffer.upload(built.mesh)
             strips[built.strip] = buffer
+            built.animal?.let { pathAnimals.put(built.strip, it) }
         }
         stripBuilder.release(built)
     }
 
     private fun discardPassedStrips() {
-        val passed = strips.keys - stripsAround(distance)
+        val around = stripsAround(distance)
+        val passed = strips.keys - around
         for (strip in passed) strips.remove(strip)?.let(spareBuffers::add)
+        pathAnimals.keepOnly(around)
     }
 
     /** Goes from near to far, so that hidden parts aren't coloured only to be covered up. */
@@ -201,14 +211,25 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
         GLES30.glDepthRangef(NEAR_SCENERY_DEPTH, FOOTHILLS_DEPTH)
         for (strip in stripsAround(distance)) {
             val buffer = strips[strip] ?: continue
-            val start = Point(0.0, 0.0, strip * STRIP_METRES)
-            buffer.drawAt(start - camera.position, stripProgram)
+            buffer.drawAt(stripStart(strip) - camera.position, stripProgram)
         }
+        drawPathAnimals(camera)
         birdMesh.clear()
         buildBirds(seconds, birdMesh)
         birds.upload(birdMesh)
         birds.drawAt(AT_THE_CAMERA, stripProgram)
     }
+
+    private fun drawPathAnimals(camera: Camera) {
+        for (inView in pathAnimals.animalsAt(seconds, camera, view)) {
+            animalMesh.clear()
+            inView.animal.addTo(animalMesh, inView.secondsSinceLeaving)
+            animalBuffer.upload(animalMesh)
+            animalBuffer.drawAt(stripStart(inView.strip) - camera.position, stripProgram)
+        }
+    }
+
+    private fun stripStart(strip: Int): Point = Point(0.0, 0.0, strip * STRIP_METRES)
 
     private fun drawFarHills(look: Look) {
         farHillProgram.start(look)

@@ -2,6 +2,7 @@ package io.github.alexmakessoftware.walkground
 
 import io.github.alexmakessoftware.walkground.world.Detail
 import io.github.alexmakessoftware.walkground.world.Mesh
+import io.github.alexmakessoftware.walkground.world.PathAnimal
 import io.github.alexmakessoftware.walkground.world.World
 import io.github.alexmakessoftware.walkground.world.buildStrip
 import java.util.concurrent.Executors
@@ -11,8 +12,8 @@ private const val THREAD_NAME = "StripBuilder"
 /** Android runs this as background work, which can't hold up the drawing thread. */
 private const val THREAD_PRIORITY = Thread.NORM_PRIORITY - 1
 
-/** A strip's number, the detail it was built at and its triangles. */
-class BuiltStrip(val strip: Int, val detail: Detail, val mesh: Mesh)
+/** A strip's number, the detail it was built at, its triangles and any animal waiting in it. */
+class BuiltStrip(val strip: Int, val detail: Detail, val mesh: Mesh, val animal: PathAnimal?)
 
 /**
  * Builds strips on a thread of its own, one at a time, reusing one mesh. Every function must be called from the same
@@ -35,8 +36,8 @@ class StripBuilder(private val world: World) {
         spareMesh = null
         builderThread.execute {
             mesh.clear()
-            world.buildStrip(strip, detail, mesh)
-            finished = BuiltStrip(strip, detail, mesh)
+            val animal = world.buildStrip(strip, detail, mesh)
+            finished = BuiltStrip(strip, detail, mesh, animal)
         }
     }
 

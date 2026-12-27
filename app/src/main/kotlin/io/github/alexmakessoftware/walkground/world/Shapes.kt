@@ -95,14 +95,14 @@ internal fun Mesh.blob(
     }
 }
 
-private class Face(val a: Int, val b: Int, val c: Int)
+internal class Face(val a: Int, val b: Int, val c: Int)
 
-private class Ball(val corners: List<Point>, val faces: List<Face>)
+internal class Ball(val corners: List<Point>, val faces: List<Face>)
 
 private const val GOLDEN_RATIO = 1.618
 
 /** An icosahedron. */
-private val COARSE_BALL: Ball = run {
+internal val COARSE_BALL: Ball = run {
     val g = GOLDEN_RATIO
     val corners = listOf(
         Point(-1.0, g, 0.0), Point(1.0, g, 0.0), Point(-1.0, -g, 0.0), Point(1.0, -g, 0.0),
