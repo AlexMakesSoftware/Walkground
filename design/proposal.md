@@ -123,7 +123,9 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 | **Done:** [4. Draw the walk](https://github.com/AlexMakesSoftware/Walkground/issues/4) | The prototype's scene on the phone |
 | **Done:** [5. Battery test](https://github.com/AlexMakesSoftware/Walkground/issues/5) | **Decision: carry on.** Drawing costs about 1.2 percentage points more battery an hour than a still picture on the A33. That's within the limit of 2, but over the aim of 1 |
 | **Done:** [6. Settings](https://github.com/AlexMakesSoftware/Walkground/issues/6) | An app icon, speed, level of detail, and a button straight to Android's preview. On the A33, live wallpapers are hidden in a menu in the wallpaper screen, so people can't be expected to find Walkground there |
-| [7. Battery Saver, heat and reliability](https://github.com/AlexMakesSoftware/Walkground/issues/7) | Includes long runs, restarts, rotation and Android 8.0 |
+| [10. Battery Saver and heat](https://github.com/AlexMakesSoftware/Walkground/issues/10) | A still frame in Battery Saver, and less work when the phone is hot. This ticket and the next two replace ticket 7 |
+| [11. Closed previews keep memory](https://github.com/AlexMakesSoftware/Walkground/issues/11) | Opening and closing the preview doesn't make memory grow |
+| [12. Soak test](https://github.com/AlexMakesSoftware/Walkground/issues/12) | Long runs on the A33, plus restarts, rotation and Android 8.0 |
 | [8. F-Droid release](https://github.com/AlexMakesSoftware/Walkground/issues/8) | Licence files, listing and a build from published source |
 
 Before ticket 8, [ticket 9](https://github.com/AlexMakesSoftware/Walkground/issues/9) decides how to deal with Play Protect and Google's developer verification.
@@ -146,5 +148,5 @@ GPL-3.0-or-later. Anyone who distributes a modified version must publish its sou
 
 ## 8. Still open
 
-- **Rotating the applied wallpaper on a phone.** The A33's home screen didn't rotate during testing. Ticket 7 covers it.
+- **Rotating the applied wallpaper on a phone.** The A33's home screen didn't rotate during testing. Ticket 12 covers it.
 - **Recovering from a real graphics driver failure.** Only a simulated loss has been tested, including one part-way through a walk: the same world came back at the same place.
