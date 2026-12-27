@@ -124,7 +124,7 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 | **Done:** [5. Battery test](https://github.com/AlexMakesSoftware/Walkground/issues/5) | **Decision: carry on.** Drawing costs about 1.2 percentage points more battery an hour than a still picture on the A33. That's within the limit of 2, but over the aim of 1 |
 | **Done:** [6. Settings](https://github.com/AlexMakesSoftware/Walkground/issues/6) | An app icon, speed, level of detail, and a button straight to Android's preview. On the A33, live wallpapers are hidden in a menu in the wallpaper screen, so people can't be expected to find Walkground there |
 | **Done:** [10. Battery Saver and heat](https://github.com/AlexMakesSoftware/Walkground/issues/10) | A still frame in Battery Saver or when the phone is very hot. This ticket and the next two replace ticket 7 |
-| [11. Closed previews keep memory](https://github.com/AlexMakesSoftware/Walkground/issues/11) | Opening and closing the preview doesn't make memory grow |
+| **Done:** [11. Closed previews keep memory](https://github.com/AlexMakesSoftware/Walkground/issues/11) | Android keeps closed previews, so Walkground lets go of their scenery. Each now costs about 13 KB instead of 0.8 MB |
 | [12. Soak test](https://github.com/AlexMakesSoftware/Walkground/issues/12) | Long runs on the A33, plus restarts, rotation and Android 8.0 |
 | [8. F-Droid release](https://github.com/AlexMakesSoftware/Walkground/issues/8) | Licence files, listing and a build from published source |
 
