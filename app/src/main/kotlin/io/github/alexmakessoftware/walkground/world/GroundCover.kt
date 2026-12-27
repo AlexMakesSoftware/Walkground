@@ -75,6 +75,9 @@ private const val LEAST_LOG_HALF_LENGTH = 1.3
 private const val LOG_HALF_LENGTH_RANGE = 1.2
 private const val LOG_RAISE = 0.7
 
+/** Less than all of it leaves some logs sticking up a little, as in a real wood. */
+private const val LOG_SLOPE_SHARE = 0.8
+
 /** Grass and flowers are lit on whichever side of a face is turned away from a point this far below them. */
 private const val UPRIGHT_REFERENCE_DEPTH = 9.0
 private const val SWAY_ABOVE_GROUND = 0.1
@@ -108,6 +111,12 @@ private class Ground(private val world: World, private val stripStart: Double, p
         Point(world.pathCentre(distance) + offset, world.groundHeight(offset, distance), distance - stripStart)
 
     private fun biomeAt(distance: Double): Biome = world.biomesAt(distance).pick(random)
+
+    /** [x] and [z] are as they are in the strip's mesh. */
+    private fun heightAt(x: Double, z: Double): Double {
+        val distance = stripStart + z
+        return world.groundHeight(x - world.pathCentre(distance), distance)
+    }
 
     fun addTuft(into: Mesh) {
         val distance = distanceAlong()
@@ -217,7 +226,8 @@ private class Ground(private val world: World, private val stripStart: Double, p
         val mostly = if (blend.progress < HALFWAY) blend.from else blend.to
         if (mostly == Biome.DESERT) return
         val distance = distanceAlong()
-        into.log(at(random.nextSide() * (NEAREST_LOG + random.nextFraction() * LOG_REACH), distance), random)
+        val foot = at(random.nextSide() * (NEAREST_LOG + random.nextFraction() * LOG_REACH), distance)
+        into.log(foot, random, ::heightAt)
     }
 
     private fun swayingAbove(groundHeight: Double, sway: Double): (Point) -> Double =
@@ -226,24 +236,31 @@ private class Ground(private val world: World, private val stripStart: Double, p
     private fun below(foot: Point): Point = Point(foot.x, foot.y - UPRIGHT_REFERENCE_DEPTH, foot.z)
 }
 
-/** A fallen trunk lying on [foot], pointing any way. */
-private fun Mesh.log(foot: Point, random: SeededRandom) {
+/** A fallen trunk lying on [foot], pointing any way and tilted with the ground under its ends. */
+internal fun Mesh.log(foot: Point, random: SeededRandom, groundHeightAt: (x: Double, z: Double) -> Double) {
     val heading = random.nextFraction() * RANDOM_HALF_TURN_RADIANS
     val halfLength = LEAST_LOG_HALF_LENGTH + random.nextFraction() * LOG_HALF_LENGTH_RANGE
     val dx = cos(heading)
     val dz = sin(heading)
     val axisHeight = foot.y + LOG_RADIUS * LOG_RAISE
+    val groundRise = groundHeightAt(foot.x + dx * halfLength, foot.z + dz * halfLength) -
+        groundHeightAt(foot.x - dx * halfLength, foot.z - dz * halfLength)
+    val farEndLift = groundRise / 2 * LOG_SLOPE_SHARE
     fun ring(end: Int): List<Point> = List(LOG_SIDES) {
         val angle = it.toDouble() / LOG_SIDES * TURN_RADIANS
         val across = cos(angle) * LOG_RADIUS
         val up = sin(angle) * LOG_RADIUS + LOG_RADIUS * LOG_RAISE
-        Point(foot.x + end * dx * halfLength - dz * across, foot.y + up, foot.z + end * dz * halfLength + dx * across)
+        Point(
+            foot.x + end * dx * halfLength - dz * across,
+            foot.y + up + end * farEndLift,
+            foot.z + end * dz * halfLength + dx * across,
+        )
     }
     val near = ring(-1)
     val far = ring(1)
     val middle = Point(foot.x, axisHeight, foot.z)
-    val nearEnd = Point(foot.x - dx * halfLength, axisHeight, foot.z - dz * halfLength)
-    val farEnd = Point(foot.x + dx * halfLength, axisHeight, foot.z + dz * halfLength)
+    val nearEnd = Point(foot.x - dx * halfLength, axisHeight - farEndLift, foot.z - dz * halfLength)
+    val farEnd = Point(foot.x + dx * halfLength, axisHeight + farEndLift, foot.z + dz * halfLength)
     for (side in 0 until LOG_SIDES) {
         val next = (side + 1) % LOG_SIDES
         triangle(near[side], near[next], far[next], LOG_BARK, outwardFrom = middle)

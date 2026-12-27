@@ -17,6 +17,14 @@ private const val MOST_SHADE_CHANGE_PER_STEP = 0.001
 
 private const val ONE_THOUSAND_KILOMETRES = 1_000_000.0
 
+private const val STEEPEST_PATH = 0.90
+private const val SLOPE_STEP_METRES = 0.1
+private const val HILL_STRETCH_METRES = 1000.0
+
+/** Lowest to highest, from the long waves alone: twice the sum of their heights. */
+private const val MOST_THE_WAVES_RISE_METRES = 4.4
+private val HILL_SEEDS = listOf(0, 1, 3, 7, 1234, -5)
+
 /** The first strip starts behind the walker, and several biome changes follow. */
 private val NEAR_STRETCH = -100.0..900.0
 private val FAR_STRETCH = ONE_THOUSAND_KILOMETRES..ONE_THOUSAND_KILOMETRES + 400
@@ -89,6 +97,30 @@ class WorldTest {
             for (offset in listOf(-0.8, -0.3, 0.0, 0.5, 0.8)) {
                 assertEquals(world.pathHeight(distance), world.groundHeight(offset, distance), 0.0)
             }
+        }
+    }
+
+    @Test
+    fun `never makes the path too steep`() {
+        for (seed in HILL_SEEDS) {
+            val world = World(seed)
+            for (start in listOf(0.0, ONE_THOUSAND_KILOMETRES)) {
+                for (step in 0 until (HILL_STRETCH_METRES / SLOPE_STEP_METRES).toInt()) {
+                    val distance = start + step * SLOPE_STEP_METRES
+                    val rise = world.pathHeight(distance + SLOPE_STEP_METRES) - world.pathHeight(distance)
+                    assertTrue("seed $seed at $distance", abs(rise) <= STEEPEST_PATH * SLOPE_STEP_METRES)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `rises and falls more than the long waves can`() {
+        for (seed in HILL_SEEDS) {
+            val world = World(seed)
+            val heights = (0..HILL_STRETCH_METRES.toInt()).map { world.pathHeight(it.toDouble()) }
+            val rise = heights.max() - heights.min()
+            assertTrue("seed $seed rises $rise m", rise > MOST_THE_WAVES_RISE_METRES)
         }
     }
 

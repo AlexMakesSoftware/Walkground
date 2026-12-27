@@ -19,6 +19,12 @@ private class Wave(val height: Double, val frequency: Double) {
 private val SIDEWAYS_WAVES = listOf(Wave(8.0, 0.022), Wave(3.0, 0.05), Wave(0.8, 0.11))
 private val CLIMBING_WAVES = listOf(Wave(1.6, 0.02), Wave(0.6, 0.053))
 
+private const val PATH_HILL_HEIGHT_METRES = 24.0
+private const val PATH_HILL_LENGTH_METRES = 45.0
+private const val PATH_HILL_MIDDLE = 0.5
+private const val PATH_HILL_NOISE_ROW = 9.0
+private const val PATH_HILL_SEED_OFFSET = 61
+
 /** The ground is level with the path near it, and the hills come in fully further out. */
 private const val HILLS_START_METRES = 2.0
 private const val HILLS_FULL_METRES = 26.0
@@ -64,8 +70,12 @@ class World(internal val seed: Int) {
     fun pathCentre(distance: Double): Double =
         SIDEWAYS_WAVES.indices.sumOf { SIDEWAYS_WAVES[it].at(distance, phases[it]) }
 
-    fun pathHeight(distance: Double): Double =
-        CLIMBING_WAVES.indices.sumOf { CLIMBING_WAVES[it].at(distance, phases[SIDEWAYS_WAVES.size + it]) }
+    fun pathHeight(distance: Double): Double {
+        val waves = CLIMBING_WAVES.indices.sumOf { CLIMBING_WAVES[it].at(distance, phases[SIDEWAYS_WAVES.size + it]) }
+        val hillNoise =
+            valueNoise(distance / PATH_HILL_LENGTH_METRES, PATH_HILL_NOISE_ROW, seed + PATH_HILL_SEED_OFFSET)
+        return waves + (hillNoise - PATH_HILL_MIDDLE) * PATH_HILL_HEIGHT_METRES
+    }
 
     /** 0 is grass, 1 is bare earth. */
     fun pathBareness(distance: Double): Double {

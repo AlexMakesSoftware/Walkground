@@ -93,7 +93,7 @@ function blendLook(z){ const [a,b,t]=between(z); if(!t) return a; const o={name:
   o.grass=[0,1].map(i=>mixC(a.grass[i],b.grass[i],t)); for(const k of ['snowline','bare','snow']) o[k]=lerp(a[k],b[k],t); return o; }
 function look(z){ const k=Math.round(z); if(!lookCache.has(k)){ if(lookCache.size>900) lookCache.clear(); lookCache.set(k,blendLook(k)); } return lookCache.get(k); }
 const pathX = z => 8*Math.sin(z*.022+phase[0])+3*Math.sin(z*.05+phase[1])+.8*Math.sin(z*.11+phase[2]);
-const pathY = z => 1.6*Math.sin(z*.02+phase[3])+.6*Math.sin(z*.053+phase[4]);
+const pathY = z => 1.6*Math.sin(z*.02+phase[3])+.6*Math.sin(z*.053+phase[4])+24*(noise(z/45,9,seed+61)-.5);
 function ground(u,z){
   const off=smooth(2,26,Math.abs(u)), x=pathX(z)+u;
   return pathY(z) + off*((noise(x*.045,z*.045,seed)-.35)*hilliness*relief(z) + (noise(x*.16,z*.16,seed+1)-.5)*1.6) + smooth(.8,2.4,Math.abs(u))*.18;
@@ -186,15 +186,16 @@ function buildChunk(k){
   }
   for(let i=0;i<5;i++){ const z=z0+r()*CHUNK,s=.18+Math.pow(r(),3)*1.3,[x,y,lz]=at(side()*(2.2+s+r()*14),z); const B=pickBiome(z,r); m.blob(x,y+s*.2,lz,s*1.2,s*.8,s,B.rock,r,0,false,.4); if(B.snow) m.blob(x,y+s*.55,lz,s*.95,s*.55,s*.8,[.95,.97,1],r,0,false,.3); }
   for(let i=0;i<8*detail;i++){ const z=z0+r()*CHUNK,s=.35+r()*.5,B=pickBiome(z,r); if(r()*1.1>B.shrubs) continue; const [x,y,lz]=at(side()*(2.6+s+r()*16),z); m.blob(x,y+s*.5,lz,s*1.2,s*.85,s*1.1,scale(B.leaf[0],.9),r,.2); }
-  if(r()<.22&&look(z0).name!=='Desert'){ const z=z0+r()*CHUNK,[x,y,lz]=at(side()*(2.9+r()*2),z); log(m,x,y,lz,r); }
+  if(r()<.22&&look(z0).name!=='Desert'){ const z=z0+r()*CHUNK,[x,y,lz]=at(side()*(2.9+r()*2),z); log(m,x,y,lz,r,(px,pz)=>ground(px-pathX(pz+z0),pz+z0)); }
   return m.d;
 }
-function log(m,x,y,z,r){
+function log(m,x,y,z,r,heightAt){
   const a=r()*3.14,L=1.3+r()*1.2,R=.24,dx=Math.cos(a),dz=Math.sin(a),A=[],B=[];
-  for(let i=0;i<7;i++){ const t=i/7*6.283,o=Math.cos(t)*R,h=Math.sin(t)*R+R*.7; A.push([x-dx*L-dz*o,y+h,z-dz*L+dx*o]); B.push([x+dx*L-dz*o,y+h,z+dz*L+dx*o]); }
+  const lift=(heightAt(x+dx*L,z+dz*L)-heightAt(x-dx*L,z-dz*L))/2*.8;
+  for(let i=0;i<7;i++){ const t=i/7*6.283,o=Math.cos(t)*R,h=Math.sin(t)*R+R*.7; A.push([x-dx*L-dz*o,y+h-lift,z-dz*L+dx*o]); B.push([x+dx*L-dz*o,y+h+lift,z+dz*L+dx*o]); }
   const c=[x,y+R*.7,z],bark=[.45,.35,.27],wood=[.82,.68,.48];
   for(let i=0;i<7;i++){ const j=(i+1)%7; m.tri(A[i],A[j],B[j],bark,0,c); m.tri(A[i],B[j],B[i],bark,0,c);
-    m.tri(A[i],A[j],[x-dx*L,y+R*.7,z-dz*L],wood,0,c); m.tri(B[i],B[j],[x+dx*L,y+R*.7,z+dz*L],wood,0,c); }
+    m.tri(A[i],A[j],[x-dx*L,y+R*.7-lift,z-dz*L],wood,0,c); m.tri(B[i],B[j],[x+dx*L,y+R*.7+lift,z+dz*L],wood,0,c); }
 }
 function tree(m,t,z0){
   const r=rng(t.s),x=t.x,z=t.z-z0,y=t.y-.15,s=t.size,fine=Math.abs(t.u)<14,pal=t.home;
