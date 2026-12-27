@@ -15,6 +15,8 @@ An Android live wallpaper: a slow walk through made-up low-poly landscapes, diff
 
 It carries on from the same place when you come back.
 
+The walk pauses while Battery Saver is on, or if the phone becomes very hot. It shows a still picture, and starts again from the same place afterwards. Android 8 and 9 don't report heat, so only Battery Saver applies there.
+
 While it's showing, it uses about **1.2% of the battery an hour** more than a still picture. If your home screen is showing for 30 minutes a day in total, that's about 0.6% of the battery a day.
 
 If you also choose it for your lock screen, it draws there too while the screen is on.

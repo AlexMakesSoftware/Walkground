@@ -28,6 +28,10 @@ class WalkgroundService : WallpaperService() {
             screenRefreshRate = { screen.refreshRate },
         )
 
+        private val holdStillWatcher = HoldStillWatcher(this@WalkgroundService) { reason ->
+            renderThread.setHoldStill(reason != null)
+        }
+
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             renderThread.surfaceReady(holder.surface, width, height)
         }
@@ -39,13 +43,16 @@ class WalkgroundService : WallpaperService() {
         override fun onVisibilityChanged(visible: Boolean) {
             if (visible) {
                 renderer.settings = savedSettings.read()
+                holdStillWatcher.start()
                 renderThread.resume()
             } else {
+                holdStillWatcher.stop()
                 renderThread.pause()
             }
         }
 
         override fun onDestroy() {
+            holdStillWatcher.stop()
             renderThread.finish()
         }
     }

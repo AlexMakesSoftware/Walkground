@@ -11,6 +11,7 @@
     <string name="detail_medium">Medium</string>
     <string name="detail_high">High</string>
     <string name="detail_note">More detail may use more battery.</string>
+    <string name="pause_note">The walk pauses while Battery Saver is on, or if the phone becomes very hot.</string>
     <string name="preview_button">Preview wallpaper</string>
     <string name="preview_note">Already using Walkground? Changes show when you go back to your home screen.</string>
     <string name="no_live_wallpapers">This phone doesn\'t offer live wallpapers.</string>

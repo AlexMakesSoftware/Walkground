@@ -84,6 +84,12 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
     /** 1 hides everything, 0 is clear. */
     private var openingHaze = 1.0
 
+    /** Whether the last frame drawn had every strip it should. */
+    private var sceneComplete = false
+
+    override val canHoldStill: Boolean
+        get() = sceneComplete && openingHaze == 0.0
+
     override fun onGraphicsReady() {
         stripProgram = ShaderProgram(STRIP_VERTEX_SHADER, STRIP_FRAGMENT_SHADER)
         farHillProgram = ShaderProgram(FAR_VERTEX_SHADER, FAR_HILL_FRAGMENT_SHADER)
@@ -115,6 +121,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
         uploadFinishedStrip()
         discardPassedStrips()
         val missingStrip = nextStripToBuild(distance, strips.keys)
+        sceneComplete = missingStrip == null
         if (missingStrip == null) walking = true else stripBuilder.startBuilding(missingStrip, stripDetail)
         drawScene()
     }
@@ -131,6 +138,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
     private fun startAgainBehindHaze() {
         walking = false
         openingHaze = 1.0
+        sceneComplete = false
     }
 
     private fun moveForward(frameSeconds: Double, speed: WalkingSpeed) {

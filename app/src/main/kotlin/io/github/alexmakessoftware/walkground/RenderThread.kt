@@ -44,6 +44,7 @@ class RenderThread(
     private val onScreenRefresh = Choreographer.FrameCallback(::drawIfFrameIsDue)
 
     private var resumed = false
+    private var holdStill = false
     private var surface: Surface? = null
     private var surfaceWidth = 0
     private var surfaceHeight = 0
@@ -67,6 +68,15 @@ class RenderThread(
         handler.post {
             resumed = false
             stopDrawing()
+        }
+    }
+
+    /** While holding still, frames are drawn only until there is a complete picture to leave showing. */
+    fun setHoldStill(holdStill: Boolean) {
+        handler.post {
+            if (holdStill == this.holdStill) return@post
+            this.holdStill = holdStill
+            startDrawing()
         }
     }
 
@@ -119,7 +129,10 @@ class RenderThread(
     }
 
     private fun drawIfFrameIsDue(refreshNanos: Long) {
-        if (isFrameDue(refreshNanos)) drawFrame(refreshNanos)
+        if (isFrameDue(refreshNanos)) {
+            val frameShown = drawFrame(refreshNanos)
+            if (frameShown && holdStill && sceneRenderer.canHoldStill) return
+        }
         if (failedFramesInARow < MAX_FAILED_FRAMES_IN_A_ROW) {
             choreographer.postFrameCallback(onScreenRefresh)
         } else {
@@ -135,7 +148,8 @@ class RenderThread(
         return refreshesSincePrevious >= framePacer.refreshesPerFrame(refreshRate)
     }
 
-    private fun drawFrame(refreshNanos: Long) {
+    /** Returns whether the frame reached the screen. */
+    private fun drawFrame(refreshNanos: Long): Boolean {
         val elapsedNanos = refreshNanos - (previousFrameNanos ?: refreshNanos)
         previousFrameNanos = refreshNanos
 
@@ -143,12 +157,13 @@ class RenderThread(
             sceneRenderer.draw(elapsedNanos / NANOS_PER_SECOND)
             if (EGL14.eglSwapBuffers(eglDisplay, eglSurface)) {
                 failedFramesInARow = 0
-                return
+                return true
             }
         }
         Log.w(TAG, "Couldn't draw a frame, EGL error 0x${EGL14.eglGetError().toString(16)}")
         failedFramesInARow++
         releaseGraphics()
+        return false
     }
 
     private fun connectToSurface(): Boolean {
