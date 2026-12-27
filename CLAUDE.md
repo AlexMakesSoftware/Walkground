@@ -27,6 +27,18 @@ Needs a full JDK 17 or later (a JRE has no compiler) and the Android SDK with pl
 ./gradlew lintDebug            # lint; any warning fails it
 ```
 
+## Testing on a phone
+
+Before any test on a real phone, stop it sleeping and locking, or the test fails part-way:
+
+1. Note the current values: `adb shell settings get global stay_on_while_plugged_in` and
+   `adb shell settings get system screen_off_timeout`.
+2. Run `adb shell svc power stayon true` and `adb shell settings put system screen_off_timeout 1800000` (30 minutes).
+   Both are needed: the first stops working while a test pretends the phone is unplugged.
+3. If the phone is already locked, ask the maintainer to unlock it. Never try to get past the lock.
+4. Leave checks that turn the screen off until last, because they may lock the phone.
+5. Put both values back afterwards with `settings put`, even if the test fails.
+
 ## Agent skills
 
 ### Issue tracker
