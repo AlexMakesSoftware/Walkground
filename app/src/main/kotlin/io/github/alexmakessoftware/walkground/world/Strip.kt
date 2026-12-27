@@ -78,6 +78,8 @@ fun World.buildStrip(strip: Int, detail: Detail, into: Mesh) {
     addGround(strip, shading, random, into)
     for (tree in trees) addTree(tree, stripStart, into)
     addGroundCover(stripStart, detail, random, into)
+    // Always last: the comparison with the prototype relies on it.
+    addMushrooms(strip, into)
 }
 
 /** [point] is the corner as it goes in the mesh; [offset] and [distance] say where it is along the walk. */

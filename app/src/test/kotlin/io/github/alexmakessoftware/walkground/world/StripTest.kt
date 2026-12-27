@@ -1,6 +1,7 @@
 package io.github.alexmakessoftware.walkground.world
 
 import kotlin.math.abs
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -52,8 +53,23 @@ class StripTest {
     @Test
     fun `builds the prototype's strips`() {
         for (expected in prototypeStrips()) {
-            assertMatches(expected.mesh, stripOf(World(expected.seed), expected.strip, expected.detail))
+            val world = World(expected.seed)
+            val mushrooms = Mesh().also { world.addMushrooms(expected.strip, it) }
+            assertMatches(expected.mesh, stripOf(world, expected.strip, expected.detail), addedAfter = mushrooms)
         }
+    }
+
+    @Test
+    fun `adds mushrooms after everything else`() {
+        val world = World(7)
+        val strip = (0..1000).first { strip -> Mesh().also { world.addMushrooms(strip, it) }.floatCount > 0 }
+        val mushrooms = Mesh().also { world.addMushrooms(strip, it) }
+        val whole = stripOf(world, strip)
+        assertArrayEquals(
+            mushrooms.usedVertices,
+            whole.usedVertices.copyOfRange(whole.floatCount - mushrooms.floatCount, whole.floatCount),
+            0f,
+        )
     }
 
     @Test

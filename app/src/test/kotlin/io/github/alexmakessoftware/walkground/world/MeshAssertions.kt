@@ -17,15 +17,19 @@ internal val Mesh.usedVertices: FloatArray get() = vertices.copyOf(floatCount)
 internal fun assertSameMesh(expected: Mesh, actual: Mesh) =
     assertArrayEquals(expected.usedVertices, actual.usedVertices, 0f)
 
-internal fun assertMatches(expected: PrototypeMesh, actual: Mesh) {
-    assertEquals(expected.triangles, actual.triangleCount)
+/** [addedAfter] is what the app puts at the end of [actual] and the prototype doesn't have. */
+internal fun assertMatches(expected: PrototypeMesh, actual: Mesh, addedAfter: Mesh = Mesh()) {
+    val prototypeFloats = actual.floatCount - addedAfter.floatCount
+    val prototypeCorners = prototypeFloats / FLOATS_PER_CORNER
+    assertArrayEquals(addedAfter.usedVertices, actual.usedVertices.copyOfRange(prototypeFloats, actual.floatCount), 0f)
+    assertEquals(expected.triangles, prototypeCorners / CORNERS_PER_TRIANGLE)
     val totals = DoubleArray(FLOATS_PER_CORNER)
     var largest = 1.0
-    for (index in 0 until actual.floatCount) {
+    for (index in 0 until prototypeFloats) {
         totals[index % FLOATS_PER_CORNER] += actual.vertices[index].toDouble()
         largest = max(largest, abs(actual.vertices[index].toDouble()))
     }
-    val totalTolerance = actual.cornerCount * max(VALUE_TOLERANCE / 10, largest * RELATIVE_TOLERANCE / 10)
+    val totalTolerance = prototypeCorners * max(VALUE_TOLERANCE / 10, largest * RELATIVE_TOLERANCE / 10)
     for (value in 0 until FLOATS_PER_CORNER) {
         assertEquals("total of number $value", expected.totals[value], totals[value], totalTolerance)
     }
