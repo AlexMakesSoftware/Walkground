@@ -43,6 +43,9 @@ private const val GATHERS_SECONDS = 0.12
 private const val TURNS_SECONDS = 0.18
 private const val STARTS_RUNNING_SECONDS = 0.14
 
+/** Enough that the last pose on a route still has steps ahead of it. */
+private const val STEPS_PAST_THE_END = 3
+
 /** The ground's slope is taken between points this far either side. */
 private const val SLOPE_REACH_METRES = 0.14
 
@@ -157,6 +160,44 @@ private fun wayFrom(start: Spot, heading: Double, metres: Double, zigs: List<Zig
     }
     return way
 }
+
+/** Along the [route], given as in the strip's mesh, and straight on from its end. */
+internal fun World.dashAlong(route: List<Point>, strip: Int, facing: Double, metresPerSecond: Double): Dash {
+    val stripStart = strip * STRIP_METRES
+    val way = spotsAlong(route.map { Spot(it.x, stripStart + it.z) })
+    return Dash(way.map { footingAt(it, stripStart) }, facing, metresPerSecond)
+}
+
+/** Spots [STEP_METRES] apart, going on past the end for as long as a [Dash] needs to reach it. */
+private fun spotsAlong(route: List<Spot>): List<Spot> {
+    val way = mutableListOf(route.first())
+    var untilNext = STEP_METRES
+    for ((from, to) in route.zipWithNext()) {
+        val metres = hypot(to.x - from.x, to.distance - from.distance)
+        var along = untilNext
+        while (along <= metres) {
+            way.add(Spot(lerp(from.x, to.x, along / metres), lerp(from.distance, to.distance, along / metres)))
+            along += STEP_METRES
+        }
+        untilNext = along - metres
+    }
+    val end = route.last()
+    val beforeEnd = route[route.size - 2]
+    val metres = hypot(end.x - beforeEnd.x, end.distance - beforeEnd.distance)
+    repeat(STEPS_PAST_THE_END) {
+        val past = (untilNext + it * STEP_METRES) / metres
+        way.add(
+            Spot(
+                end.x + (end.x - beforeEnd.x) * past,
+                end.distance + (end.distance - beforeEnd.distance) * past,
+            ),
+        )
+    }
+    return way
+}
+
+/** How long an animal takes to run this far, for runs of more than a second. */
+internal fun secondsToRun(metres: Double, metresPerSecond: Double): Double = metres / metresPerSecond + GATHERS_SECONDS
 
 private fun World.footingAt(spot: Spot, stripStart: Double): Footing {
     val height = drawnGroundHeight(spot.x, spot.distance)

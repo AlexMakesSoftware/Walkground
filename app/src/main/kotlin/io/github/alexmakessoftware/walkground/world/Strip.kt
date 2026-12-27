@@ -77,16 +77,25 @@ private fun stripAt(distance: Double): Int = floor(distance / STRIP_METRES).toIn
 
 /** Adds one strip of ground and everything growing or lying on it, and gives back its animal, which isn't added. */
 fun World.buildStrip(strip: Int, detail: Detail, into: Mesh): PathAnimal? {
+    val cover = addScenery(strip, detail, into)
+    return cover.log?.let { birdOn(it, strip) }
+        ?: squirrelIn(strip, detail, cover)
+        ?: rabbitIn(strip, detail)
+        ?: lizardIn(strip, detail)
+}
+
+/** Everything in the strip's mesh. */
+internal fun World.addScenery(strip: Int, detail: Detail, into: Mesh): GroundCover {
     val random = SeededRandom((hashNoise(strip, GROUND_SEED_ROW, seed) * SEED_RANGE).toInt())
     val stripStart = strip * STRIP_METRES
     val trees = treesIn(strip, detail)
     val shading = treesIn(strip - 1, detail) + trees + treesIn(strip + 1, detail)
     addGround(strip, shading, random, into)
     for (tree in trees) addTree(tree, stripStart, into)
-    val log = addGroundCover(stripStart, detail, random, into)
+    val cover = addGroundCover(stripStart, detail, random, into)
     // Always last: the comparison with the prototype relies on it.
     addMushrooms(strip, into)
-    return log?.let { birdOn(it, strip) } ?: rabbitIn(strip, detail) ?: lizardIn(strip, detail)
+    return cover
 }
 
 /** [point] is the corner as it goes in the mesh; [offset] and [distance] say where it is along the walk. */

@@ -92,14 +92,23 @@ private const val RANDOM_HALF_TURN_RADIANS = 3.14
 /** Where a log lies. [toFarEnd] goes from the middle of its top to the far end of its top. */
 internal class FallenLog(val topMiddle: Point, val toFarEnd: Point)
 
+/** Something low that stands in the way. [position] is on the ground, as in its strip's mesh. A tuft's size is its height. */
+internal class LowCover(val kind: Kind, val position: Point, val size: Double) {
+    enum class Kind { ROCK, SHRUB, TUFT }
+}
+
+/** What lies on one strip. */
+internal class GroundCover(val low: List<LowCover>, val log: FallenLog?)
+
 /** Grass, flowers, rocks, shrubs and the odd fallen log. They share one run of random numbers, so keep their order. */
-internal fun World.addGroundCover(stripStart: Double, detail: Detail, random: SeededRandom, into: Mesh): FallenLog? {
+internal fun World.addGroundCover(stripStart: Double, detail: Detail, random: SeededRandom, into: Mesh): GroundCover {
     val ground = Ground(this, stripStart, random)
     repeat(detail.countOf(TUFTS)) { ground.addTuft(into) }
     repeat(detail.countOf(FLOWER_PATCHES)) { ground.addFlower(into) }
     repeat(ROCKS) { ground.addRock(into) }
     repeat(detail.countOf(SHRUBS)) { ground.addShrub(into) }
-    return ground.maybeAddLog(into)
+    val log = ground.maybeAddLog(into)
+    return GroundCover(ground.low, log)
 }
 
 /** The prototype loops while the count is below the amount, so part of one counts as a whole one. */
@@ -107,6 +116,8 @@ private fun Detail.countOf(amount: Int): Int = ceil(amount * plantMultiplier).to
 
 /** One strip's ground, as somewhere to put things. */
 private class Ground(private val world: World, private val stripStart: Double, private val random: SeededRandom) {
+    val low = mutableListOf<LowCover>()
+
     private fun distanceAlong(): Double = stripStart + random.nextFraction() * STRIP_METRES
 
     private fun at(offset: Double, distance: Double): Point =
@@ -133,6 +144,7 @@ private class Ground(private val world: World, private val stripStart: Double, p
         } else {
             (biome.grass ?: world.season.grass)[if (random.nextFraction() < 0.5) 0 else 1]
         }
+        low.add(LowCover(LowCover.Kind.TUFT, foot, height))
         val colour = grass.scaled(LEAST_TUFT_SHADE + random.nextFraction() * TUFT_SHADE_RANGE)
         repeat(TUFT_BLADES) {
             val angle = random.nextFraction() * ANY_TURN_RADIANS
@@ -200,6 +212,7 @@ private class Ground(private val world: World, private val stripStart: Double, p
         val size = LEAST_ROCK_SIZE + random.nextFraction().pow(SMALL_ROCKS_POWER) * ROCK_SIZE_RANGE
         val foot = at(random.nextSide() * (NEAREST_ROCK + size + random.nextFraction() * ROCK_REACH), distance)
         val biome = biomeAt(distance)
+        low.add(LowCover(LowCover.Kind.ROCK, foot, size))
         val centre = Point(foot.x, foot.y + size * ROCK_RAISE, foot.z)
         into.blob(centre, size * ROCK_LENGTH, size * ROCK_HEIGHT, size, biome.rock, random, roughness = ROCK_ROUGHNESS)
         if (biome.snow != 0.0) {
@@ -216,6 +229,7 @@ private class Ground(private val world: World, private val stripStart: Double, p
         val biome = biomeAt(distance)
         if (random.nextFraction() * MOST_SHRUBS_AMOUNT > biome.shrubs) return
         val foot = at(random.nextSide() * (NEAREST_SHRUB + size + random.nextFraction() * SHRUB_REACH), distance)
+        low.add(LowCover(LowCover.Kind.SHRUB, foot, size))
         val centre = Point(foot.x, foot.y + size * SHRUB_RAISE, foot.z)
         val colour = (biome.leaf ?: world.season.leaf)[0].scaled(SHRUB_SHADE)
         val height = size * SHRUB_HEIGHT

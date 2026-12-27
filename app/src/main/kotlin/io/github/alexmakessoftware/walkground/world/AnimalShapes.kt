@@ -30,6 +30,15 @@ private const val MOVING_BEYOND_METRES = 3.0
 internal fun AnimalMoment.restlessness(): Double =
     smoothStep(STILL_WITHIN_METRES, MOVING_BEYOND_METRES, metresUntilItLeaves)
 
+/** A length that's one thing sitting and another running. */
+internal class Posed(val sitting: Double, val running: Double)
+
+/** The radii of a ball. */
+internal class BallSize(val forward: Double, val side: Double, val up: Double)
+
+/** How far [forward], to the [side] and [up] one point is from another. */
+internal class Offset(val forward: Double, val side: Double, val up: Double)
+
 /** Turns distances forward, sideways and up from an animal's feet into a point. The ground's slope tilts it. */
 internal class BodyFrame(footing: Footing, heading: Double, private val scale: Double) {
     private val feet = footing.at

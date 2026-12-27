@@ -52,7 +52,7 @@ private class Perched(val world: World, val strip: Int, val bird: LogBird) {
 class LogBirdTest {
     private fun logOf(world: World, strip: Int): FallenLog? {
         val random = SeededRandom((hashNoise(strip, 3, world.seed) * SEED_RANGE).toInt())
-        return world.addGroundCover(strip * STRIP_METRES, Detail.LOW, random, Mesh())
+        return world.addGroundCover(strip * STRIP_METRES, Detail.LOW, random, Mesh()).log
     }
 
     /** A bird for every strip with a log that has one. */
@@ -97,7 +97,7 @@ class LogBirdTest {
     }
 
     @Test
-    fun `is on about 1 log in 11, or in 22 where rabbits live too`() {
+    fun `is on about 1 log in 11, or fewer where other animals live`() {
         val logs = mutableMapOf<Biome, Int>()
         val withBirds = mutableMapOf<Biome, Int>()
         for (seed in SEEDS) {
@@ -112,7 +112,8 @@ class LogBirdTest {
             val share = (withBirds[biome] ?: 0).toDouble() / logs.getValue(biome)
             val expected = when (biome) {
                 Biome.DESERT -> 0.0
-                Biome.BIRCH_WOOD, Biome.WOODLAND, Biome.MEADOW -> SHARE_OF_LOGS_WITH_A_BIRD / 2
+                Biome.BIRCH_WOOD, Biome.WOODLAND -> SHARE_OF_LOGS_WITH_A_BIRD / 3
+                Biome.SNOWY_PINES, Biome.PINE_FOREST, Biome.MEADOW -> SHARE_OF_LOGS_WITH_A_BIRD / 2
                 else -> SHARE_OF_LOGS_WITH_A_BIRD
             }
             assertEquals("$biome", expected, share, SHARE_TOLERANCE)

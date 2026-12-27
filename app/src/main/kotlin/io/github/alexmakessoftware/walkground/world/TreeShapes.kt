@@ -117,6 +117,16 @@ private const val BIRCH_SHADE_RANGE = 0.2
 private const val LOWEST_BIRCH_SWAY = 0.4
 private const val BIRCH_SWAY_STEP = 0.1
 
+/** At its foot. */
+internal val Tree.trunkRadius: Double
+    get() = size * when (kind) {
+        TreeKind.PINE -> PINE_TRUNK_FOOT
+        TreeKind.ACACIA -> ACACIA_TRUNK_FOOT
+        TreeKind.CACTUS -> CACTUS_RADIUS
+        TreeKind.BROADLEAF -> BROADLEAF_TRUNK_FOOT
+        TreeKind.BIRCH -> BIRCH_TRUNK_FOOT
+    }
+
 /** Adds one tree to the strip that starts [stripStart] metres along the walk. */
 internal fun World.addTree(tree: Tree, stripStart: Double, into: Mesh) {
     val random = SeededRandom(tree.seed)

@@ -11,6 +11,7 @@ private const val STRIP = 3
 private const val STRIP_START = 48.0
 private const val LEAVES_WITHIN = 10.0
 private const val GONE_AFTER = 14.0
+private const val BRIEFLY = 2.5
 private const val TOLERANCE = 1e-9
 
 private val NARROW = FieldOfView(tanAcross = 0.3, tanUp = 0.67)
@@ -18,6 +19,13 @@ private val WIDE = FieldOfView(tanAcross = 0.67, tanUp = 0.3)
 
 private class StillAnimal(override val waitsAt: Point) : PathAnimal {
     override val leavesWithin = LEAVES_WITHIN
+
+    override fun addTo(mesh: Mesh, moment: AnimalMoment) = Unit
+}
+
+private class BriefAnimal(override val waitsAt: Point) : PathAnimal {
+    override val leavesWithin = LEAVES_WITHIN
+    override val goneAfterSeconds = BRIEFLY
 
     override fun addTo(mesh: Mesh, moment: AnimalMoment) = Unit
 }
@@ -104,6 +112,15 @@ class PathAnimalTest {
         assertTrue(seenFrom(9.0, seconds = 1.0 + GONE_AFTER - 0.1).isNotEmpty())
         assertTrue(seenFrom(8.0, seconds = 1.0 + GONE_AFTER).isEmpty())
         assertTrue(seenFrom(30.0, seconds = 1.0 + GONE_AFTER).isEmpty())
+    }
+
+    @Test
+    fun `is dropped after its own time if it has one`() {
+        animals.put(STRIP, BriefAnimal(Point(2.0, 0.0, 4.0)))
+        seenFrom(30.0)
+        seenFrom(10.0, seconds = 1.0)
+        assertTrue(seenFrom(9.0, seconds = 1.0 + BRIEFLY - 0.1).isNotEmpty())
+        assertTrue(seenFrom(8.0, seconds = 1.0 + BRIEFLY).isEmpty())
     }
 
     @Test

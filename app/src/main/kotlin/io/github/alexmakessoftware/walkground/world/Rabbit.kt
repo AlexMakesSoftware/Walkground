@@ -80,9 +80,6 @@ internal class Rabbit(
     }
 }
 
-/** A length that's one thing sitting and another running. */
-private class Posed(val sitting: Double, val running: Double)
-
 /**
  * A ring of the trunk. Running, it reaches [STRETCH_REACH] further in the direction of [stretches] (1 forwards, -1
  * back) and [rise] higher as the body stretches out. [nibbleDrop] is how far it dips while a sitting rabbit nibbles.
@@ -105,12 +102,6 @@ private val TRUNK = listOf(
     TrunkRing(Posed(0.055, 0.1), Posed(0.15, 0.12), wide = 0.055, tall = 0.06, stretches = 1),
     TrunkRing(Posed(0.085, 0.15), Posed(0.19, 0.15), wide = 0.036, tall = 0.036, stretches = 1, nibbleDrop = 0.1),
 )
-
-/** The radii of a ball. */
-private class BallSize(val forward: Double, val side: Double, val up: Double)
-
-/** How far [forward], to the [side] and [up] one point is from another. */
-private class Offset(val forward: Double, val side: Double, val up: Double)
 
 private val HEAD_FORWARD = Posed(0.115, 0.2)
 private val HEAD_UP = Posed(0.225, 0.175)

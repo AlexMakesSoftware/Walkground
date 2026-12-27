@@ -28,6 +28,9 @@ interface PathAnimal {
     /** In metres along the path. */
     val leavesWithin: Double
 
+    /** How long after leaving it's no longer drawn. */
+    val goneAfterSeconds: Double get() = GONE_AFTER_SECONDS
+
     fun addTo(mesh: Mesh, moment: AnimalMoment)
 }
 
@@ -71,7 +74,7 @@ class PathAnimals {
             one.seen = true
             if (tooClose) one.leftAt = seconds
             val secondsSinceLeaving = one.leftAt?.let { seconds - it }
-            if (secondsSinceLeaving != null && secondsSinceLeaving >= GONE_AFTER_SECONDS) {
+            if (secondsSinceLeaving != null && secondsSinceLeaving >= one.animal.goneAfterSeconds) {
                 each.remove()
                 continue
             }

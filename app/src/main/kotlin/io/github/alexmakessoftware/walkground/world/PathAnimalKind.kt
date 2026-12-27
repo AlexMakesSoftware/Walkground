@@ -6,6 +6,7 @@ private const val ANIMAL_CHANCE_PER_STRIP = 1.0 / 50
 /** The animals found near the path, and the biomes each lives in. */
 internal enum class PathAnimalKind(val livesIn: Set<Biome>) {
     LOG_BIRD(Biome.entries.toSet() - Biome.DESERT),
+    SQUIRREL(setOf(Biome.SNOWY_PINES, Biome.PINE_FOREST, Biome.BIRCH_WOOD, Biome.WOODLAND)),
     RABBIT(setOf(Biome.BIRCH_WOOD, Biome.WOODLAND, Biome.MEADOW)),
     LIZARD(setOf(Biome.DESERT)),
 }
