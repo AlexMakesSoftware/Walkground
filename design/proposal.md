@@ -13,13 +13,13 @@ Walkground is an Android live wallpaper that shows a slow walk through a made-up
 | First environment | Walk-through only. Side-scrolling and fly-over wait until it's proven |
 | New worlds | A new one each time the wallpaper is applied or restarted. No "New world" button in the app |
 | Preview | Shows the same style of scene, not the exact world you'll get |
-| Settings | Speed and level of detail, shared by all environments |
+| Settings | Speed, level of detail, realistic movement and speed changes on hills, shared by all environments |
 | Biomes | Seven, listed in section 2. The walk moves to a new one about every two and a half minutes. No setting to choose them yet |
 | Water | Not yet. Look at it again after the battery test |
 | Paths | Vary along the way: bare earth, worn grass, plain grass |
 | Mountains | More facets than the first version, with patchy snow |
 | Season | Picked at random for each world. Matching the real time of year is a possible later option |
-| Movement | A smooth glide, with no walking bob |
+| Movement | A walk, with a slight sway and bob in time with the steps, slower uphill and faster downhill. Each can be turned off |
 | Battery Saver mode | Shows a still frame, and moves again when Battery Saver goes off |
 | Battery limit | See section 6 |
 | Licence | GPL-3.0-or-later |
@@ -98,7 +98,7 @@ Settings screen ──> Android's own preview ──> user applies it
 - Strips outside the view aren't drawn. Swaying is done by the graphics chip, so off-screen plants cost nothing on the processor.
 - Strips are built off the drawing thread, one at a time, and their memory is reused.
 - On Android 10 and later, we listen for the phone's heat warnings. When it's very hot, the walk holds still until it cools. The settings screen says so: Android blocks a pop-up message from an app that can't send notifications. The walk adds little load, so the heat probably has another cause. Older versions don't offer this.
-- The frame rate doesn't vary with the scene. The walk moves at a constant speed, so changes would only show up as stutter. It would change only for a slow phone.
+- The frame rate doesn't vary with the scene. The walk changes speed only gently, so changes in the frame rate would only show up as stutter. It would change only for a slow phone.
 - **Depth precision:** mountains and clouds must be drawn with their own near and far limits. The prototype first shared one range with the path, and hidden faces showed through the peaks as dark lines.
 
 **Why scenery is built during the walk, not all at the start:** the walk has no end, so building everything first would mean a fixed loop that visibly repeats and takes more memory. The cost is small: in a desktop browser a strip typically took 2 ms, once every 13 seconds at the default speed. The phone will be slower, and the battery test must confirm it's still negligible.

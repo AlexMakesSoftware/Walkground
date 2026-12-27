@@ -10,4 +10,9 @@ enum class WalkingSpeed(val metresPerSecond: Double) {
 }
 
 /** What the user has chosen. */
-data class WalkSettings(val speed: WalkingSpeed = WalkingSpeed.MEDIUM, val detail: Detail = Detail.MEDIUM)
+data class WalkSettings(
+    val speed: WalkingSpeed = WalkingSpeed.MEDIUM,
+    val detail: Detail = Detail.MEDIUM,
+    val realisticMovement: Boolean = true,
+    val speedChangesOnHills: Boolean = true,
+)

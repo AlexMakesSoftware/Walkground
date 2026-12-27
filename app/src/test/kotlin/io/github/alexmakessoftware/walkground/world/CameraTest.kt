@@ -69,6 +69,19 @@ class CameraTest {
         assertView(across = LONGER_SIDE, up = LONGER_SIDE / 2, fieldOfView(2000, 1000))
     }
 
+    @Test
+    fun `moves the head across and up without turning it`() {
+        val camera = World(1).cameraAt(100.0)
+        val shifted = camera.shiftedBy(HeadShift(across = 0.3, up = 0.2))
+        val position = camera.position
+        val right = camera.right
+        val expected = Point(position.x + right.x * 0.3, position.y + right.y * 0.3 + 0.2, position.z + right.z * 0.3)
+        assertNear(expected, shifted.position, DIRECTION_TOLERANCE)
+        assertNear(camera.forward, shifted.forward, 0.0)
+        assertNear(camera.right, shifted.right, 0.0)
+        assertNear(camera.up, shifted.up, 0.0)
+    }
+
     private fun assertView(across: Double, up: Double, actual: FieldOfView) {
         assertEquals(across, actual.tanAcross, DIRECTION_TOLERANCE)
         assertEquals(up, actual.tanUp, DIRECTION_TOLERANCE)

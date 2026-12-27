@@ -6,6 +6,8 @@ import io.github.alexmakessoftware.walkground.world.Detail
 
 private const val SPEED_KEY = "speed"
 private const val DETAIL_KEY = "detail"
+private const val REALISTIC_MOVEMENT_KEY = "realistic_movement"
+private const val SPEED_CHANGES_ON_HILLS_KEY = "speed_changes_on_hills"
 
 /** Android's own name for an app's preferences. */
 fun Context.defaultPreferences(): SharedPreferences =
@@ -20,6 +22,8 @@ class SavedSettings(private val preferences: SharedPreferences) {
         return WalkSettings(
             speed = saved(SPEED_KEY, WalkingSpeed.entries) ?: defaults.speed,
             detail = saved(DETAIL_KEY, Detail.entries) ?: defaults.detail,
+            realisticMovement = preferences.getBoolean(REALISTIC_MOVEMENT_KEY, defaults.realisticMovement),
+            speedChangesOnHills = preferences.getBoolean(SPEED_CHANGES_ON_HILLS_KEY, defaults.speedChangesOnHills),
         )
     }
 
@@ -27,6 +31,8 @@ class SavedSettings(private val preferences: SharedPreferences) {
         preferences.edit()
             .putString(SPEED_KEY, settings.speed.name)
             .putString(DETAIL_KEY, settings.detail.name)
+            .putBoolean(REALISTIC_MOVEMENT_KEY, settings.realisticMovement)
+            .putBoolean(SPEED_CHANGES_ON_HILLS_KEY, settings.speedChangesOnHills)
             .apply()
     }
 

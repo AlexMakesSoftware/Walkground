@@ -24,6 +24,10 @@ private val STRAIGHT_UP = Point(0.0, 1.0, 0.0)
 /** The walker's eye. The three directions are each one metre long. */
 class Camera(val position: Point, val forward: Point, val right: Point, val up: Point)
 
+/** Moves where the camera is, not where it points, so the far hills stay still. */
+fun Camera.shiftedBy(shift: HeadShift): Camera =
+    Camera(position + right * shift.across + STRAIGHT_UP * shift.up, forward, right, up)
+
 fun World.cameraAt(distance: Double): Camera {
     val position = Point(pathCentre(distance), pathHeight(distance) + EYE_HEIGHT_METRES, distance)
     val pathAhead = (

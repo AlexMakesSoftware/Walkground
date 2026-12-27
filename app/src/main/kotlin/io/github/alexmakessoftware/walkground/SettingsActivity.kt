@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.Switch
 import android.widget.Toast
 import io.github.alexmakessoftware.walkground.world.Detail
 
@@ -46,6 +47,13 @@ class SettingsActivity : Activity() {
             }
         }
 
+        findViewById<Switch>(R.id.realistic_movement).setOnCheckedChangeListener { _, isOn ->
+            saveIfChanged { it.copy(realisticMovement = isOn) }
+        }
+        findViewById<Switch>(R.id.speed_changes_on_hills).setOnCheckedChangeListener { _, isOn ->
+            saveIfChanged { it.copy(speedChangesOnHills = isOn) }
+        }
+
         findViewById<View>(R.id.preview_button).setOnClickListener { openPreview() }
         if (intent.getBooleanExtra(PREVIEW_MODE_EXTRA, false)) {
             findViewById<View>(R.id.preview_section).visibility = View.GONE
@@ -59,6 +67,15 @@ class SettingsActivity : Activity() {
         findViewById<RadioGroup>(R.id.speed_group).check(SPEED_BUTTONS.entries.first { it.value == settings.speed }.key)
         findViewById<RadioGroup>(R.id.detail_group)
             .check(DETAIL_BUTTONS.entries.first { it.value == settings.detail }.key)
+        findViewById<Switch>(R.id.realistic_movement).isChecked = settings.realisticMovement
+        findViewById<Switch>(R.id.speed_changes_on_hills).isChecked = settings.speedChangesOnHills
+    }
+
+    /** A switch also reports being set by [onResume], which isn't the user's doing. */
+    private fun saveIfChanged(change: (WalkSettings) -> WalkSettings) {
+        val saved = savedSettings.read()
+        val changed = change(saved)
+        if (changed != saved) savedSettings.save(changed)
     }
 
     private fun openPreview() {

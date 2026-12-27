@@ -4,10 +4,13 @@ import android.opengl.GLES30
 import io.github.alexmakessoftware.walkground.world.Camera
 import io.github.alexmakessoftware.walkground.world.Cloud
 import io.github.alexmakessoftware.walkground.world.Detail
+import io.github.alexmakessoftware.walkground.world.HeadMovement
+import io.github.alexmakessoftware.walkground.world.HeadShift
 import io.github.alexmakessoftware.walkground.world.Look
 import io.github.alexmakessoftware.walkground.world.Mesh
 import io.github.alexmakessoftware.walkground.world.Point
 import io.github.alexmakessoftware.walkground.world.STRIP_METRES
+import io.github.alexmakessoftware.walkground.world.WalkingPace
 import io.github.alexmakessoftware.walkground.world.World
 import io.github.alexmakessoftware.walkground.world.buildBirds
 import io.github.alexmakessoftware.walkground.world.buildFoothills
@@ -18,6 +21,7 @@ import io.github.alexmakessoftware.walkground.world.fieldOfView
 import io.github.alexmakessoftware.walkground.world.minus
 import io.github.alexmakessoftware.walkground.world.nextStripToBuild
 import io.github.alexmakessoftware.walkground.world.positionAt
+import io.github.alexmakessoftware.walkground.world.shiftedBy
 import io.github.alexmakessoftware.walkground.world.stripsAround
 import io.github.alexmakessoftware.walkground.world.viewMatrix
 import kotlin.math.PI
@@ -80,6 +84,9 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
     private var distance = 0.0
     private var seconds = 0.0
     private var walking = false
+    private val walkingPace = WalkingPace(world)
+    private val headMovement = HeadMovement()
+    private var headShift = HeadShift(across = 0.0, up = 0.0)
 
     /** 1 hides everything, 0 is clear. */
     private var openingHaze = 1.0
@@ -115,9 +122,10 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
     }
 
     override fun draw(elapsedSeconds: Float) {
-        val (speed, detail) = settings
+        val chosen = settings
+        val detail = chosen.detail
         if (detail != stripDetail) rebuildAt(detail)
-        if (walking) moveForward(elapsedSeconds.toDouble().coerceAtMost(LONGEST_FRAME_SECONDS), speed)
+        if (walking) moveForward(elapsedSeconds.toDouble().coerceAtMost(LONGEST_FRAME_SECONDS), chosen)
         uploadFinishedStrip()
         discardPassedStrips()
         val missingStrip = nextStripToBuild(distance, strips.keys)
@@ -141,9 +149,17 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
         sceneComplete = false
     }
 
-    private fun moveForward(frameSeconds: Double, speed: WalkingSpeed) {
+    private fun moveForward(frameSeconds: Double, chosen: WalkSettings) {
         seconds += frameSeconds
-        distance += frameSeconds * speed.metresPerSecond
+        val speed = walkingPace.speedAfter(
+            frameSeconds,
+            distance,
+            levelSpeed = chosen.speed.metresPerSecond,
+            changesOnHills = chosen.speedChangesOnHills,
+        )
+        val metresWalked = frameSeconds * speed
+        distance += metresWalked
+        headShift = headMovement.shiftAfter(frameSeconds, metresWalked, on = chosen.realisticMovement)
         openingHaze = (openingHaze - frameSeconds / SECONDS_TO_CLEAR_HAZE).coerceAtLeast(0.0)
     }
 
@@ -164,7 +180,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
 
     /** Goes from near to far, so that hidden parts aren't coloured only to be covered up. */
     private fun drawScene() {
-        val camera = world.cameraAt(distance)
+        val camera = world.cameraAt(distance).shiftedBy(headShift)
         val look = world.lookAt(distance)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
         if (walking) {
