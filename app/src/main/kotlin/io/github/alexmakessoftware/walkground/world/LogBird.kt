@@ -9,12 +9,6 @@ import kotlin.math.sin
 
 private const val BIRD_SEED_ROW = 13
 
-/** All the animals together. */
-private const val ANIMAL_CHANCE_PER_STRIP = 1.0 / 50
-
-/** For each log, of which not every strip has one. */
-private const val BIRD_CHANCE = ANIMAL_CHANCE_PER_STRIP / LOG_CHANCE
-
 /** Of the way from the middle of the log to either end. */
 private const val MOST_ALONG_LOG = 0.7
 
@@ -142,7 +136,8 @@ internal class LogBird(
 
     override val leavesWithin: Double get() = LEAVES_WITHIN_METRES
 
-    override fun addTo(mesh: Mesh, secondsSinceLeaving: Double?) {
+    override fun addTo(mesh: Mesh, moment: AnimalMoment) {
+        val secondsSinceLeaving = moment.secondsSinceLeaving
         val seconds = secondsSinceLeaving ?: 0.0
         val pose = if (secondsSinceLeaving == null) perched() else flying(seconds)
         Body(mesh, pose, plumage).add(wingbeat = seconds * TURN_RADIANS * WINGBEATS_PER_SECOND)
@@ -279,7 +274,8 @@ private class Body(private val mesh: Mesh, private val pose: Pose, private val p
 /** Usually null: few logs have a bird. */
 internal fun World.birdOn(log: FallenLog, strip: Int): LogBird? {
     val random = SeededRandom((hashNoise(strip, BIRD_SEED_ROW, seed) * SEED_RANGE).toInt())
-    if (random.nextFraction() >= BIRD_CHANCE) return null
+    // Not every strip has a log.
+    if (random.nextFraction() >= chanceOf(PathAnimalKind.LOG_BIRD, strip) / LOG_CHANCE) return null
     val perch = log.topMiddle + log.toFarEnd * eitherWay(random, MOST_ALONG_LOG)
     val facing = random.nextFraction() * TURN_RADIANS
     val plumage = (random.nextFraction() * Plumage.entries.size).toInt()

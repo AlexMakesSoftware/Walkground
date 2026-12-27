@@ -7,21 +7,32 @@ private const val SIDE_CHECK_METRES = 20.0
 /** A plain fraction of the half-width of the view. */
 private const val NEAR_THE_SIDE = 0.9
 
-private const val GONE_AFTER_SECONDS = 14.0
+internal const val GONE_AFTER_SECONDS = 14.0
 
-/** An animal that waits near the path until the walker comes close, then leaves. Positions are as in its strip's mesh. */
+/** What an animal needs to know to draw itself in one frame. */
+class AnimalMoment(
+    /** How long the walk has lasted. */
+    val seconds: Double,
+    /** How much nearer the walker may come before it leaves. */
+    val metresUntilItLeaves: Double,
+    /** Null while it waits. */
+    val secondsSinceLeaving: Double?,
+)
+
+/**
+ * An animal that waits near the path until the walker comes close, then leaves. Positions are as in its strip's mesh.
+ */
 interface PathAnimal {
     val waitsAt: Point
 
     /** In metres along the path. */
     val leavesWithin: Double
 
-    /** [secondsSinceLeaving] is null while it waits. */
-    fun addTo(mesh: Mesh, secondsSinceLeaving: Double?)
+    fun addTo(mesh: Mesh, moment: AnimalMoment)
 }
 
 /** An animal as it is in one frame. */
-class AnimalInView(val strip: Int, val animal: PathAnimal, val secondsSinceLeaving: Double?)
+class AnimalInView(val strip: Int, val animal: PathAnimal, val moment: AnimalMoment)
 
 /** The animals in the strips held, and when each one left. */
 class PathAnimals {
@@ -50,7 +61,8 @@ class PathAnimals {
         val each = held.iterator()
         while (each.hasNext()) {
             val (strip, one) = each.next()
-            val tooClose = one.leftAt == null && isTooClose(one.animal, strip, camera, view)
+            val fromCamera = one.animal.waitsAt + Point(0.0, 0.0, strip * STRIP_METRES) - camera.position
+            val tooClose = one.leftAt == null && isTooClose(one.animal, fromCamera, camera, view)
             // One that's too close when first asked about is never shown.
             if (tooClose && !one.seen) {
                 each.remove()
@@ -63,13 +75,14 @@ class PathAnimals {
                 each.remove()
                 continue
             }
-            inView.add(AnimalInView(strip, one.animal, secondsSinceLeaving))
+            val metresUntilItLeaves = fromCamera.z - one.animal.leavesWithin
+            val moment = AnimalMoment(seconds, metresUntilItLeaves, secondsSinceLeaving)
+            inView.add(AnimalInView(strip, one.animal, moment))
         }
         return inView
     }
 
-    private fun isTooClose(animal: PathAnimal, strip: Int, camera: Camera, view: FieldOfView): Boolean {
-        val fromCamera = animal.waitsAt + Point(0.0, 0.0, strip * STRIP_METRES) - camera.position
+    private fun isTooClose(animal: PathAnimal, fromCamera: Point, camera: Camera, view: FieldOfView): Boolean {
         val metresAhead = fromCamera.z
         if (metresAhead <= animal.leavesWithin) return true
         if (metresAhead > SIDE_CHECK_METRES) return false

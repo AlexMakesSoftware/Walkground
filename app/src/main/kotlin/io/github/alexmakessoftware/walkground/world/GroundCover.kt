@@ -68,7 +68,6 @@ private const val SHRUB_WIDTH = 1.1
 private const val SHRUB_SHADE = 0.9
 private const val SHRUB_SWAY = 0.2
 
-private const val HALFWAY = 0.5
 private const val NEAREST_LOG = 2.9
 private const val LOG_REACH = 2
 private const val LEAST_LOG_HALF_LENGTH = 1.3
@@ -225,9 +224,7 @@ private class Ground(private val world: World, private val stripStart: Double, p
 
     fun maybeAddLog(into: Mesh): FallenLog? {
         if (random.nextFraction() >= LOG_CHANCE) return null
-        val blend = world.biomesAt(stripStart)
-        val mostly = if (blend.progress < HALFWAY) blend.from else blend.to
-        if (mostly == Biome.DESERT) return null
+        if (world.biomesAt(stripStart).mostly == Biome.DESERT) return null
         val distance = distanceAlong()
         val foot = at(random.nextSide() * (NEAREST_LOG + random.nextFraction() * LOG_REACH), distance)
         return into.log(foot, random, ::heightAt)

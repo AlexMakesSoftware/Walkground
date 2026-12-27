@@ -19,7 +19,7 @@ private val WIDE = FieldOfView(tanAcross = 0.67, tanUp = 0.3)
 private class StillAnimal(override val waitsAt: Point) : PathAnimal {
     override val leavesWithin = LEAVES_WITHIN
 
-    override fun addTo(mesh: Mesh, secondsSinceLeaving: Double?) = Unit
+    override fun addTo(mesh: Mesh, moment: AnimalMoment) = Unit
 }
 
 class PathAnimalTest {
@@ -52,7 +52,7 @@ class PathAnimalTest {
             val seen = seenFrom(ahead).single()
             assertEquals(STRIP, seen.strip)
             assertSame(animal, seen.animal)
-            assertNull(seen.secondsSinceLeaving)
+            assertNull(seen.moment.secondsSinceLeaving)
         }
     }
 
@@ -60,28 +60,40 @@ class PathAnimalTest {
     fun `leaves once the walker is within its distance, and counts from then`() {
         putAnimal()
         seenFrom(30.0)
-        assertEquals(0.0, seenFrom(LEAVES_WITHIN, seconds = 5.0).single().secondsSinceLeaving!!, TOLERANCE)
-        assertEquals(2.0, seenFrom(9.0, seconds = 7.0).single().secondsSinceLeaving!!, TOLERANCE)
+        assertEquals(0.0, seenFrom(LEAVES_WITHIN, seconds = 5.0).single().moment.secondsSinceLeaving!!, TOLERANCE)
+        assertEquals(2.0, seenFrom(9.0, seconds = 7.0).single().moment.secondsSinceLeaving!!, TOLERANCE)
+    }
+
+    @Test
+    fun `says what time it is, and how much nearer the walker may come`() {
+        putAnimal()
+        val waiting = seenFrom(30.0, seconds = 4.0).single().moment
+        assertEquals(4.0, waiting.seconds, TOLERANCE)
+        assertEquals(30.0 - LEAVES_WITHIN, waiting.metresUntilItLeaves, TOLERANCE)
+        val leaving = seenFrom(9.0, seconds = 6.0).single().moment
+        assertEquals(6.0, leaving.seconds, TOLERANCE)
+        assertEquals(9.0 - LEAVES_WITHIN, leaving.metresUntilItLeaves, TOLERANCE)
     }
 
     @Test
     fun `leaves sooner near the side of a narrow view, but not of a wide one`() {
         putAnimal(x = 5.0)
         seenFrom(40.0, view = WIDE)
-        assertNull(seenFrom(18.0, view = WIDE).single().secondsSinceLeaving)
-        assertEquals(0.0, seenFrom(18.0, view = NARROW).single().secondsSinceLeaving!!, TOLERANCE)
+        assertNull(seenFrom(18.0, view = WIDE).single().moment.secondsSinceLeaving)
+        assertEquals(0.0, seenFrom(18.0, view = NARROW).single().moment.secondsSinceLeaving!!, TOLERANCE)
     }
 
     @Test
     fun `does not mind being at the side while far off`() {
         putAnimal(x = 9.0)
-        assertNull(seenFrom(21.0, view = NARROW).single().secondsSinceLeaving)
+        assertNull(seenFrom(21.0, view = NARROW).single().moment.secondsSinceLeaving)
     }
 
     @Test
     fun `waits just inside the edge of the view`() {
         putAnimal(x = 0.89 * 18.0 * tan(0.5))
-        assertNull(seenFrom(18.0, view = FieldOfView(tanAcross = tan(0.5), tanUp = 1.0)).single().secondsSinceLeaving)
+        val view = FieldOfView(tanAcross = tan(0.5), tanUp = 1.0)
+        assertNull(seenFrom(18.0, view = view).single().moment.secondsSinceLeaving)
     }
 
     @Test

@@ -9,7 +9,6 @@ import kotlin.math.sign
 import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -38,6 +37,9 @@ private const val DEGREES_TOLERANCE = 0.1
 
 private val SEEDS = 0 until 400
 private val STRIPS = 0 until 100
+
+/** Enough for every biome to have thousands of strips. */
+private val MANY_STRIPS = 0 until 1000
 private val LOG = FallenLog(topMiddle = Point(3.0, 1.0, 5.0), toFarEnd = Point(1.2, 0.3, -1.6))
 
 /** A bird on a real log, with the world it's in. */
@@ -65,7 +67,8 @@ class LogBirdTest {
     }
 
     private fun cornersOf(bird: PathAnimal, seconds: Double?): List<Point> {
-        val mesh = Mesh().also { bird.addTo(it, seconds) }
+        val moment = AnimalMoment(seconds ?: 0.0, metresUntilItLeaves = 0.0, seconds)
+        val mesh = Mesh().also { bird.addTo(it, moment) }
         return List(mesh.cornerCount) {
             val at = it * FLOATS_PER_CORNER
             Point(mesh.vertices[at].toDouble(), mesh.vertices[at + 1].toDouble(), mesh.vertices[at + 2].toDouble())
@@ -94,12 +97,26 @@ class LogBirdTest {
     }
 
     @Test
-    fun `is on about 1 log in 11`() {
-        val strips = -5000 until 5000
-        val world = World(7)
-        val withBirds = strips.count { world.birdOn(LOG, it) != null }
-        val all = strips.count()
-        assertEquals(SHARE_OF_LOGS_WITH_A_BIRD, withBirds.toDouble() / all, SHARE_TOLERANCE)
+    fun `is on about 1 log in 11, or in 22 where rabbits live too`() {
+        val logs = mutableMapOf<Biome, Int>()
+        val withBirds = mutableMapOf<Biome, Int>()
+        for (seed in SEEDS) {
+            val world = World(seed)
+            for (strip in MANY_STRIPS) {
+                val biome = world.biomesAt(strip * STRIP_METRES).mostly
+                logs.merge(biome, 1, Int::plus)
+                if (world.birdOn(LOG, strip) != null) withBirds.merge(biome, 1, Int::plus)
+            }
+        }
+        for (biome in Biome.entries) {
+            val share = (withBirds[biome] ?: 0).toDouble() / logs.getValue(biome)
+            val expected = when (biome) {
+                Biome.DESERT -> 0.0
+                Biome.BIRCH_WOOD, Biome.WOODLAND, Biome.MEADOW -> SHARE_OF_LOGS_WITH_A_BIRD / 2
+                else -> SHARE_OF_LOGS_WITH_A_BIRD
+            }
+            assertEquals("$biome", expected, share, SHARE_TOLERANCE)
+        }
     }
 
     @Test
@@ -123,7 +140,7 @@ class LogBirdTest {
                 val blend = world.biomesAt(strip * STRIP_METRES)
                 if (blend.from != Biome.DESERT || blend.to != Biome.DESERT) continue
                 deserts++
-                assertNull(world.buildStrip(strip, Detail.LOW, Mesh()))
+                assertFalse(world.buildStrip(strip, Detail.LOW, Mesh()) is LogBird)
             }
         }
         assertTrue(deserts > 0)

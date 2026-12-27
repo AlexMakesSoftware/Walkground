@@ -223,7 +223,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
     private fun drawPathAnimals(camera: Camera) {
         for (inView in pathAnimals.animalsAt(seconds, camera, view)) {
             animalMesh.clear()
-            inView.animal.addTo(animalMesh, inView.secondsSinceLeaving)
+            inView.animal.addTo(animalMesh, inView.moment)
             animalBuffer.upload(animalMesh)
             animalBuffer.drawAt(stripStart(inView.strip) - camera.position, stripProgram)
         }

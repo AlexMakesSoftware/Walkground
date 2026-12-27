@@ -5,7 +5,9 @@ import kotlin.math.tan
 
 private const val EYE_HEIGHT_METRES = 1.75
 
-/** The walker looks towards the average of the path's position at these distances ahead, which smooths out its bends. */
+/**
+ * The walker looks towards the average of the path's position at these distances ahead, which smooths out its bends.
+ */
 private const val NEAR_LOOK_METRES = 7
 private const val MIDDLE_LOOK_METRES = 13
 private const val FAR_LOOK_METRES = 20

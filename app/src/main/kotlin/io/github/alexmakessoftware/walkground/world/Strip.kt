@@ -52,6 +52,12 @@ private const val SNOW_HIDES_EARTH = 0.1
 private const val PATH_GRASS_BELOW = 0.1
 private const val PATH_EARTH_ABOVE = 0.9
 private const val PATH_SPECKLE = 0.3
+/** How far outside a column's own edges its jittered and bending triangles can reach. */
+private const val COLUMN_REACH_METRES = 2.5
+
+/** Lets a point on an edge between two triangles count as inside them. */
+private const val EDGE_SLACK = 1e-6
+
 private const val LEAST_VERGE_GRASS = 0.5
 private const val VERGE_GRASS_RANGE = 0.4
 
@@ -80,7 +86,7 @@ fun World.buildStrip(strip: Int, detail: Detail, into: Mesh): PathAnimal? {
     val log = addGroundCover(stripStart, detail, random, into)
     // Always last: the comparison with the prototype relies on it.
     addMushrooms(strip, into)
-    return log?.let { birdOn(it, strip) }
+    return log?.let { birdOn(it, strip) } ?: rabbitIn(strip, detail) ?: lizardIn(strip, detail)
 }
 
 /** [point] is the corner as it goes in the mesh; [offset] and [distance] say where it is along the walk. */
@@ -96,6 +102,56 @@ private fun World.groundCorner(row: Int, column: Int, stripStart: Double): Groun
     return GroundCorner(offset, distance, point)
 }
 
+/**
+ * The height of the ground as it's drawn, in flat faces, which [World.groundHeight] can be 4 cm off. [distance] is
+ * along the walk.
+ */
+internal fun World.drawnGroundHeight(x: Double, distance: Double): Double {
+    val offset = x - pathCentre(distance)
+    val nearestRow = floor(distance / ROW_METRES).toInt()
+    // Jitter can push a neighbouring row's triangles over the point.
+    for (row in intArrayOf(nearestRow, nearestRow - 1, nearestRow + 1)) {
+        for (column in 0 until COLUMN_OFFSETS.size - 1) {
+            if (offset < COLUMN_OFFSETS[column] - COLUMN_REACH_METRES) continue
+            if (offset > COLUMN_OFFSETS[column + 1] + COLUMN_REACH_METRES) continue
+            val a = groundCorner(row, column, stripStart = 0.0)
+            val b = groundCorner(row, column + 1, stripStart = 0.0)
+            val d = groundCorner(row + 1, column, stripStart = 0.0)
+            val e = groundCorner(row + 1, column + 1, stripStart = 0.0)
+            for ((first, second, third) in trianglesOfCell(row, column, a, b, d, e)) {
+                heightOn(first.point, second.point, third.point, x, distance)?.let { return it }
+            }
+        }
+    }
+    return groundHeight(offset, distance)
+}
+
+/** The two triangles of the cell between corners [a] and [b] of one row and [d] and [e] of the next. */
+private fun trianglesOfCell(
+    row: Int,
+    column: Int,
+    a: GroundCorner,
+    b: GroundCorner,
+    d: GroundCorner,
+    e: GroundCorner,
+): List<Triple<GroundCorner, GroundCorner, GroundCorner>> =
+    // The diagonals alternate. The remainder is -1 for some negative rows.
+    if ((row + column) % 2 != 0) {
+        listOf(Triple(a, b, d), Triple(b, e, d))
+    } else {
+        listOf(Triple(a, b, e), Triple(a, e, d))
+    }
+
+/** The height at [x] and [z] of the flat triangle given, or null outside it. */
+private fun heightOn(a: Point, b: Point, c: Point, x: Double, z: Double): Double? {
+    val area = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z)
+    val shareOfA = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / area
+    val shareOfB = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / area
+    val shareOfC = 1 - shareOfA - shareOfB
+    if (shareOfA < -EDGE_SLACK || shareOfB < -EDGE_SLACK || shareOfC < -EDGE_SLACK) return null
+    return shareOfA * a.y + shareOfB * b.y + shareOfC * c.y
+}
+
 private fun World.addGround(strip: Int, shading: List<Tree>, random: SeededRandom, into: Mesh) {
     val firstRow = strip * ROWS_PER_STRIP
     val corners = List(ROWS_PER_STRIP + 1) { row ->
@@ -107,13 +163,8 @@ private fun World.addGround(strip: Int, shading: List<Tree>, random: SeededRando
             val b = corners[row][column + 1]
             val d = corners[row + 1][column]
             val e = corners[row + 1][column + 1]
-            // The diagonals alternate. The remainder is -1 for some negative rows.
-            if ((firstRow + row + column) % 2 != 0) {
-                addGroundTriangle(a, b, d, shading, random, into)
-                addGroundTriangle(b, e, d, shading, random, into)
-            } else {
-                addGroundTriangle(a, b, e, shading, random, into)
-                addGroundTriangle(a, e, d, shading, random, into)
+            for ((first, second, third) in trianglesOfCell(firstRow + row, column, a, b, d, e)) {
+                addGroundTriangle(first, second, third, shading, random, into)
             }
         }
     }
