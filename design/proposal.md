@@ -97,7 +97,7 @@ Settings screen ──> Android's own preview ──> user applies it
 - Colours and lighting are worked out once per strip, never per frame. No textures, live shadows, transparency or after-effects.
 - Strips outside the view aren't drawn. Swaying is done by the graphics chip, so off-screen plants cost nothing on the processor.
 - Strips are built off the drawing thread, one at a time, and their memory is reused.
-- On Android 10 and later, we listen for the phone's heat warnings. When it's very hot, the walk holds still until it cools, and a short message says why. The walk adds little load, so the heat probably has another cause. Older versions don't offer this.
+- On Android 10 and later, we listen for the phone's heat warnings. When it's very hot, the walk holds still until it cools. The settings screen says so: Android blocks a pop-up message from an app that can't send notifications. The walk adds little load, so the heat probably has another cause. Older versions don't offer this.
 - The frame rate doesn't vary with the scene. The walk moves at a constant speed, so changes would only show up as stutter. It would change only for a slow phone.
 - **Depth precision:** mountains and clouds must be drawn with their own near and far limits. The prototype first shared one range with the path, and hidden faces showed through the peaks as dark lines.
 
@@ -123,7 +123,7 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 | **Done:** [4. Draw the walk](https://github.com/AlexMakesSoftware/Walkground/issues/4) | The prototype's scene on the phone |
 | **Done:** [5. Battery test](https://github.com/AlexMakesSoftware/Walkground/issues/5) | **Decision: carry on.** Drawing costs about 1.2 percentage points more battery an hour than a still picture on the A33. That's within the limit of 2, but over the aim of 1 |
 | **Done:** [6. Settings](https://github.com/AlexMakesSoftware/Walkground/issues/6) | An app icon, speed, level of detail, and a button straight to Android's preview. On the A33, live wallpapers are hidden in a menu in the wallpaper screen, so people can't be expected to find Walkground there |
-| [10. Battery Saver and heat](https://github.com/AlexMakesSoftware/Walkground/issues/10) | A still frame in Battery Saver or when the phone is very hot. This ticket and the next two replace ticket 7 |
+| **Done:** [10. Battery Saver and heat](https://github.com/AlexMakesSoftware/Walkground/issues/10) | A still frame in Battery Saver or when the phone is very hot. This ticket and the next two replace ticket 7 |
 | [11. Closed previews keep memory](https://github.com/AlexMakesSoftware/Walkground/issues/11) | Opening and closing the preview doesn't make memory grow |
 | [12. Soak test](https://github.com/AlexMakesSoftware/Walkground/issues/12) | Long runs on the A33, plus restarts, rotation and Android 8.0 |
 | [8. F-Droid release](https://github.com/AlexMakesSoftware/Walkground/issues/8) | Licence files, listing and a build from published source |
