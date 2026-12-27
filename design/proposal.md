@@ -128,7 +128,8 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 | **Done:** [13. Hills along the path](https://github.com/AlexMakesSoftware/Walkground/issues/13) | Hills up to 24 m from dip to crest, added to the prototype too. Fallen logs lie along the slope |
 | **Done:** [14. Mushrooms along the path](https://github.com/AlexMakesSoftware/Walkground/issues/14) | A small cluster beside the path about every 4½ minutes. In the app only, not the prototype |
 | **Done:** [15. Realistic movement and hill speed](https://github.com/AlexMakesSoftware/Walkground/issues/15) | A slight sway and bob in time with the steps, and a walk that slows uphill and speeds up downhill. Each has its own setting. In the app only, not the prototype |
-| **Done:** [17. A bird on a log](https://github.com/AlexMakesSoftware/Walkground/issues/17) | About 1 log in 11 has a bird, which flies off across the path as the walker comes near. In the app only, not the prototype |
+| **Done:** [17. A bird on a log](https://github.com/AlexMakesSoftware/Walkground/issues/17) | About 1 log in 11 has a bird, or fewer where other animals live. It flies off across the path as the walker comes near. In the app only, not the prototype |
+| **Done:** [18. Rabbit and lizard](https://github.com/AlexMakesSoftware/Walkground/issues/18) | Each waits on or beside the path in the biomes it lives in, then runs away across it. All the animals together come about once in 50 strips, or every 11 minutes. In the app only, not the prototype |
 | [12. Soak test](https://github.com/AlexMakesSoftware/Walkground/issues/12) | Long runs on the A33, plus restarts, rotation and Android 8.0 |
 | [8. F-Droid release](https://github.com/AlexMakesSoftware/Walkground/issues/8) | Licence files, listing and a build from published source |
 
