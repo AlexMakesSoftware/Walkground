@@ -86,14 +86,14 @@ fun World.buildStrip(strip: Int, detail: Detail, into: Mesh): PathAnimal? {
 
 /** Everything in the strip's mesh. */
 internal fun World.addScenery(strip: Int, detail: Detail, into: Mesh): GroundCover {
-    val random = SeededRandom((hashNoise(strip, GROUND_SEED_ROW, seed) * SEED_RANGE).toInt())
     val stripStart = strip * STRIP_METRES
     val trees = treesIn(strip, detail)
     val shading = treesIn(strip - 1, detail) + trees + treesIn(strip + 1, detail)
-    addGround(strip, shading, random, into)
+    addGround(strip, shading, into)
     for (tree in trees) addTree(tree, stripStart, into)
-    val cover = addGroundCover(stripStart, detail, random, into)
-    addMushrooms(strip, into)
+    val cover = groundCoverIn(strip, detail)
+    into.addGroundCoverToMesh(cover)
+    mushroomsIn(strip).forEach(into::addMushroomToMesh)
     return cover
 }
 
@@ -160,7 +160,8 @@ private fun heightOn(a: Point, b: Point, c: Point, x: Double, z: Double): Double
     return shareOfA * a.y + shareOfB * b.y + shareOfC * c.y
 }
 
-private fun World.addGround(strip: Int, shading: List<Tree>, random: SeededRandom, into: Mesh) {
+private fun World.addGround(strip: Int, shading: List<Tree>, into: Mesh) {
+    val random = SeededRandom((hashNoise(strip, GROUND_SEED_ROW, seed) * SEED_RANGE).toInt())
     val firstRow = strip * ROWS_PER_STRIP
     val corners = List(ROWS_PER_STRIP + 1) { row ->
         List(COLUMN_OFFSETS.size) { column -> groundCorner(firstRow + row, column, strip * STRIP_METRES) }

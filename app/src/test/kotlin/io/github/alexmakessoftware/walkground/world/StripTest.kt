@@ -36,8 +36,8 @@ class StripTest {
     @Test
     fun `adds mushrooms after everything else`() {
         val world = World(7)
-        val strip = (0..1000).first { strip -> Mesh().also { world.addMushrooms(strip, it) }.floatCount > 0 }
-        val mushrooms = Mesh().also { world.addMushrooms(strip, it) }
+        val strip = (0..1000).first { world.mushroomsIn(it).isNotEmpty() }
+        val mushrooms = Mesh().also { world.mushroomsIn(strip).forEach(it::addMushroomToMesh) }
         val whole = stripOf(world, strip)
         assertArrayEquals(
             mushrooms.usedVertices,

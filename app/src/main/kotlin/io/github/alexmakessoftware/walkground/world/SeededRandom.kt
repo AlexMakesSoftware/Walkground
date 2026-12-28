@@ -20,3 +20,6 @@ class SeededRandom(seed: Int) {
 
 /** Left or right of the path: -1 or 1. */
 internal fun SeededRandom.nextSide(): Int = if (nextFraction() < 0.5) -1 else 1
+
+/** For something that makes its own random numbers for its shape, so that they can't affect what goes where. */
+internal fun SeededRandom.nextShapeSeed(): Int = (nextFraction() * SEED_RANGE).toInt()

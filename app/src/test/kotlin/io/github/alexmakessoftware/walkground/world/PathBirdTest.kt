@@ -31,8 +31,9 @@ private const val LOG_FROM_PATH_METRES = 2.0
 
 private val STRIPS = 0 until 2000
 private val LOG = FallenLog(topMiddle = Point(3.0, 1.0, 5.0), toFarEnd = Point(1.2, 0.3, -1.6))
-private val WITH_A_LOG = GroundCover(emptyList(), LOG)
-private val WITHOUT_A_LOG = GroundCover(emptyList(), null)
+private val WITHOUT_A_LOG =
+    GroundCover(tufts = emptyList(), flowers = emptyList(), rocks = emptyList(), shrubs = emptyList(), log = null)
+private val WITH_A_LOG = WITHOUT_A_LOG.copy(log = LOG)
 
 private class BirdOnStrip(val strip: Int, val bird: PathBird)
 
@@ -150,7 +151,7 @@ class PathBirdTest {
         val distance = strip * STRIP_METRES + z
         val height = world.groundHeight(offset, distance) + LOG_HEIGHT_METRES
         val log = FallenLog(Point(world.pathCentre(distance) + offset, height, z), toFarEnd = Point(0.0, 0.0, 0.0))
-        world.birdIn(strip, GroundCover(emptyList(), log))?.let { BirdOnStrip(strip, it) }
+        world.birdIn(strip, WITHOUT_A_LOG.copy(log = log))?.let { BirdOnStrip(strip, it) }
     }
 
     @Test

@@ -61,7 +61,7 @@ internal class FoundSquirrel(val world: World, val strip: Int, val detail: Detai
 }
 
 private fun squirrelOf(world: World, strip: Int, detail: Detail): Squirrel? =
-    world.squirrelIn(strip, detail, world.addScenery(strip, detail, Mesh()))
+    world.squirrelIn(strip, detail, world.groundCoverIn(strip, detail))
 
 /** Looks no further than it's asked to. */
 private fun squirrelsIn(seeds: IntRange): Sequence<FoundSquirrel> = seeds.asSequence().flatMap { seed ->

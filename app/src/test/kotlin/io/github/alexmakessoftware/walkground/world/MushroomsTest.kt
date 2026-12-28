@@ -7,8 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val TRIANGLES_PER_MUSHROOM = 24
-private const val STEM_TRIANGLES = 10
-private const val FLOATS_PER_MUSHROOM = TRIANGLES_PER_MUSHROOM * 3 * FLOATS_PER_CORNER
 
 private const val STRIP_METRES = 16.0
 private const val TOLERANCE = 1e-5
@@ -22,61 +20,24 @@ private const val FURTHEST_FROM_PATH_METRES = 2.2
 private const val MOST_APART_METRES = 0.7
 private const val SUNK_METRES = 0.05
 
-/** Light changes a colour's green to red only a little, so these still tell the three caps apart. */
-private const val RED_BELOW_GREEN_TO_RED = 0.45
-private const val BROWN_BELOW_GREEN_TO_RED = 0.78
-
 private const val SHARE_WITH_CLUSTER = 1.0 / 3
 private const val SHARE_TOLERANCE = 0.005
 
 private val SEEDS = 0 until 200
 private val STRIPS = -2 until 198
 
+private val RED = colourOf(0xC23B2A)
+private val BROWN = colourOf(0x8A5A36)
+private val CREAM = colourOf(0xE6D3A8)
+
 private val FOOT = Point(4.0, 2.0, 7.0)
 private const val HEIGHT = 0.15
-private val CAP = Colour(0.7f, 0.2f, 0.1f)
-
-/** Where one mushroom stands: [offset] metres to the side of the path, [along] the strip, [height] tall. */
-private data class Standing(val offset: Double, val along: Double, val height: Double)
-
-private enum class CapColour { RED, BROWN, CREAM }
+private val MUSHROOM = Mushroom(FOOT, HEIGHT, RED, seed = 3)
 
 class MushroomsTest {
-    private fun mushroomsIn(world: World, strip: Int): Mesh = Mesh().also { world.addMushrooms(strip, it) }
-
-    private fun cornersOf(mesh: Mesh): List<Point> = List(mesh.cornerCount) {
-        val start = it * FLOATS_PER_CORNER
-        Point(
-            mesh.vertices[start].toDouble(),
-            mesh.vertices[start + 1].toDouble(),
-            mesh.vertices[start + 2].toDouble(),
-        )
-    }
-
-    /** The highest corner of a mushroom is the point of its cap, straight above its foot. */
-    private fun standingIn(world: World, strip: Int): List<Standing> {
-        val mesh = mushroomsIn(world, strip)
-        assertEquals(0, mesh.floatCount % FLOATS_PER_MUSHROOM)
-        return cornersOf(mesh).chunked(TRIANGLES_PER_MUSHROOM * 3).map { corners ->
-            val tip = corners.maxBy { it.y }
-            val distance = strip * STRIP_METRES + tip.z
-            val offset = tip.x - world.pathCentre(distance)
-            Standing(offset, tip.z, tip.y - world.groundHeight(offset, distance))
-        }
-    }
-
-    private fun capColoursOf(mesh: Mesh): List<CapColour> =
-        (0 until mesh.cornerCount)
-            .filter { it % (TRIANGLES_PER_MUSHROOM * 3) >= STEM_TRIANGLES * 3 }
-            .map {
-                val red = mesh.vertices[it * FLOATS_PER_CORNER + 3]
-                val green = mesh.vertices[it * FLOATS_PER_CORNER + 4]
-                when {
-                    green / red < RED_BELOW_GREEN_TO_RED -> CapColour.RED
-                    green / red < BROWN_BELOW_GREEN_TO_RED -> CapColour.BROWN
-                    else -> CapColour.CREAM
-                }
-            }
+    /** Metres to the side of the path. */
+    private fun offsetOf(mushroom: Mushroom, world: World, strip: Int): Double =
+        mushroom.position.x - world.pathCentre(strip * STRIP_METRES + mushroom.position.z)
 
     private fun biomesAlong(world: World, strip: Int): List<Biome> =
         listOf(strip * STRIP_METRES, (strip + 1) * STRIP_METRES)
@@ -100,7 +61,7 @@ class MushroomsTest {
             for (strip in STRIPS) {
                 if (!biomesAlong(world, strip).all { it.mushrooms }) continue
                 strips++
-                if (mushroomsIn(world, strip).floatCount > 0) clusters++
+                if (world.mushroomsIn(strip).isNotEmpty()) clusters++
             }
         }
         assertEquals(SHARE_WITH_CLUSTER, clusters.toDouble() / strips, SHARE_TOLERANCE)
@@ -114,7 +75,7 @@ class MushroomsTest {
             for (strip in STRIPS) {
                 if (biomesAlong(world, strip).any { it.mushrooms }) continue
                 strips++
-                assertEquals(0, mushroomsIn(world, strip).floatCount)
+                assertEquals(emptyList<Mushroom>(), world.mushroomsIn(strip))
             }
         }
         assertTrue(strips > 0)
@@ -127,23 +88,24 @@ class MushroomsTest {
         for (seed in SEEDS) {
             val world = World(seed)
             for (strip in STRIPS) {
-                val cluster = standingIn(world, strip)
+                val cluster = world.mushroomsIn(strip)
                 if (cluster.isEmpty()) continue
                 sizes.add(cluster.size)
-                sides.add(cluster.first().offset > 0)
+                sides.add(offsetOf(cluster.first(), world, strip) > 0)
                 for (mushroom in cluster) {
-                    val out = abs(mushroom.offset)
+                    val offset = offsetOf(mushroom, world, strip)
+                    val along = mushroom.position.z
+                    val out = abs(offset)
                     assertTrue(
                         "$mushroom",
                         out in NEAREST_TO_PATH_METRES - TOLERANCE..FURTHEST_FROM_PATH_METRES + TOLERANCE,
                     )
-                    assertTrue(
-                        "$mushroom",
-                        mushroom.height in SHORTEST_METRES - TOLERANCE..TALLEST_METRES + TOLERANCE,
-                    )
-                    assertTrue("$mushroom", mushroom.along in 0.0..STRIP_METRES)
+                    assertTrue("$mushroom", mushroom.height in SHORTEST_METRES..TALLEST_METRES)
+                    assertTrue("$mushroom", along in 0.0..STRIP_METRES)
+                    val ground = world.groundHeight(offset, strip * STRIP_METRES + along)
+                    assertEquals(ground, mushroom.position.y, TOLERANCE)
                     for (other in cluster) {
-                        val apart = hypot(mushroom.offset - other.offset, mushroom.along - other.along)
+                        val apart = hypot(offset - offsetOf(other, world, strip), along - other.position.z)
                         assertTrue("$apart m apart", apart <= MOST_APART_METRES + TOLERANCE)
                     }
                 }
@@ -155,33 +117,29 @@ class MushroomsTest {
 
     @Test
     fun `have one cap colour to a cluster`() {
-        val seen = mutableSetOf<CapColour>()
+        val seen = mutableSetOf<Colour>()
         for (seed in SEEDS) {
             val world = World(seed)
             for (strip in STRIPS) {
-                val colours = capColoursOf(mushroomsIn(world, strip)).toSet()
+                val colours = world.mushroomsIn(strip).map { it.colour }.toSet()
                 assertTrue("seed $seed, strip $strip: $colours", colours.size <= 1)
                 seen.addAll(colours)
             }
         }
-        assertEquals(CapColour.entries.toSet(), seen)
+        assertEquals(setOf(RED, BROWN, CREAM), seen)
     }
 
     @Test
     fun `are always the same for the same seed and strip`() {
-        var clusters = 0
-        for (strip in STRIPS) {
-            val first = mushroomsIn(World(7), strip)
-            if (first.floatCount > 0) clusters++
-            assertSameMesh(first, mushroomsIn(World(7), strip))
-        }
-        assertTrue(clusters > 0)
+        val clusters = STRIPS.map { World(7).mushroomsIn(it) }
+        assertTrue(clusters.any { it.isNotEmpty() })
+        assertEquals(clusters, STRIPS.map { World(7).mushroomsIn(it) })
     }
 
     @Test
     fun `reach from below their foot to their height`() {
-        val mesh = Mesh().also { it.mushroom(FOOT, HEIGHT, CAP, SeededRandom(3)) }
-        val corners = cornersOf(mesh)
+        val mesh = Mesh().also { it.addMushroomToMesh(MUSHROOM) }
+        val corners = mesh.corners
         assertEquals(TRIANGLES_PER_MUSHROOM, mesh.triangleCount)
         assertEquals(FOOT.y - SUNK_METRES, corners.minOf { it.y }, TOLERANCE)
         assertEquals(FOOT.y + HEIGHT, corners.maxOf { it.y }, TOLERANCE)
@@ -189,7 +147,7 @@ class MushroomsTest {
 
     @Test
     fun `do not sway`() {
-        val mesh = Mesh().also { it.mushroom(FOOT, HEIGHT, CAP, SeededRandom(3)) }
+        val mesh = Mesh().also { it.addMushroomToMesh(MUSHROOM) }
         for (corner in 0 until mesh.cornerCount) {
             assertEquals(0f, mesh.vertices[corner * FLOATS_PER_CORNER + FLOATS_PER_CORNER - 1], 0f)
         }

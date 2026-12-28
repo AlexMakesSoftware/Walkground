@@ -317,7 +317,9 @@ internal fun World.squirrelIn(strip: Int, detail: Detail, cover: GroundCover): S
     val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
     val stripStart = strip * STRIP_METRES
     val trees = treesIn(strip, detail).map { asObstacle(it, it.position - Point(0.0, 0.0, stripStart)) }
-    val others = cover.low.mapNotNull { asObstacle(it) } + cover.log?.let { asObstacles(it) }.orEmpty()
+    // It can run through grass and flowers.
+    val others = cover.rocks.map { asObstacle(it) } + cover.shrubs.map { asObstacle(it) } +
+        cover.log?.let { asObstacles(it) }.orEmpty()
     val escape = squirrelEscapeFrom(strip, trees, others, random) ?: return null
     val dash = dashAlong(listOf(escape.start, escape.end), strip, facing, SQUIRREL_METRES_PER_SECOND)
     val metres = hypot(escape.end.x - escape.start.x, escape.end.z - escape.start.z)
@@ -340,9 +342,9 @@ private const val LOG_CLEARANCE = 0.4
 
 private fun asObstacle(tree: Tree, position: Point) = Obstacle(position, tree.trunkRadius * TRUNK_CLEARANCE_SHARE)
 
-/** Null for grass, which it can run through. */
-private fun asObstacle(cover: LowCover): Obstacle? =
-    if (cover.kind == LowCover.Kind.TUFT) null else Obstacle(cover.position, cover.size * LOW_COVER_CLEARANCE_SHARE)
+private fun asObstacle(rock: Rock) = Obstacle(rock.position, rock.size * LOW_COVER_CLEARANCE_SHARE)
+
+private fun asObstacle(shrub: Shrub) = Obstacle(shrub.position, shrub.size * LOW_COVER_CLEARANCE_SHARE)
 
 private fun asObstacles(log: FallenLog): List<Obstacle> =
     (-LOG_PIECES_EACH_WAY..LOG_PIECES_EACH_WAY).map { piece ->
