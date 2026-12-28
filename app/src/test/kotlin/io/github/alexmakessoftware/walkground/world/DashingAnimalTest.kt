@@ -11,6 +11,8 @@ import org.junit.Test
 import org.junit.experimental.categories.Category
 
 private const val STRIP_METRES = 16.0
+/** Only the squirrel looks at where the eye is. */
+private val SOMEWHERE = Point(0.0, 0.0, 0.0)
 private const val SHARE_TOLERANCE = 0.0015
 private const val LEAST_WAIT_OFFSET = 0.25
 private const val MOST_WAIT_OFFSET = 1.2
@@ -59,10 +61,10 @@ abstract class DashingAnimalChecks {
 
     protected fun bodyOf(animal: PathAnimal, moment: AnimalMoment) = meshOf(animal, moment).drop(SHADOW_CORNERS)
 
-    protected fun waiting(seconds: Double = 0.0, metres: Double = FAR_OFF_METRES) = AnimalMoment(seconds, metres, null)
+    protected fun waiting(seconds: Double = 0.0, metres: Double = FAR_OFF_METRES) = AnimalMoment(seconds, metres, null, SOMEWHERE)
 
     protected fun running(secondsSinceLeaving: Double) =
-        AnimalMoment(secondsSinceLeaving, metresUntilItLeaves = 0.0, secondsSinceLeaving)
+        AnimalMoment(secondsSinceLeaving, metresUntilItLeaves = 0.0, secondsSinceLeaving, SOMEWHERE)
 
     /** Forward, sideways and up from the animal's feet, in metres. */
     internal fun fromFeet(dash: Dash, secondsSinceLeaving: Double?, corners: List<Point>): List<Point> {

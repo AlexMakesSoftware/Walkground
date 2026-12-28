@@ -35,6 +35,21 @@ class Mesh {
         floatCount = 0
     }
 
+    /** Removes every triangle with a hidden corner. */
+    fun dropTriangles(isHidden: (corner: Point) -> Boolean) {
+        val floatsPerTriangle = CORNERS_PER_TRIANGLE * FLOATS_PER_CORNER
+        var kept = 0
+        for (start in 0 until floatCount step floatsPerTriangle) {
+            val hasHiddenCorner = (start until start + floatsPerTriangle step FLOATS_PER_CORNER).any {
+                isHidden(Point(storage[it].toDouble(), storage[it + 1].toDouble(), storage[it + 2].toDouble()))
+            }
+            if (hasHiddenCorner) continue
+            storage.copyInto(storage, kept, start, start + floatsPerTriangle)
+            kept += floatsPerTriangle
+        }
+        floatCount = kept
+    }
+
     /**
      * Adds a triangle, lit by the sun as it goes in. Its face points away from [outwardFrom], or upwards without one.
      * [softness] lets the light wrap round a little onto faces turned from the sun.

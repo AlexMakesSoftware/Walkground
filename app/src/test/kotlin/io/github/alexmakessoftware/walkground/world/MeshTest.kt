@@ -53,6 +53,19 @@ class MeshTest {
     }
 
     @Test
+    fun `drops every triangle with a hidden corner and keeps the rest in order`() {
+        fun triangleAt(x: Double): Mesh.() -> Unit =
+            { triangle(Point(x, 0.0, 0.0), Point(x + 1, 0.0, 0.0), Point(x, 0.0, 1.0), TEST_COLOUR) }
+        val mesh = Mesh().apply {
+            triangleAt(0.0)()
+            triangleAt(10.0)()
+            triangleAt(3.0)()
+        }
+        mesh.dropTriangles { it.x > 10.5 }
+        assertSameMesh(Mesh().apply { triangleAt(0.0)(); triangleAt(3.0)() }, mesh)
+    }
+
+    @Test
     fun `is like new once cleared`() {
         val fresh = shape { cone(Point(1.0, 2.0, 3.0), 0.4, 0.2, 3.0, 6, TEST_COLOUR, it) }
         val used = shape { blob(Point(1.0, 2.0, 3.0), 1.0, 1.0, 1.0, TEST_COLOUR, it) }

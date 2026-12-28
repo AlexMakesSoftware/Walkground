@@ -84,6 +84,12 @@ class PathAnimalTest {
     }
 
     @Test
+    fun `says where the eye is, as in the strip's mesh`() {
+        putAnimal()
+        assertEquals(Point(0.0, 1.75, 4.0 - 30.0), seenFrom(30.0).single().moment.eye)
+    }
+
+    @Test
     fun `leaves sooner near the side of a narrow view, but not of a wide one`() {
         putAnimal(x = 5.0)
         seenFrom(40.0, view = WIDE)

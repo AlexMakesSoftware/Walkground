@@ -15,9 +15,11 @@ import org.junit.Test
 import org.junit.experimental.categories.Category
 
 private const val STRIP_METRES = 16.0
+/** Only the squirrel looks at where the eye is. */
+private val SOMEWHERE = Point(0.0, 0.0, 0.0)
 private const val TOLERANCE = 1e-4
 
-private const val SHARE_OF_LOGS_WITH_A_BIRD = 1.0 / 11
+private const val SHARE_OF_LOGS_WITH_A_BIRD = 2.0 / 11
 private const val SHARE_TOLERANCE = 0.005
 private const val MOST_ALONG_LOG = 0.7
 
@@ -72,7 +74,7 @@ abstract class LogBirdChecks internal constructor(private val seeds: IntRange, p
     internal abstract val birds: List<Perched>
 
     protected fun cornersOf(bird: PathAnimal, seconds: Double?): List<Point> {
-        val moment = AnimalMoment(seconds ?: 0.0, metresUntilItLeaves = 0.0, seconds)
+        val moment = AnimalMoment(seconds ?: 0.0, metresUntilItLeaves = 0.0, seconds, SOMEWHERE)
         val mesh = Mesh().also { bird.addTo(it, moment) }
         return List(mesh.cornerCount) {
             val at = it * FLOATS_PER_CORNER
@@ -227,7 +229,7 @@ class LogBirdSystemTest : LogBirdChecks(MANY_SEEDS, LEAST_BIRDS_IN_MANY_WORLDS) 
     override val birds get() = BIRDS
 
     @Test
-    fun `is on about 1 log in 11, or fewer where other animals live`() {
+    fun `is on about 2 logs in 11, or fewer where other animals live`() {
         val logs = mutableMapOf<Biome, Int>()
         val withBirds = mutableMapOf<Biome, Int>()
         for (seed in MANY_SEEDS) {

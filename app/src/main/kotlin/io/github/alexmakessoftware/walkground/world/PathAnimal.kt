@@ -17,6 +17,8 @@ class AnimalMoment(
     val metresUntilItLeaves: Double,
     /** Null while it waits. */
     val secondsSinceLeaving: Double?,
+    /** Where the walker's eye is, positioned as in the strip's mesh. */
+    val eye: Point,
 )
 
 /**
@@ -64,7 +66,8 @@ class PathAnimals {
         val each = held.iterator()
         while (each.hasNext()) {
             val (strip, one) = each.next()
-            val fromCamera = one.animal.waitsAt + Point(0.0, 0.0, strip * STRIP_METRES) - camera.position
+            val eye = camera.position - Point(0.0, 0.0, strip * STRIP_METRES)
+            val fromCamera = one.animal.waitsAt - eye
             val tooClose = one.leftAt == null && isTooClose(one.animal, fromCamera, camera, view)
             // One that's too close when first asked about is never shown.
             if (tooClose && !one.seen) {
@@ -79,7 +82,7 @@ class PathAnimals {
                 continue
             }
             val metresUntilItLeaves = fromCamera.z - one.animal.leavesWithin
-            val moment = AnimalMoment(seconds, metresUntilItLeaves, secondsSinceLeaving)
+            val moment = AnimalMoment(seconds, metresUntilItLeaves, secondsSinceLeaving, eye)
             inView.add(AnimalInView(strip, one.animal, moment))
         }
         return inView

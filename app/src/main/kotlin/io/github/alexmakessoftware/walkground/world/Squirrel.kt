@@ -7,7 +7,7 @@ import kotlin.math.sin
 private const val SQUIRREL_SEED_ROW = 14
 
 /** How many strips have somewhere to escape to, as a plain fraction. The chance is raised to make up for the rest. */
-private const val SHARE_WITH_AN_ESCAPE = 0.3
+private const val SHARE_WITH_AN_ESCAPE = 0.8
 
 internal const val SQUIRREL_METRES_PER_SECOND = 4.5
 private const val BOUNDS_PER_SECOND = 5.0
@@ -55,15 +55,17 @@ private val BELLY_COLOUR = colourOf(0xEFE2CD)
 private val TAIL_COLOUR = colourOf(0xB85F30)
 private val EYE_COLOUR = colourOf(0x15120F)
 
-/** A red squirrel that waits near a tree, rock or shrub, then runs and hides behind another. */
+/** A red squirrel that waits near a tree, then runs and hides behind it. */
 internal class Squirrel(
     val dash: Dash,
-    override val leavesWithin: Double,
+    /** The middle of the tree it hides behind. */
+    val tree: Point,
     override val goneAfterSeconds: Double,
     private val clockOffsetSeconds: Double,
     private val shadowColours: ShadowColours,
 ) : PathAnimal {
     override val waitsAt: Point = dash.poseAt(null).footing.at
+    override val leavesWithin = SQUIRREL_LEAVES_WITHIN_METRES
 
     override fun addTo(mesh: Mesh, moment: AnimalMoment) {
         val pose = dash.poseAt(moment.secondsSinceLeaving)
@@ -80,6 +82,7 @@ internal class Squirrel(
             clock = moment.seconds + clockOffsetSeconds,
             restlessness = (1 - pose.running) * moment.restlessness(),
         )
+        if (moment.secondsSinceLeaving != null) mesh.dropTriangles(HidingLine(moment.eye, tree, waitsAt)::isPast)
     }
 }
 
@@ -312,106 +315,36 @@ internal fun World.squirrelIn(strip: Int, detail: Detail, cover: GroundCover): S
     if (random.nextFraction() >= chanceOf(PathAnimalKind.SQUIRREL, strip) / SHARE_WITH_AN_ESCAPE) return null
     val facing = random.nextFraction() * TURN_RADIANS
     val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
-    val escape = squirrelEscapeFrom(strip, obstaclesAround(strip, detail, cover), random) ?: return null
-    val dash = dashAlong(escape.route, strip, facing, SQUIRREL_METRES_PER_SECOND)
-    val metres = escape.route.zipWithNext().sumOf { (from, to) -> hypot(to.x - from.x, to.z - from.z) }
+    val stripStart = strip * STRIP_METRES
+    val trees = treesIn(strip, detail).map { asObstacle(it, it.position - Point(0.0, 0.0, stripStart)) }
+    val others = cover.low.mapNotNull { asObstacle(it) } + cover.log?.let { asObstacles(it) }.orEmpty()
+    val escape = squirrelEscapeFrom(strip, trees, others, random) ?: return null
+    val dash = dashAlong(listOf(escape.start, escape.end), strip, facing, SQUIRREL_METRES_PER_SECOND)
+    val metres = hypot(escape.end.x - escape.start.x, escape.end.z - escape.start.z)
     return Squirrel(
         dash,
-        escape.leavesWithin,
+        escape.tree,
         goneAfterSeconds = secondsToRun(metres, SQUIRREL_METRES_PER_SECOND),
         clockOffset,
         shadowColours(strip, dash.poseAt(null).footing.at),
     )
 }
 
-/** Shares of a trunk's radius: how much its few uneven sides surely cover, and how near its middle to run. */
-private const val TRUNK_COVERS_SHARE = 0.63
+/** Shares of a trunk's radius, or of a rock's or shrub's size: how near its middle to run. */
 private const val TRUNK_CLEARANCE_SHARE = 1.2
-
-/** Taller than any line of sight to the ground. */
-private const val TREE_HEIGHT_METRES = 9.0
-
-/** For each unit of a tree's size. */
-private const val PINE_BRANCH_REACH = 2.2
-private const val BIRCH_BRANCH_REACH = 1.9
-private const val BROADLEAF_BRANCH_REACH = 2.8
-
-/** The lowest that any tree of the kind has them. */
-private const val LOWEST_PINE_BRANCH_METRES = 0.8
-private const val LOWEST_BIRCH_BRANCH_METRES = 2.4
-private const val LOWEST_BROADLEAF_BRANCH_METRES = 2.9
-
-/** Shares of a rock's or shrub's size. */
-private const val ROCK_COVERS_SHARE = 0.78
-private const val ROCK_HEIGHT_SHARE = 0.78
-private const val SHRUB_COVERS_SHARE = 0.82
-private const val SHRUB_HEIGHT_SHARE = 1.15
 private const val LOW_COVER_CLEARANCE_SHARE = 1.35
-private const val LEAST_HIDING_SIZE = 0.5
-
-private const val TUFT_HALF_WIDTH = 0.13
 
 /** A log is a row of these, close enough together to leave no gap. */
 private const val LOG_PIECES_EACH_WAY = 6
-private const val LOG_PIECE_HALF_WIDTH = 0.24
 private const val LOG_CLEARANCE = 0.4
-private const val LOG_HEIGHT = 0.42
 
-/** Everything on this strip, whose [cover] is given, and those either side. Positions are as in this strip's mesh. */
-private fun World.obstaclesAround(strip: Int, detail: Detail, cover: GroundCover): List<Obstacle> =
-    (strip - 1..strip + 1).flatMap { near ->
-        // Only building a strip again tells what lies on it. This happens for few strips.
-        val nearCover = if (near == strip) cover else addScenery(near, detail, into = Mesh())
-        val fromStripStart = Point(0.0, 0.0, (near - strip) * STRIP_METRES)
-        val fromWalkStart = Point(0.0, 0.0, strip * STRIP_METRES)
-        treesIn(near, detail).map { asObstacle(it, it.position - fromWalkStart) } +
-            nearCover.low.map { asObstacle(it, it.position + fromStripStart) } +
-            nearCover.log?.let { asObstacles(it, fromStripStart) }.orEmpty()
-    }
+private fun asObstacle(tree: Tree, position: Point) = Obstacle(position, tree.trunkRadius * TRUNK_CLEARANCE_SHARE)
 
-private fun asObstacle(tree: Tree, position: Point): Obstacle {
-    val radius = tree.trunkRadius
-    return Obstacle(
-        position,
-        halfWidth = radius * TRUNK_COVERS_SHARE,
-        clearance = radius * TRUNK_CLEARANCE_SHARE,
-        height = TREE_HEIGHT_METRES,
-        canHideASquirrel = true,
-        branches = when (tree.kind) {
-            TreeKind.PINE -> Branches(PINE_BRANCH_REACH * tree.size, LOWEST_PINE_BRANCH_METRES)
-            TreeKind.BIRCH -> Branches(BIRCH_BRANCH_REACH * tree.size, LOWEST_BIRCH_BRANCH_METRES)
-            TreeKind.BROADLEAF -> Branches(BROADLEAF_BRANCH_REACH * tree.size, LOWEST_BROADLEAF_BRANCH_METRES)
-            // No squirrel lives where these grow, except where two biomes meet.
-            TreeKind.ACACIA, TreeKind.CACTUS -> null
-        },
-    )
-}
+/** Null for grass, which it can run through. */
+private fun asObstacle(cover: LowCover): Obstacle? =
+    if (cover.kind == LowCover.Kind.TUFT) null else Obstacle(cover.position, cover.size * LOW_COVER_CLEARANCE_SHARE)
 
-private fun asObstacle(cover: LowCover, position: Point): Obstacle {
-    val size = cover.size
-    fun solid(coversShare: Double, heightShare: Double) = Obstacle(
-        position,
-        halfWidth = size * coversShare,
-        clearance = size * LOW_COVER_CLEARANCE_SHARE,
-        height = size * heightShare,
-        canHideASquirrel = size >= LEAST_HIDING_SIZE,
-    )
-    return when (cover.kind) {
-        LowCover.Kind.ROCK -> solid(ROCK_COVERS_SHARE, ROCK_HEIGHT_SHARE)
-        LowCover.Kind.SHRUB -> solid(SHRUB_COVERS_SHARE, SHRUB_HEIGHT_SHARE)
-        LowCover.Kind.TUFT ->
-            Obstacle(position, TUFT_HALF_WIDTH, clearance = 0.0, height = size, canHideASquirrel = false)
-    }
-}
-
-private fun asObstacles(log: FallenLog, fromStripStart: Point): List<Obstacle> =
+private fun asObstacles(log: FallenLog): List<Obstacle> =
     (-LOG_PIECES_EACH_WAY..LOG_PIECES_EACH_WAY).map { piece ->
-        val top = log.topMiddle + log.toFarEnd * (piece.toDouble() / LOG_PIECES_EACH_WAY) + fromStripStart
-        Obstacle(
-            Point(top.x, top.y - LOG_HEIGHT, top.z),
-            LOG_PIECE_HALF_WIDTH,
-            LOG_CLEARANCE,
-            LOG_HEIGHT,
-            canHideASquirrel = false,
-        )
+        Obstacle(log.topMiddle + log.toFarEnd * (piece.toDouble() / LOG_PIECES_EACH_WAY), LOG_CLEARANCE)
     }
