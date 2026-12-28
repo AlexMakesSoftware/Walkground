@@ -133,7 +133,7 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 | **Done:** [19. Squirrel that hides behind trees and boulders](https://github.com/AlexMakesSoftware/Walkground/issues/19) | In the snowy pines, pine forest, birch wood and woodland, a red squirrel waits near a tree, then runs behind it and is gone. It shares the 1 in 25 chance with the other animals. In the app only, not the prototype |
 | **Done:** [23. Keep slow system tests apart from the unit tests](https://github.com/AlexMakesSoftware/Walkground/issues/23) | The unit tests take about 8 seconds. The wide checks over many worlds have their own command, `systemTest`, which takes about 2 minutes |
 | **Done:** [24. Simplify how the squirrel hides](https://github.com/AlexMakesSoftware/Walkground/issues/24) | The squirrel runs straight for the back of a nearby tree and isn't drawn past the middle of the trunk. This replaces a slow search that can delay the opening. Then animals become twice as common, about one every 5½ minutes |
-| [25. Review the bird's logic and tests](https://github.com/AlexMakesSoftware/Walkground/issues/25) | The maintainer reviews whether the bird on a log can be simpler, with fewer tests |
+| [25. Simplify the bird, and let it wait on the ground too](https://github.com/AlexMakesSoftware/Walkground/issues/25) | The bird waits on a log or on the ground. Its flight no longer checks for hills, and it has fewer tests |
 | [12. Soak test](https://github.com/AlexMakesSoftware/Walkground/issues/12) | Long runs on the A33, plus restarts, rotation and Android 8.0 |
 | [8. F-Droid release](https://github.com/AlexMakesSoftware/Walkground/issues/8) | Licence files, listing and a build from published source |
 
