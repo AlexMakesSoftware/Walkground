@@ -2,7 +2,7 @@ package io.github.alexmakessoftware.walkground.world
 
 import kotlin.math.exp
 
-/** A whole turn, rounded as the prototype rounds it. */
+/** A whole turn, rounded. */
 internal const val TURN_RADIANS = 6.283
 
 /** A whole turn, rounded further, for turning things to face any way. */

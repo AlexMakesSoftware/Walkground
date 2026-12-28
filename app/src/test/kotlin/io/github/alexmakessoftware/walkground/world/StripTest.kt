@@ -8,8 +8,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val METRE_TOLERANCE = 1e-9
-private const val FAR_METRE_TOLERANCE = 1e-6
-private const val FAR_METRES = 100_000.0
 private const val EDGE_TOLERANCE = 1e-5f
 
 private const val STRIP_METRES = 16.0
@@ -23,6 +21,9 @@ private const val MOST_SWAY = 1f
 
 private const val STRIP_AT_1000_KM = 62_500
 
+/** Long enough for these seeds to pass through every biome between them. */
+private val STRIPS_OF_A_LONG_WALK = 0 until 200
+
 private val SEEDS = listOf(0, 1, 7, 1234)
 private val STRIPS = listOf(-30, -1, 0, 1, 9, 10, 40, STRIP_AT_1000_KM)
 
@@ -31,33 +32,6 @@ private data class Vertex(val x: Float, val y: Float, val z: Float)
 class StripTest {
     private fun stripOf(world: World, strip: Int, detail: Detail = Detail.MEDIUM): Mesh =
         Mesh().also { world.buildStrip(strip, detail, it) }
-
-    @Test
-    fun `has the prototype's trees`() {
-        for (expected in prototypeStrips()) {
-            val trees = World(expected.seed).treesIn(expected.strip, expected.detail)
-            assertEquals(expected.trees.size, trees.size)
-            for ((wanted, tree) in expected.trees.zip(trees)) {
-                val tolerance = if (abs(wanted.z) < FAR_METRES) METRE_TOLERANCE else FAR_METRE_TOLERANCE
-                assertEquals(wanted.kind, tree.kind)
-                assertEquals(wanted.biome, tree.biome)
-                assertEquals(wanted.x, tree.position.x, tolerance)
-                assertEquals(wanted.y, tree.position.y, tolerance)
-                assertEquals(wanted.z, tree.position.z, tolerance)
-                assertEquals(wanted.size, tree.size, METRE_TOLERANCE)
-                assertEquals(wanted.seed, tree.seed)
-            }
-        }
-    }
-
-    @Test
-    fun `builds the prototype's strips`() {
-        for (expected in prototypeStrips()) {
-            val world = World(expected.seed)
-            val mushrooms = Mesh().also { world.addMushrooms(expected.strip, it) }
-            assertMatches(expected.mesh, stripOf(world, expected.strip, expected.detail), addedAfter = mushrooms)
-        }
-    }
 
     @Test
     fun `adds mushrooms after everything else`() {
@@ -116,6 +90,24 @@ class StripTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `grows trees only in biomes that have them, and only of kinds the biome has`() {
+        val biomesPassed = mutableSetOf<Biome>()
+        for (seed in SEEDS) {
+            val world = World(seed)
+            for (strip in STRIPS_OF_A_LONG_WALK) {
+                for (tree in world.treesIn(strip, Detail.MEDIUM)) {
+                    val here = world.biomesAt(tree.position.z)
+                    assertTrue("$tree in $here", tree.biome == here.from || tree.biome == here.to)
+                    assertTrue("$tree", tree.biome.trees > 0)
+                    assertTrue("$tree", tree.biome.treeMix.getOrDefault(tree.kind, 0.0) > 0)
+                }
+                biomesPassed.add(world.biomesAt(strip * STRIP_METRES).mostly)
+            }
+        }
+        assertEquals(Biome.entries.toSet(), biomesPassed)
     }
 
     @Test

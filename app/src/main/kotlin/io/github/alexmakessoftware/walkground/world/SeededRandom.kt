@@ -5,7 +5,7 @@ private const val STEP = 0x6D2B79F5
 /** Turns a fraction into a seed for another run of random numbers. */
 internal const val SEED_RANGE = 2147483648.0
 
-/** Repeatable random numbers: the same seed always gives the same ones, and the same ones as the prototype. */
+/** Repeatable random numbers: the same seed always gives the same ones. */
 class SeededRandom(seed: Int) {
     private var state = seed
 

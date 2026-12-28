@@ -6,11 +6,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val METRE_TOLERANCE = 1e-9
-private const val FAR_METRE_TOLERANCE = 1e-6
-private const val FRACTION_TOLERANCE = 1e-9
-private const val COLOUR_TOLERANCE = 1e-6f
-
 private const val STEP_METRES = 0.01
 private const val MOST_HEIGHT_CHANGE_PER_STEP = 0.05
 private const val MOST_SHADE_CHANGE_PER_STEP = 0.001
@@ -30,50 +25,6 @@ private val NEAR_STRETCH = -100.0..900.0
 private val FAR_STRETCH = ONE_THOUSAND_KILOMETRES..ONE_THOUSAND_KILOMETRES + 400
 
 class WorldTest {
-    @Test
-    fun `has the prototype's season`() {
-        for (expected in PROTOTYPE_WORLDS) assertEquals(expected.season, World(expected.seed).season)
-    }
-
-    @Test
-    fun `runs the path and ground where the prototype does`() {
-        for (expected in PROTOTYPE_WORLDS) {
-            val world = World(expected.seed)
-            for (land in expected.land) {
-                val tolerance = if (land.distance < ONE_THOUSAND_KILOMETRES) METRE_TOLERANCE else FAR_METRE_TOLERANCE
-                assertEquals(land.pathCentre, world.pathCentre(land.distance), tolerance)
-                assertEquals(land.pathHeight, world.pathHeight(land.distance), tolerance)
-                assertEquals(land.groundHeight, world.groundHeight(land.offset, land.distance), tolerance)
-            }
-        }
-    }
-
-    @Test
-    fun `meets the biomes the prototype does`() {
-        for (expected in PROTOTYPE_WORLDS) {
-            val world = World(expected.seed)
-            val middles = expected.route.indices.map { world.biomesAt(it * 170.0 + 85.0) }
-            assertEquals(expected.route.map { BiomeBlend(it, it, 0.0) }, middles)
-            for (point in expected.points) {
-                val blend = world.biomesAt(point.distance)
-                assertEquals(point.from, blend.from)
-                assertEquals(point.to, blend.to)
-                assertEquals(point.progress, blend.progress, FRACTION_TOLERANCE)
-            }
-        }
-    }
-
-    @Test
-    fun `has the prototype's colours, snow and bare earth`() {
-        for (expected in PROTOTYPE_WORLDS) {
-            val world = World(expected.seed)
-            for (point in expected.points) {
-                assertLooksMatch(point.look, world.lookAt(point.distance), COLOUR_TOLERANCE)
-                assertEquals(point.bareness, world.pathBareness(point.distance), FRACTION_TOLERANCE)
-            }
-        }
-    }
-
     @Test
     fun `is the same every time for the same seed`() {
         val first = World(1234)

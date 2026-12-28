@@ -100,7 +100,7 @@ internal class LowCover(val kind: Kind, val position: Point, val size: Double) {
 /** What lies on one strip. */
 internal class GroundCover(val low: List<LowCover>, val log: FallenLog?)
 
-/** Grass, flowers, rocks, shrubs and the odd fallen log. They share one run of random numbers, so keep their order. */
+/** Grass, flowers, rocks, shrubs and the odd fallen log. They share one run of random numbers. */
 internal fun World.addGroundCover(stripStart: Double, detail: Detail, random: SeededRandom, into: Mesh): GroundCover {
     val ground = Ground(this, stripStart, random)
     repeat(detail.countOf(TUFTS)) { ground.addTuft(into) }
@@ -111,7 +111,7 @@ internal fun World.addGroundCover(stripStart: Double, detail: Detail, random: Se
     return GroundCover(ground.low, log)
 }
 
-/** The prototype loops while the count is below the amount, so part of one counts as a whole one. */
+/** Part of one counts as a whole one. */
 private fun Detail.countOf(amount: Int): Int = ceil(amount * plantMultiplier).toInt()
 
 /** One strip's ground, as somewhere to put things. */

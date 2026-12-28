@@ -93,7 +93,6 @@ internal fun World.addScenery(strip: Int, detail: Detail, into: Mesh): GroundCov
     addGround(strip, shading, random, into)
     for (tree in trees) addTree(tree, stripStart, into)
     val cover = addGroundCover(stripStart, detail, random, into)
-    // Always last: the comparison with the prototype relies on it.
     addMushrooms(strip, into)
     return cover
 }

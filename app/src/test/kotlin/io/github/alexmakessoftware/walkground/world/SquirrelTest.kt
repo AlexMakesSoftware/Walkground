@@ -265,9 +265,3 @@ class SquirrelSystemTest : SquirrelChecks() {
         val SQUIRRELS by lazy { squirrelsIn(MANY_SEEDS).toList() }
     }
 }
-
-private val Mesh.corners: List<Point>
-    get() = List(cornerCount) {
-        val at = it * FLOATS_PER_CORNER
-        Point(vertices[at].toDouble(), vertices[at + 1].toDouble(), vertices[at + 2].toDouble())
-    }

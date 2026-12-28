@@ -9,7 +9,7 @@ import kotlin.random.Random
 
 private const val MAX_FRAMES_PER_SECOND = 30
 
-/** How many different worlds there are, the same as in the prototype. */
+/** How many different worlds there are. */
 private const val SEED_COUNT = 1 shl 24
 
 /** What Android starts to show the wallpaper. */
