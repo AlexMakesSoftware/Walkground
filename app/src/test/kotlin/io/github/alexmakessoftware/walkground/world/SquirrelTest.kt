@@ -4,7 +4,6 @@ import io.github.alexmakessoftware.walkground.SystemTest
 import kotlin.math.abs
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -47,7 +46,7 @@ private val UPRIGHT_SCREEN = fieldOfView(1080, 2400)
 internal class FoundSquirrel(val world: World, val strip: Int, val detail: Detail, val squirrel: Squirrel) {
     val name = "seed ${world.seed}, strip $strip, $detail"
 
-    fun drawnAt(moment: AnimalMoment): List<Point> = Mesh().also { squirrel.addTo(it, moment) }.corners
+    fun drawnAt(moment: AnimalMoment): List<Point> = Mesh().also { it.addAnimalToMesh(squirrel, moment) }.corners
 
     /** What [PathAnimals] says of it, frame by frame, to someone walking past. */
     fun momentsAt(pace: Double): List<AnimalMoment> {
@@ -100,7 +99,7 @@ abstract class SquirrelChecks {
             for (pace in PACES) {
                 val running = one.momentsAt(pace).filter { it.secondsSinceLeaving != null }
                 for (moment in running) {
-                    val line = HidingLine(moment.eye, one.squirrel.tree, one.squirrel.waitsAt)
+                    val line = one.squirrel.poseAt(moment).hidingLine!!
                     assertTrue(one.name, one.drawnAt(moment).none(line::isPast))
                 }
                 assertTrue(one.name, one.drawnAt(running.first()).isNotEmpty())
@@ -212,7 +211,21 @@ class SquirrelTest : SquirrelChecks() {
             assertEquals(one.squirrel.tree, again.tree)
             assertEquals(one.squirrel.goneAfterSeconds, again.goneAfterSeconds, 0.0)
             for (moment in one.momentsAt(PACES.first()).filterIndexed { index, _ -> index % 30 == 0 }) {
-                assertEquals(one.drawnAt(moment), Mesh().also { again.addTo(it, moment) }.corners)
+                assertEquals(one.squirrel.poseAt(moment), again.poseAt(moment))
+            }
+        }
+    }
+
+    @Test
+    fun `hides behind its own tree, but only once it runs`() {
+        assertTrue(squirrels.isNotEmpty())
+        for (one in squirrels) {
+            val (waiting, running) = one.momentsAt(PACES[1]).partition { it.secondsSinceLeaving == null }
+            assertTrue(waiting.isNotEmpty() && running.isNotEmpty())
+            for (moment in waiting) assertNull(one.squirrel.poseAt(moment).hidingLine)
+            for (moment in running) {
+                val expected = HidingLine(moment.eye, one.squirrel.tree, comesFrom = one.squirrel.waitsAt)
+                assertEquals(expected, one.squirrel.poseAt(moment).hidingLine)
             }
         }
     }
@@ -237,9 +250,14 @@ class SquirrelTest : SquirrelChecks() {
         assertTrue(squirrels.isNotEmpty())
         for (one in squirrels.take(1)) {
             fun waiting(metres: Double) =
-                (0..300).map { one.drawnAt(AnimalMoment(it * 0.1, metres, null, Point(0.0, 0.0, 0.0))) }
-            assertNotEquals(1, waiting(metres = 20.0).distinct().size)
-            assertEquals(1, waiting(metres = 1.5).distinct().size)
+                (0..300).map { one.squirrel.poseAt(AnimalMoment(it * 0.1, metres, null, Point(0.0, 0.0, 0.0))) }
+            val farOff = waiting(metres = 20.0)
+            assertTrue(farOff.any { it.nibble != 0.0 })
+            assertTrue(farOff.any { it.flick != 0.0 })
+            for (pose in waiting(metres = 1.5)) {
+                assertEquals(0.0, pose.nibble, 0.0)
+                assertEquals(0.0, pose.flick, 0.0)
+            }
         }
     }
 

@@ -50,12 +50,12 @@ private const val STEPS_PAST_THE_END = 3
 private const val SLOPE_REACH_METRES = 0.14
 
 /** One place on the way, and which way is up from the ground there. */
-internal class Footing(val at: Point, val groundUp: Point)
+internal data class Footing(val at: Point, val groundUp: Point)
 
 /**
  * An animal part-way through its dash. [running] is 0 while it waits and 1 at a full run. The heading is in radians.
  */
-internal class DashPose(val footing: Footing, val heading: Double, val running: Double, val metresRun: Double)
+internal data class DashPose(val footing: Footing, val heading: Double, val running: Double, val metresRun: Double)
 
 /** An animal's whole run, settled before it leaves. [steps] are STEP_METRES = 0.25 apart. */
 internal class Dash(private val steps: List<Footing>, private val facing: Double, private val metresPerSecond: Double) {

@@ -13,6 +13,7 @@ import io.github.alexmakessoftware.walkground.world.Point
 import io.github.alexmakessoftware.walkground.world.STRIP_METRES
 import io.github.alexmakessoftware.walkground.world.WalkingPace
 import io.github.alexmakessoftware.walkground.world.World
+import io.github.alexmakessoftware.walkground.world.addAnimalToMesh
 import io.github.alexmakessoftware.walkground.world.buildBirds
 import io.github.alexmakessoftware.walkground.world.buildFoothills
 import io.github.alexmakessoftware.walkground.world.buildMountains
@@ -223,7 +224,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
     private fun drawPathAnimals(camera: Camera) {
         for (inView in pathAnimals.animalsAt(seconds, camera, view)) {
             animalMesh.clear()
-            inView.animal.addTo(animalMesh, inView.moment)
+            animalMesh.addAnimalToMesh(inView.animal, inView.moment)
             animalBuffer.upload(animalMesh)
             animalBuffer.drawAt(stripStart(inView.strip) - camera.position, stripProgram)
         }

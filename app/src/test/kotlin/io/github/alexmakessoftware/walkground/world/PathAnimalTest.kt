@@ -19,15 +19,11 @@ private val WIDE = FieldOfView(tanAcross = 0.67, tanUp = 0.3)
 
 private class StillAnimal(override val waitsAt: Point) : PathAnimal {
     override val leavesWithin = LEAVES_WITHIN
-
-    override fun addTo(mesh: Mesh, moment: AnimalMoment) = Unit
 }
 
 private class BriefAnimal(override val waitsAt: Point) : PathAnimal {
     override val leavesWithin = LEAVES_WITHIN
     override val goneAfterSeconds = BRIEFLY
-
-    override fun addTo(mesh: Mesh, moment: AnimalMoment) = Unit
 }
 
 class PathAnimalTest {

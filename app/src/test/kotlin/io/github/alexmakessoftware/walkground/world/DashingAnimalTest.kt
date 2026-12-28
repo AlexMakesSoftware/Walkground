@@ -53,13 +53,12 @@ abstract class DashingAnimalChecks {
     internal abstract val rabbits: List<Found>
     internal abstract val lizards: List<Found>
 
-    protected fun meshOf(animal: PathAnimal, moment: AnimalMoment): List<Point> {
-        val mesh = Mesh().also { animal.addTo(it, moment) }
-        return List(mesh.cornerCount) {
-            val at = it * FLOATS_PER_CORNER
-            Point(mesh.vertices[at].toDouble(), mesh.vertices[at + 1].toDouble(), mesh.vertices[at + 2].toDouble())
-        }
-    }
+    protected fun meshOf(animal: PathAnimal, moment: AnimalMoment): List<Point> =
+        Mesh().also { it.addAnimalToMesh(animal, moment) }.corners
+
+    /** A [RabbitPose] or a [LizardPose]. */
+    protected fun poseOf(animal: PathAnimal, moment: AnimalMoment): Any =
+        (animal as? Rabbit)?.poseAt(moment) ?: (animal as Lizard).poseAt(moment)
 
     protected fun bodyOf(animal: PathAnimal, moment: AnimalMoment) = meshOf(animal, moment).drop(SHADOW_CORNERS)
 
@@ -121,8 +120,10 @@ class DashingAnimalTest : DashingAnimalChecks() {
                 again.spawnLizard(one.strip, Detail.LOW, again.treesIn(one.strip, Detail.LOW))!!
             }
             assertEquals(one.animal.waitsAt, animal.waitsAt)
+            assertEquals((one.animal as? Rabbit)?.coat, (animal as? Rabbit)?.coat)
+            assertEquals((one.animal as? Lizard)?.skin, (animal as? Lizard)?.skin)
             for (moment in listOf(waiting(3.0), running(1.0))) {
-                assertEquals(meshOf(one.animal, moment), meshOf(animal, moment))
+                assertEquals(poseOf(one.animal, moment), poseOf(animal, moment))
             }
         }
     }
@@ -208,14 +209,14 @@ class DashingAnimalTest : DashingAnimalChecks() {
     @Test
     fun `moves a little while the walker is far off, and is still before it leaves`() {
         for (one in listOf(rabbits.first(), lizards.first())) {
-            val atFirst = meshOf(one.animal, waiting(metres = FAR_OFF_METRES))
+            val atFirst = poseOf(one.animal, waiting(metres = FAR_OFF_METRES))
             val moved = generateSequence(0.1) { it + 0.1 }.takeWhile { it < SECONDS_WATCHED }
-                .any { meshOf(one.animal, waiting(it)) != atFirst }
+                .any { poseOf(one.animal, waiting(it)) != atFirst }
             assertTrue(moved)
-            val still = meshOf(one.animal, waiting(metres = STILL_WITHIN_METRES))
+            val still = poseOf(one.animal, waiting(metres = STILL_WITHIN_METRES))
             var seconds = 0.1
             while (seconds < SECONDS_WATCHED) {
-                assertEquals(still, meshOf(one.animal, waiting(seconds, STILL_WITHIN_METRES)))
+                assertEquals(still, poseOf(one.animal, waiting(seconds, STILL_WITHIN_METRES)))
                 seconds += 0.1
             }
         }

@@ -20,7 +20,6 @@ private const val FURTHEST_PERCH_METRES = 3.0
 
 private const val LENGTH_METRES = 0.4
 private const val PERCHED_PITCH = 0.45
-private const val ROBIN = 0
 
 private const val SEED = 7
 private const val GONE_AFTER_SECONDS = 14.0
@@ -43,20 +42,14 @@ class PathBirdTest {
     private fun birds(cover: GroundCover): List<BirdOnStrip> =
         STRIPS.mapNotNull { strip -> world.spawnBird(strip, cover)?.let { BirdOnStrip(strip, it) } }
 
-    private fun cornersOf(bird: PathAnimal, seconds: Double?): List<Point> {
-        val eye = Point(0.0, 0.0, 0.0)
-        val moment = AnimalMoment(seconds ?: 0.0, metresUntilItLeaves = 0.0, seconds, eye)
-        val mesh = Mesh().also { bird.addTo(it, moment) }
-        return List(mesh.cornerCount) {
-            val at = it * FLOATS_PER_CORNER
-            Point(mesh.vertices[at].toDouble(), mesh.vertices[at + 1].toDouble(), mesh.vertices[at + 2].toDouble())
-        }
-    }
+    private fun moment(secondsSinceLeaving: Double?) =
+        AnimalMoment(secondsSinceLeaving ?: 0.0, metresUntilItLeaves = 0.0, secondsSinceLeaving, Point(0.0, 0.0, 0.0))
 
-    private fun middleOf(bird: PathAnimal, seconds: Double): Point {
-        val corners = cornersOf(bird, seconds)
-        return corners.reduce { sum, corner -> sum + corner } * (1.0 / corners.size)
-    }
+    private fun poseOf(bird: PathBird, secondsSinceLeaving: Double?): BirdPose =
+        bird.poseAt(moment(secondsSinceLeaving))
+
+    private fun cornersOf(bird: PathBird, secondsSinceLeaving: Double?): List<Point> =
+        Mesh().also { it.addAnimalToMesh(bird, moment(secondsSinceLeaving)) }.corners
 
     @Test
     fun `is the same bird every time for the same seed and strip`() {
@@ -66,8 +59,9 @@ class PathBirdTest {
             for (one in found) {
                 val again = World(SEED).spawnBird(one.strip, cover)!!
                 assertEquals(one.bird.waitsAt, again.waitsAt)
-                assertEquals(cornersOf(one.bird, null), cornersOf(again, null))
-                assertEquals(cornersOf(one.bird, 2.0), cornersOf(again, 2.0))
+                assertEquals(one.bird.plumage, again.plumage)
+                assertEquals(poseOf(one.bird, null), poseOf(again, null))
+                assertEquals(poseOf(one.bird, 2.0), poseOf(again, 2.0))
             }
         }
     }
@@ -133,12 +127,12 @@ class PathBirdTest {
             var furthest = 0.0
             var seconds = 0.0
             while (seconds < GONE_AFTER_SECONDS) {
-                val middle = middleOf(bird, seconds)
-                val apart = middle - walker
+                val at = poseOf(bird, seconds).at
+                val apart = at - walker
                 val metres = hypot(apart.x, apart.z)
                 assertTrue("side $side, $seconds s", metres > furthest - MOST_SLIP_NEARER_METRES)
                 furthest = maxOf(furthest, metres)
-                crossed = crossed || sign(offsetOf(middle)) == -side
+                crossed = crossed || sign(offsetOf(at)) == -side
                 seconds += SECONDS_BETWEEN_CHECKS
             }
             assertTrue("side $side", crossed)
@@ -155,9 +149,23 @@ class PathBirdTest {
     }
 
     @Test
+    fun `waits with folded wings, then opens them and turns the way it flies`() {
+        val flightHeading = 1.0
+        val bird = PathBird(Point(1.0, 2.0, 3.0), facing = 0.0, Plumage.ROBIN, flightHeading, climb = 0.4)
+        val waiting = poseOf(bird, null)
+        assertEquals(bird.waitsAt, waiting.at)
+        assertEquals(0.0, waiting.heading, 0.0)
+        assertEquals(0.0, waiting.wingsOpen, 0.0)
+        val flying = poseOf(bird, 1.0)
+        assertEquals(flightHeading, flying.heading, TOLERANCE)
+        assertEquals(1.0, flying.wingsOpen, 0.0)
+        assertTrue(flying.at.y > bird.waitsAt.y)
+    }
+
+    @Test
     fun `is 40 cm from beak to tail for a robin`() {
         val facing = 0.0
-        val robin = PathBird(Point(0.0, 0.0, 0.0), facing, ROBIN, flightHeading = 1.0, climb = 0.4)
+        val robin = PathBird(Point(0.0, 0.0, 0.0), facing, Plumage.ROBIN, flightHeading = 1.0, climb = 0.4)
         val alongBody = Point(0.0, sin(PERCHED_PITCH), cos(PERCHED_PITCH))
         val reaches = cornersOf(robin, null).map { it dot alongBody }
         assertEquals(LENGTH_METRES, reaches.max() - reaches.min(), 0.001)
@@ -165,7 +173,7 @@ class PathBirdTest {
 
     @Test
     fun `looks different after taking off`() {
-        val bird = PathBird(Point(0.0, 0.0, 0.0), facing = 0.0, ROBIN, flightHeading = 1.0, climb = 0.4)
+        val bird = PathBird(Point(0.0, 0.0, 0.0), facing = 0.0, Plumage.ROBIN, flightHeading = 1.0, climb = 0.4)
         assertFalse(cornersOf(bird, null) == cornersOf(bird, 0.5))
     }
 }

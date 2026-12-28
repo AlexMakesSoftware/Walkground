@@ -1,7 +1,7 @@
 package io.github.alexmakessoftware.walkground.world
 
 /** From the walker's eye through the middle of a tree, seen from above. */
-internal class HidingLine(private val eye: Point, private val tree: Point, comesFrom: Point) {
+internal data class HidingLine(private val eye: Point, private val tree: Point, private val comesFrom: Point) {
     private val comesFromSide = sideOf(comesFrom)
 
     /** Whether [point] is on the other side from where the squirrel comes. */

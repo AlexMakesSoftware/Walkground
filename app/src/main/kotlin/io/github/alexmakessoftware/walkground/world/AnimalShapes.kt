@@ -19,16 +19,13 @@ private const val BELLY_BELOW = -0.3
 
 private const val LIMB_SIDES = 4
 
-/**
- * The small movements stop once the walker is the first distance from making the animal leave, and fade from the
- * second.
- */
-private const val STILL_WITHIN_METRES = 1.5
-private const val MOVING_BEYOND_METRES = 3.0
-
-/** From 1 with the walker far off to 0 shortly before the animal leaves: how much it moves about while it waits. */
-internal fun AnimalMoment.restlessness(): Double =
-    smoothStep(STILL_WITHIN_METRES, MOVING_BEYOND_METRES, metresUntilItLeaves)
+internal fun Mesh.addAnimalToMesh(animal: PathAnimal, moment: AnimalMoment) = when (animal) {
+    is PathBird -> addBirdToMesh(animal, animal.poseAt(moment))
+    is Squirrel -> addSquirrelToMesh(animal, animal.poseAt(moment))
+    is Rabbit -> addRabbitToMesh(animal, animal.poseAt(moment))
+    is Lizard -> addLizardToMesh(animal, animal.poseAt(moment))
+    else -> error("No shape for $animal")
+}
 
 /** A length that's one thing sitting and another running. */
 internal class Posed(val sitting: Double, val running: Double)

@@ -9,7 +9,14 @@ private const val NEAR_THE_SIDE = 0.9
 
 internal const val GONE_AFTER_SECONDS = 14.0
 
-/** What an animal needs to know to draw itself in one frame. */
+/**
+ * The small movements stop once the walker is the first distance from making the animal leave, and fade from the
+ * second.
+ */
+private const val STILL_WITHIN_METRES = 1.5
+private const val MOVING_BEYOND_METRES = 3.0
+
+/** What decides where an animal is and how it holds itself in one frame. */
 class AnimalMoment(
     /** How long the walk has lasted. */
     val seconds: Double,
@@ -20,6 +27,10 @@ class AnimalMoment(
     /** Where the walker's eye is, positioned as in the strip's mesh. */
     val eye: Point,
 )
+
+/** From 1 with the walker far off to 0 shortly before the animal leaves: how much it moves about while it waits. */
+internal fun AnimalMoment.restlessness(): Double =
+    smoothStep(STILL_WITHIN_METRES, MOVING_BEYOND_METRES, metresUntilItLeaves)
 
 /**
  * An animal that waits near the path until the walker comes close, then leaves. Positions are as in its strip's mesh.
@@ -32,8 +43,6 @@ interface PathAnimal {
 
     /** How long after leaving it's no longer drawn. */
     val goneAfterSeconds: Double get() = GONE_AFTER_SECONDS
-
-    fun addTo(mesh: Mesh, moment: AnimalMoment)
 }
 
 /** An animal as it is in one frame. */

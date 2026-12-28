@@ -192,9 +192,10 @@ class StripTest {
     @Test
     fun `has the same animal every time for the same seed, strip and detail`() {
         for (detail in Detail.entries) {
-            val animals = FEW_STRIPS.map { strip -> World(7).spawnAnimal(strip, detail)?.let(::drawn) }
-            assertTrue(animals.any { it != null })
-            assertEquals(animals, FEW_STRIPS.map { strip -> World(7).spawnAnimal(strip, detail)?.let(::drawn) })
+            fun kindsAndPlaces() =
+                FEW_STRIPS.map { strip -> World(7).spawnAnimal(strip, detail)?.let { it::class to it.waitsAt } }
+            assertTrue(kindsAndPlaces().any { it != null })
+            assertEquals(kindsAndPlaces(), kindsAndPlaces())
         }
     }
 
@@ -216,10 +217,5 @@ class StripTest {
         val squirrel by lazy { world.spawnSquirrel(strip, trees, cover) }
         val rabbit by lazy { world.spawnRabbit(strip, Detail.LOW, trees) }
         val chosen by lazy { world.spawnAnimal(strip, Detail.LOW, trees, cover) }
-    }
-
-    private fun drawn(animal: PathAnimal): List<Point> {
-        val moment = AnimalMoment(0.0, metresUntilItLeaves = 20.0, secondsSinceLeaving = null, Point(0.0, 0.0, 0.0))
-        return Mesh().also { animal.addTo(it, moment) }.corners
     }
 }
