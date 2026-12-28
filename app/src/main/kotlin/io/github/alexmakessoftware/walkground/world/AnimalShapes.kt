@@ -1,18 +1,11 @@
 package io.github.alexmakessoftware.walkground.world
 
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
 private const val SHADOW_RAISE_METRES = 0.02
 private const val SHADOW_SIDES = 8
 private const val SHADOW_REFERENCE_DEPTH = 9.0
-private const val SHADOW_SHADE = 0.58
-private const val SHADOW_PATH_EARTH = 0.2
-
-/** A shadow is the colour of the path this near its middle, and of grass this far out, blending between. */
-private const val SHADOW_ON_PATH_METRES = 0.8
-private const val SHADOW_OFF_PATH_METRES = 1.5
 
 /** Faces pointing further down than this take the belly's colour. */
 private const val BELLY_BELOW = -0.3
@@ -132,28 +125,4 @@ internal fun Mesh.shadowUnder(
     for (side in 0 until SHADOW_SIDES) {
         triangle(middle, rim[side], rim[(side + 1) % SHADOW_SIDES], colour, outwardFrom = below)
     }
-}
-
-/** The two colours a shadow can be, worked out before the animal is drawn. */
-internal class ShadowColours(
-    private val world: World,
-    private val stripStart: Double,
-    private val onPath: Colour,
-    private val offPath: Colour,
-) {
-    /** [at] is as in the strip's mesh. */
-    fun under(at: Point): Colour {
-        val offset = abs(at.x - world.pathCentre(stripStart + at.z))
-        return lerp(onPath, offPath, smoothStep(SHADOW_ON_PATH_METRES, SHADOW_OFF_PATH_METRES, offset))
-    }
-}
-
-/** The shadow colours for an animal of this [strip] waiting [at] this place in its mesh. */
-internal fun World.shadowColours(strip: Int, at: Point): ShadowColours {
-    val stripStart = strip * STRIP_METRES
-    val distance = stripStart + at.z
-    val look = lookAt(distance)
-    val grass = look.grass[0]
-    val path = lerp(lerp(grass, look.earth, SHADOW_PATH_EARTH), look.earth, pathBareness(distance))
-    return ShadowColours(this, stripStart, path.scaled(SHADOW_SHADE), grass.scaled(SHADOW_SHADE))
 }

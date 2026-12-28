@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Walkground"
-include(":app")
+include(":app", ":world")

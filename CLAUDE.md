@@ -28,6 +28,11 @@ Needs a full JDK 17 or later (a JRE has no compiler) and the Android SDK with pl
 ./gradlew lintDebug            # lint; any warning fails it
 ```
 
+These cover both modules:
+
+- `world`: what's in the world and how it behaves. It can't use `Mesh`, OpenGL or Android (ADR 5).
+- `app`: turning that into triangles, drawing them, and everything to do with Android. Tests that build triangles go here.
+
 Run the system tests only when the maintainer asks for them. If a change seems to need them, say so and let the maintainer
 decide. Never put a long-running or on-screen check in the unit tests: make it a system test, and only if it's essential.
 

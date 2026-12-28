@@ -20,12 +20,15 @@ android {
 
     lint {
         warningsAsErrors = true
+        checkDependencies = true
         // These fail an unchanged build whenever something newer is released. Versions are chosen by hand.
         disable += listOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "OldTargetApi")
     }
 }
 
 dependencies {
+    implementation(project(":world"))
+    testImplementation(testFixtures(project(":world")))
     testImplementation("junit:junit:4.13.2")
 }
 

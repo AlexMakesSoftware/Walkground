@@ -1,0 +1,214 @@
+package io.github.alexmakessoftware.walkground.world
+
+import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.sin
+
+/** How near the walker comes before an animal dashes away. */
+internal const val STARTLE_PROXIMITY_METERS = 8.0
+
+private const val STEP_METRES = 0.25
+private const val MOST_RUN_METRES = 90.0
+
+private const val NEAREST_WAIT_METRES = 0.25
+private const val FURTHEST_WAIT_METRES = 1.2
+
+private const val TURN_FROM_AHEAD_DEGREES = 35.0
+private const val TURN_VARIES_DEGREES = 10.0
+
+/** Turns tried in order, added to the usual one, to find a way with no tree in it. */
+private val OTHER_TURNS_DEGREES = listOf(0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20)
+
+private const val CLEAR_OF_TREES_METRES = 18.0
+private const val TRUNK_REACH_METRES = 0.3
+private const val TRUNK_REACH_PER_SIZE = 0.35
+
+/** The path's direction is taken between this far behind and this far ahead. */
+private const val PATH_DIRECTION_METRES = 2.0
+
+private const val FIRST_ZIG_METRES = 1.2
+private const val LEAST_ZIG_METRES = 1.6
+private const val ZIG_METRES_RANGE = 1.6
+private const val LEAST_ZIG_SHARE = 0.6
+private const val ZIG_SHARE_RANGE = 0.4
+private const val TURNS_INTO_A_ZIG_SHARE = 0.45
+private const val ZIGS_DRAWN = 60
+
+private const val GATHERS_SECONDS = 0.12
+private const val TURNS_SECONDS = 0.18
+private const val STARTS_RUNNING_SECONDS = 0.14
+
+/** Enough that the last pose on a route still has steps ahead of it. */
+private const val STEPS_PAST_THE_END = 3
+
+/** The ground's slope is taken between points this far either side. */
+private const val SLOPE_REACH_METRES = 0.14
+
+/** One place on the way, and which way is up from the ground there. */
+data class Footing(val at: Point, val groundUp: Point)
+
+/**
+ * An animal part-way through its dash. [running] is 0 while it waits and 1 at a full run. The heading is in radians.
+ */
+data class DashPose(val footing: Footing, val heading: Double, val running: Double, val metresRun: Double)
+
+/** An animal's whole run, settled before it leaves. [steps] are STEP_METRES = 0.25 apart. */
+internal class Dash(private val steps: List<Footing>, private val facing: Double, private val metresPerSecond: Double) {
+    /** [secondsSinceLeaving] is null while it waits. */
+    fun poseAt(secondsSinceLeaving: Double?): DashPose {
+        if (secondsSinceLeaving == null) return DashPose(steps.first(), facing, running = 0.0, metresRun = 0.0)
+        val metresRun = metresPerSecond *
+            (secondsSinceLeaving - GATHERS_SECONDS * (1 - exp(-secondsSinceLeaving / GATHERS_SECONDS)))
+        val along = min(metresRun / STEP_METRES, steps.size - 1.01)
+        val before = along.toInt()
+        val share = along - before
+        val from = steps[before]
+        val to = steps[before + 1]
+        val footing = Footing(
+            at = from.at + (to.at - from.at) * share,
+            groundUp = (from.groundUp + (to.groundUp - from.groundUp) * share).normalised(),
+        )
+        val behind = steps[(before - 1).coerceAtLeast(0)].at
+        val ahead = steps[(before + 2).coerceAtMost(steps.size - 1)].at
+        var turn = (atan2(ahead.x - behind.x, ahead.z - behind.z) - facing) % TURN_RADIANS
+        if (turn > TURN_RADIANS / 2) turn -= TURN_RADIANS
+        if (turn < -TURN_RADIANS / 2) turn += TURN_RADIANS
+        return DashPose(
+            footing,
+            heading = facing + turn * smoothStep(0.0, TURNS_SECONDS, secondsSinceLeaving),
+            running = smoothStep(0.0, STARTS_RUNNING_SECONDS, secondsSinceLeaving),
+            metresRun = metresRun,
+        )
+    }
+}
+
+/** A place on the map: [x] across and [distance] along the walk. */
+private class Spot(val x: Double, val distance: Double)
+
+/** One swerve of a zigzag: how hard it is, and how long it lasts, each from 0 to 1. */
+private class Zig(val strength: Double, val length: Double)
+
+/**
+ * From beside the path, across it and away, steering round trees. [ownTrees] are the strip's own.
+ * [zigzagDegrees] is 0 for a straight run.
+ */
+internal fun World.dashAcrossPath(
+    strip: Int,
+    detail: Detail,
+    ownTrees: List<Tree>,
+    random: SeededRandom,
+    metresPerSecond: Double,
+    zigzagDegrees: Double,
+): Dash {
+    val distance = (strip + random.nextFraction()) * STRIP_METRES
+    val side = random.nextSide()
+    val out = lerp(NEAREST_WAIT_METRES, FURTHEST_WAIT_METRES, random.nextFraction())
+    val facing = random.nextFraction() * TURN_RADIANS
+    val turnDegrees = TURN_FROM_AHEAD_DEGREES + (random.nextFraction() * 2 - 1) * TURN_VARIES_DEGREES
+    val zigs = List(ZIGS_DRAWN) { Zig(random.nextFraction(), random.nextFraction()) }
+
+    val start = Spot(pathCentre(distance) + side * out, distance)
+    val pathDirection = atan2(
+        pathCentre(distance + PATH_DIRECTION_METRES) - pathCentre(distance - PATH_DIRECTION_METRES),
+        2 * PATH_DIRECTION_METRES,
+    )
+    val metres = min(metresPerSecond * GONE_AFTER_SECONDS, MOST_RUN_METRES)
+    fun wayTurnedBy(moreDegrees: Int): List<Spot> {
+        // Turning against the side it's on takes it across the path.
+        val heading = pathDirection - side * Math.toRadians(turnDegrees + moreDegrees)
+        return wayFrom(start, heading, metres, zigs, Math.toRadians(zigzagDegrees))
+    }
+
+    val trees = mutableMapOf(strip to ownTrees)
+    fun isClearOfTrees(way: List<Spot>): Boolean = way.take(ceil(CLEAR_OF_TREES_METRES / STEP_METRES).toInt() + 1)
+        .all { spot ->
+            val own = floor(spot.distance / STRIP_METRES).toInt()
+            (own - 1..own + 1).all { near ->
+                trees.getOrPut(near) { treesIn(near, detail) }.all {
+                    hypot(it.position.x - spot.x, it.position.z - spot.distance) >=
+                        TRUNK_REACH_METRES + TRUNK_REACH_PER_SIZE * it.size
+                }
+            }
+        }
+
+    val way = OTHER_TURNS_DEGREES.asSequence().map(::wayTurnedBy).firstOrNull(::isClearOfTrees) ?: wayTurnedBy(0)
+    return Dash(way.map { footingAt(it, strip * STRIP_METRES) }, facing, metresPerSecond)
+}
+
+/** Spots [STEP_METRES] apart, heading one way in general and swerving to each side in turn. */
+private fun wayFrom(start: Spot, heading: Double, metres: Double, zigs: List<Zig>, zigzag: Double): List<Spot> {
+    val way = mutableListOf(start)
+    var x = start.x
+    var distance = start.distance
+    var swerve = 0.0
+    var aim = 0.0
+    var nextZigAt = FIRST_ZIG_METRES
+    var zigNumber = 0
+    for (step in 0 until ceil(metres / STEP_METRES).toInt()) {
+        if (step * STEP_METRES >= nextZigAt) {
+            val zig = zigs[zigNumber % zigs.size]
+            val side = if (zigNumber % 2 != 0) 1 else -1
+            aim = side * (LEAST_ZIG_SHARE + ZIG_SHARE_RANGE * zig.strength) * zigzag
+            nextZigAt += LEAST_ZIG_METRES + ZIG_METRES_RANGE * zig.length
+            zigNumber++
+        }
+        swerve += (aim - swerve) * TURNS_INTO_A_ZIG_SHARE
+        x += sin(heading + swerve) * STEP_METRES
+        distance += cos(heading + swerve) * STEP_METRES
+        way.add(Spot(x, distance))
+    }
+    return way
+}
+
+/** Along the [route], given as in the strip's mesh, and straight on from its end. */
+internal fun World.dashAlong(route: List<Point>, strip: Int, facing: Double, metresPerSecond: Double): Dash {
+    val stripStart = strip * STRIP_METRES
+    val way = spotsAlong(route.map { Spot(it.x, stripStart + it.z) })
+    return Dash(way.map { footingAt(it, stripStart) }, facing, metresPerSecond)
+}
+
+/** Spots [STEP_METRES] apart, going on past the end for as long as a [Dash] needs to reach it. */
+private fun spotsAlong(route: List<Spot>): List<Spot> {
+    val way = mutableListOf(route.first())
+    var untilNext = STEP_METRES
+    for ((from, to) in route.zipWithNext()) {
+        val metres = hypot(to.x - from.x, to.distance - from.distance)
+        var along = untilNext
+        while (along <= metres) {
+            way.add(Spot(lerp(from.x, to.x, along / metres), lerp(from.distance, to.distance, along / metres)))
+            along += STEP_METRES
+        }
+        untilNext = along - metres
+    }
+    val end = route.last()
+    val beforeEnd = route[route.size - 2]
+    val metres = hypot(end.x - beforeEnd.x, end.distance - beforeEnd.distance)
+    repeat(STEPS_PAST_THE_END) {
+        val past = (untilNext + it * STEP_METRES) / metres
+        way.add(
+            Spot(
+                end.x + (end.x - beforeEnd.x) * past,
+                end.distance + (end.distance - beforeEnd.distance) * past,
+            ),
+        )
+    }
+    return way
+}
+
+/** How long an animal takes to run this far, for runs of more than a second. */
+internal fun secondsToRun(metres: Double, metresPerSecond: Double): Double = metres / metresPerSecond + GATHERS_SECONDS
+
+private fun World.footingAt(spot: Spot, stripStart: Double): Footing {
+    val height = drawnGroundHeight(spot.x, spot.distance)
+    val across = drawnGroundHeight(spot.x + SLOPE_REACH_METRES, spot.distance) -
+        drawnGroundHeight(spot.x - SLOPE_REACH_METRES, spot.distance)
+    val along = drawnGroundHeight(spot.x, spot.distance + SLOPE_REACH_METRES) -
+        drawnGroundHeight(spot.x, spot.distance - SLOPE_REACH_METRES)
+    val groundUp = Point(-across, 2 * SLOPE_REACH_METRES, -along).normalised()
+    return Footing(Point(spot.x, height, spot.distance - stripStart), groundUp)
+}

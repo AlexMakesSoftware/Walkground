@@ -49,7 +49,7 @@ internal fun Mesh.addSquirrelToMesh(squirrel: Squirrel, pose: SquirrelPose) {
         squirrel.shadowColours.under(footing.at),
     )
     SquirrelShape(this, frame, pose).add()
-    if (pose.hidingLine != null) dropTriangles(pose.hidingLine::isPast)
+    pose.hidingLine?.let { dropTriangles(it::isPast) }
 }
 
 /**
