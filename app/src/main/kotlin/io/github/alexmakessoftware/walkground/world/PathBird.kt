@@ -272,7 +272,7 @@ private class Body(private val mesh: Mesh, private val pose: Pose, private val p
 }
 
 /** Usually null. */
-internal fun World.birdIn(strip: Int, cover: GroundCover): PathBird? {
+internal fun World.spawnBird(strip: Int, cover: GroundCover): PathBird? {
     val random = SeededRandom((hashNoise(strip, BIRD_SEED_ROW, seed) * SEED_RANGE).toInt())
     if (random.nextFraction() >= chanceOf(PathAnimalKind.PATH_BIRD, strip)) return null
     val perch = cover.log?.let { it.topMiddle + it.toFarEnd * eitherWay(random, MOST_ALONG_LOG) }

@@ -5,6 +5,9 @@ import io.github.alexmakessoftware.walkground.world.Mesh
 import io.github.alexmakessoftware.walkground.world.PathAnimal
 import io.github.alexmakessoftware.walkground.world.World
 import io.github.alexmakessoftware.walkground.world.buildStrip
+import io.github.alexmakessoftware.walkground.world.groundCoverIn
+import io.github.alexmakessoftware.walkground.world.spawnAnimal
+import io.github.alexmakessoftware.walkground.world.treesIn
 import java.util.concurrent.Executors
 
 private const val THREAD_NAME = "StripBuilder"
@@ -36,7 +39,10 @@ class StripBuilder(private val world: World) {
         spareMesh = null
         builderThread.execute {
             mesh.clear()
-            val animal = world.buildStrip(strip, detail, mesh)
+            val trees = world.treesIn(strip, detail)
+            val cover = world.groundCoverIn(strip, detail)
+            world.buildStrip(strip, detail, mesh, trees, cover)
+            val animal = world.spawnAnimal(strip, detail, trees, cover)
             finished = BuiltStrip(strip, detail, mesh, animal)
         }
     }

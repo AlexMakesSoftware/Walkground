@@ -61,7 +61,7 @@ internal class FoundSquirrel(val world: World, val strip: Int, val detail: Detai
 }
 
 private fun squirrelOf(world: World, strip: Int, detail: Detail): Squirrel? =
-    world.squirrelIn(strip, detail, world.groundCoverIn(strip, detail))
+    world.spawnSquirrel(strip, world.treesIn(strip, detail), world.groundCoverIn(strip, detail))
 
 /** Looks no further than it's asked to. */
 private fun squirrelsIn(seeds: IntRange): Sequence<FoundSquirrel> = seeds.asSequence().flatMap { seed ->
@@ -112,10 +112,10 @@ abstract class SquirrelChecks {
     }
 
     @Test
-    fun `is handed over with its strip, unless there is a bird`() {
-        val handedOver = squirrels.map { it.world.buildStrip(it.strip, it.detail, Mesh()) }
-        assertTrue(handedOver.any { it is Squirrel })
-        assertTrue(handedOver.all { it is Squirrel || it is PathBird })
+    fun `is the animal in its strip, unless there is a bird`() {
+        val animals = squirrels.map { it.world.spawnAnimal(it.strip, it.detail) }
+        assertTrue(animals.any { it is Squirrel })
+        assertTrue(animals.all { it is Squirrel || it is PathBird })
     }
 }
 
@@ -240,15 +240,6 @@ class SquirrelTest : SquirrelChecks() {
                 (0..300).map { one.drawnAt(AnimalMoment(it * 0.1, metres, null, Point(0.0, 0.0, 0.0))) }
             assertNotEquals(1, waiting(metres = 20.0).distinct().size)
             assertEquals(1, waiting(metres = 1.5).distinct().size)
-        }
-    }
-
-    @Test
-    fun `leaves the strip's mesh as it is without one`() {
-        assertTrue(squirrels.isNotEmpty())
-        for (one in squirrels) {
-            val scenery = Mesh().also { one.world.addScenery(one.strip, one.detail, it) }
-            assertSameMesh(scenery, Mesh().also { one.world.buildStrip(one.strip, one.detail, it) })
         }
     }
 

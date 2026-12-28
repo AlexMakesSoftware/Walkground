@@ -45,9 +45,9 @@ private fun found(seeds: IntRange, find: World.(Int) -> PathAnimal?): Sequence<F
         STRIPS.asSequence().mapNotNull { strip -> world.find(strip)?.let { Found(world, strip, it) } }
     }
 
-private fun rabbitsIn(seeds: IntRange) = found(seeds) { rabbitIn(it, Detail.LOW) }
+private fun rabbitsIn(seeds: IntRange) = found(seeds) { spawnRabbit(it, Detail.LOW, treesIn(it, Detail.LOW)) }
 
-private fun lizardsIn(seeds: IntRange) = found(seeds) { lizardIn(it, Detail.LOW) }
+private fun lizardsIn(seeds: IntRange) = found(seeds) { spawnLizard(it, Detail.LOW, treesIn(it, Detail.LOW)) }
 
 abstract class DashingAnimalChecks {
     internal abstract val rabbits: List<Found>
@@ -116,9 +116,9 @@ class DashingAnimalTest : DashingAnimalChecks() {
         for (one in rabbits + lizards) {
             val again = World(one.world.seed)
             val animal = if (one.animal is Rabbit) {
-                again.rabbitIn(one.strip, Detail.LOW)!!
+                again.spawnRabbit(one.strip, Detail.LOW, again.treesIn(one.strip, Detail.LOW))!!
             } else {
-                again.lizardIn(one.strip, Detail.LOW)!!
+                again.spawnLizard(one.strip, Detail.LOW, again.treesIn(one.strip, Detail.LOW))!!
             }
             assertEquals(one.animal.waitsAt, animal.waitsAt)
             for (moment in listOf(waiting(3.0), running(1.0))) {
@@ -224,9 +224,10 @@ class DashingAnimalTest : DashingAnimalChecks() {
     @Test
     fun `is usually not there`() {
         val world = World(7)
-        val without = (0 until 100).count { world.rabbitIn(it, Detail.LOW) == null }
-        assertTrue(without > 90)
-        assertNull(world.rabbitIn((0 until 100).first { world.rabbitIn(it, Detail.LOW) == null }, Detail.HIGH))
+        fun spawnRabbit(strip: Int, detail: Detail) = world.spawnRabbit(strip, detail, world.treesIn(strip, detail))
+        val without = (0 until 100).filter { spawnRabbit(it, Detail.LOW) == null }
+        assertTrue(without.size > 90)
+        assertNull(spawnRabbit(without.first(), Detail.HIGH))
     }
 
     private companion object {

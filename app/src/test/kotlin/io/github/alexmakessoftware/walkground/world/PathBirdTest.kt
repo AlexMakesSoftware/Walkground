@@ -41,7 +41,7 @@ class PathBirdTest {
     private val world = World(SEED)
 
     private fun birds(cover: GroundCover): List<BirdOnStrip> =
-        STRIPS.mapNotNull { strip -> world.birdIn(strip, cover)?.let { BirdOnStrip(strip, it) } }
+        STRIPS.mapNotNull { strip -> world.spawnBird(strip, cover)?.let { BirdOnStrip(strip, it) } }
 
     private fun cornersOf(bird: PathAnimal, seconds: Double?): List<Point> {
         val eye = Point(0.0, 0.0, 0.0)
@@ -64,7 +64,7 @@ class PathBirdTest {
             val found = birds(cover)
             assertTrue(found.isNotEmpty())
             for (one in found) {
-                val again = World(SEED).birdIn(one.strip, cover)!!
+                val again = World(SEED).spawnBird(one.strip, cover)!!
                 assertEquals(one.bird.waitsAt, again.waitsAt)
                 assertEquals(cornersOf(one.bird, null), cornersOf(again, null))
                 assertEquals(cornersOf(one.bird, 2.0), cornersOf(again, 2.0))
@@ -111,8 +111,8 @@ class PathBirdTest {
         }
         assertTrue(deserts.isNotEmpty())
         for ((world, strip) in deserts) {
-            assertNull(world.birdIn(strip, WITH_A_LOG))
-            assertNull(world.birdIn(strip, WITHOUT_A_LOG))
+            assertNull(world.spawnBird(strip, WITH_A_LOG))
+            assertNull(world.spawnBird(strip, WITHOUT_A_LOG))
         }
     }
 
@@ -151,7 +151,7 @@ class PathBirdTest {
         val distance = strip * STRIP_METRES + z
         val height = world.groundHeight(offset, distance) + LOG_HEIGHT_METRES
         val log = FallenLog(Point(world.pathCentre(distance) + offset, height, z), toFarEnd = Point(0.0, 0.0, 0.0))
-        world.birdIn(strip, WITHOUT_A_LOG.copy(log = log))?.let { BirdOnStrip(strip, it) }
+        world.spawnBird(strip, WITHOUT_A_LOG.copy(log = log))?.let { BirdOnStrip(strip, it) }
     }
 
     @Test

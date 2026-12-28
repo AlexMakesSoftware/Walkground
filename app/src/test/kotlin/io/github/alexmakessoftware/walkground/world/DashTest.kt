@@ -47,10 +47,14 @@ private fun dashersIn(seeds: IntRange, find: World.(Int) -> Dasher?): Sequence<D
     }
 
 private fun rabbitsIn(seeds: IntRange) =
-    dashersIn(seeds) { strip -> rabbitIn(strip, Detail.HIGH)?.let { Dasher(this, strip, it, it.dash) } }
+    dashersIn(seeds) { strip ->
+        spawnRabbit(strip, Detail.HIGH, treesIn(strip, Detail.HIGH))?.let { Dasher(this, strip, it, it.dash) }
+    }
 
 private fun lizardsIn(seeds: IntRange) =
-    dashersIn(seeds) { strip -> lizardIn(strip, Detail.HIGH)?.let { Dasher(this, strip, it, it.dash) } }
+    dashersIn(seeds) { strip ->
+        spawnLizard(strip, Detail.HIGH, treesIn(strip, Detail.HIGH))?.let { Dasher(this, strip, it, it.dash) }
+    }
 
 abstract class DashChecks {
     internal abstract val dashers: List<Dasher>
@@ -129,7 +133,9 @@ class DashTest : DashChecks() {
     @Test
     fun `zigzags only when asked to`() {
         fun turnsOf(zigzagDegrees: Double): Int {
-            val dash = World(7).dashAcrossPath(3, Detail.LOW, SeededRandom(11), 6.0, zigzagDegrees)
+            val world = World(7)
+            val trees = world.treesIn(3, Detail.LOW)
+            val dash = world.dashAcrossPath(3, Detail.LOW, trees, SeededRandom(11), 6.0, zigzagDegrees)
             val headings = (10..100).map { dash.poseAt(it * 0.05).heading }
             return headings.zipWithNext().count { (one, next) -> abs(next - one) > 0.01 }
         }

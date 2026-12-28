@@ -93,10 +93,14 @@ private class Spot(val x: Double, val distance: Double)
 /** One swerve of a zigzag: how hard it is, and how long it lasts, each from 0 to 1. */
 private class Zig(val strength: Double, val length: Double)
 
-/** From beside the path, across it and away, steering round trees. [zigzagDegrees] is 0 for a straight run. */
+/**
+ * From beside the path, across it and away, steering round trees. [ownTrees] are the strip's own.
+ * [zigzagDegrees] is 0 for a straight run.
+ */
 internal fun World.dashAcrossPath(
     strip: Int,
     detail: Detail,
+    ownTrees: List<Tree>,
     random: SeededRandom,
     metresPerSecond: Double,
     zigzagDegrees: Double,
@@ -120,7 +124,7 @@ internal fun World.dashAcrossPath(
         return wayFrom(start, heading, metres, zigs, Math.toRadians(zigzagDegrees))
     }
 
-    val trees = mutableMapOf<Int, List<Tree>>()
+    val trees = mutableMapOf(strip to ownTrees)
     fun isClearOfTrees(way: List<Spot>): Boolean = way.take(ceil(CLEAR_OF_TREES_METRES / STEP_METRES).toInt() + 1)
         .all { spot ->
             val own = floor(spot.distance / STRIP_METRES).toInt()

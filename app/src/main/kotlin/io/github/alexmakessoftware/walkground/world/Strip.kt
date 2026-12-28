@@ -75,26 +75,31 @@ fun nextStripToBuild(distance: Double, held: Set<Int>): Int? {
 
 private fun stripAt(distance: Double): Int = floor(distance / STRIP_METRES).toInt()
 
-/** Adds one strip of ground and everything growing or lying on it, and gives back its animal, which isn't added. */
-fun World.buildStrip(strip: Int, detail: Detail, into: Mesh): PathAnimal? {
-    val cover = addScenery(strip, detail, into)
-    return birdIn(strip, cover)
-        ?: squirrelIn(strip, detail, cover)
-        ?: rabbitIn(strip, detail)
-        ?: lizardIn(strip, detail)
-}
+/** The animal waiting on a strip, usually null. The first kind to turn up is the only one. */
+internal fun World.spawnAnimal(
+    strip: Int,
+    detail: Detail,
+    trees: List<Tree> = treesIn(strip, detail),
+    cover: GroundCover = groundCoverIn(strip, detail),
+): PathAnimal? =
+    spawnBird(strip, cover)
+        ?: spawnSquirrel(strip, trees, cover)
+        ?: spawnRabbit(strip, detail, trees)
+        ?: spawnLizard(strip, detail, trees)
 
-/** Everything in the strip's mesh. */
-internal fun World.addScenery(strip: Int, detail: Detail, into: Mesh): GroundCover {
-    val stripStart = strip * STRIP_METRES
-    val trees = treesIn(strip, detail)
+/** Adds one strip of ground and everything growing or lying on it, but not its animal. */
+internal fun World.buildStrip(
+    strip: Int,
+    detail: Detail,
+    into: Mesh,
+    trees: List<Tree> = treesIn(strip, detail),
+    cover: GroundCover = groundCoverIn(strip, detail),
+) {
     val shading = treesIn(strip - 1, detail) + trees + treesIn(strip + 1, detail)
     addGround(strip, shading, into)
-    for (tree in trees) addTree(tree, stripStart, into)
-    val cover = groundCoverIn(strip, detail)
+    for (tree in trees) addTree(tree, strip * STRIP_METRES, into)
     into.addGroundCoverToMesh(cover)
     mushroomsIn(strip).forEach(into::addMushroomToMesh)
-    return cover
 }
 
 /** [point] is the corner as it goes in the mesh; [offset] and [distance] say where it is along the walk. */

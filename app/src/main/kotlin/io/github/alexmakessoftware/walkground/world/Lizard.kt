@@ -248,11 +248,11 @@ private class LizardShape(
 }
 
 /** Usually null. */
-internal fun World.lizardIn(strip: Int, detail: Detail): Lizard? {
+internal fun World.spawnLizard(strip: Int, detail: Detail, trees: List<Tree>): Lizard? {
     val random = SeededRandom((hashNoise(strip, LIZARD_SEED_ROW, seed) * SEED_RANGE).toInt())
     if (random.nextFraction() >= chanceOf(PathAnimalKind.LIZARD, strip)) return null
     val skin = (random.nextFraction() * Skin.entries.size).toInt()
     val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
-    val dash = dashAcrossPath(strip, detail, random, METRES_PER_SECOND, ZIGZAG_DEGREES)
+    val dash = dashAcrossPath(strip, detail, trees, random, METRES_PER_SECOND, ZIGZAG_DEGREES)
     return Lizard(dash, skin, clockOffset, shadowColours(strip, dash.poseAt(null).footing.at))
 }

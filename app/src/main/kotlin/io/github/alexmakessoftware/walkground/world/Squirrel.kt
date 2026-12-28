@@ -310,17 +310,17 @@ private class SquirrelShape(
 }
 
 /** Usually null. */
-internal fun World.squirrelIn(strip: Int, detail: Detail, cover: GroundCover): Squirrel? {
+internal fun World.spawnSquirrel(strip: Int, trees: List<Tree>, cover: GroundCover): Squirrel? {
     val random = SeededRandom((hashNoise(strip, SQUIRREL_SEED_ROW, seed) * SEED_RANGE).toInt())
     if (random.nextFraction() >= chanceOf(PathAnimalKind.SQUIRREL, strip) / SHARE_WITH_AN_ESCAPE) return null
     val facing = random.nextFraction() * TURN_RADIANS
     val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
     val stripStart = strip * STRIP_METRES
-    val trees = treesIn(strip, detail).map { asObstacle(it, it.position - Point(0.0, 0.0, stripStart)) }
+    val treeObstacles = trees.map { asObstacle(it, it.position - Point(0.0, 0.0, stripStart)) }
     // It can run through grass and flowers.
     val others = cover.rocks.map { asObstacle(it) } + cover.shrubs.map { asObstacle(it) } +
         cover.log?.let { asObstacles(it) }.orEmpty()
-    val escape = squirrelEscapeFrom(strip, trees, others, random) ?: return null
+    val escape = squirrelEscapeFrom(strip, treeObstacles, others, random) ?: return null
     val dash = dashAlong(listOf(escape.start, escape.end), strip, facing, SQUIRREL_METRES_PER_SECOND)
     val metres = hypot(escape.end.x - escape.start.x, escape.end.z - escape.start.z)
     return Squirrel(

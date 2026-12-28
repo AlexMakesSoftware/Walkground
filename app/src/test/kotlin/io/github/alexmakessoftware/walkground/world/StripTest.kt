@@ -24,6 +24,9 @@ private const val STRIP_AT_1000_KM = 62_500
 /** Long enough for these seeds to pass through every biome between them. */
 private val STRIPS_OF_A_LONG_WALK = 0 until 200
 
+/** Enough to have some animals. */
+private val FEW_STRIPS = 0 until 12
+
 private val SEEDS = listOf(0, 1, 7, 1234)
 private val STRIPS = listOf(-30, -1, 0, 1, 9, 10, 40, STRIP_AT_1000_KM)
 
@@ -184,5 +187,39 @@ class StripTest {
         val inOrder = (0..4).associateWith { stripOf(forwards, it) }
         val backwards = World(5)
         for (strip in (0..4).reversed()) assertSameMesh(inOrder.getValue(strip), stripOf(backwards, strip))
+    }
+
+    @Test
+    fun `has the same animal every time for the same seed, strip and detail`() {
+        for (detail in Detail.entries) {
+            val animals = FEW_STRIPS.map { strip -> World(7).spawnAnimal(strip, detail)?.let(::drawn) }
+            assertTrue(animals.any { it != null })
+            assertEquals(animals, FEW_STRIPS.map { strip -> World(7).spawnAnimal(strip, detail)?.let(::drawn) })
+        }
+    }
+
+    @Test
+    fun `has a bird before a squirrel, and a squirrel before a rabbit`() {
+        val candidates = (0 until 100).asSequence().flatMap { seed ->
+            val world = World(seed)
+            (0 until 100).asSequence().map { strip -> Candidates(world, strip) }
+        }
+        assertTrue(candidates.first { it.squirrel != null && it.bird != null }.chosen is PathBird)
+        assertTrue(candidates.first { it.squirrel != null && it.rabbit != null && it.bird == null }.chosen is Squirrel)
+    }
+
+    /** Every animal that could wait on a strip, and the one that does. */
+    private class Candidates(world: World, strip: Int) {
+        private val trees by lazy { world.treesIn(strip, Detail.LOW) }
+        private val cover by lazy { world.groundCoverIn(strip, Detail.LOW) }
+        val bird by lazy { world.spawnBird(strip, cover) }
+        val squirrel by lazy { world.spawnSquirrel(strip, trees, cover) }
+        val rabbit by lazy { world.spawnRabbit(strip, Detail.LOW, trees) }
+        val chosen by lazy { world.spawnAnimal(strip, Detail.LOW, trees, cover) }
+    }
+
+    private fun drawn(animal: PathAnimal): List<Point> {
+        val moment = AnimalMoment(0.0, metresUntilItLeaves = 20.0, secondsSinceLeaving = null, Point(0.0, 0.0, 0.0))
+        return Mesh().also { animal.addTo(it, moment) }.corners
     }
 }

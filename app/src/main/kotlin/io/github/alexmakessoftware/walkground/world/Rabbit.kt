@@ -301,11 +301,11 @@ private class RabbitShape(
 }
 
 /** Usually null. */
-internal fun World.rabbitIn(strip: Int, detail: Detail): Rabbit? {
+internal fun World.spawnRabbit(strip: Int, detail: Detail, trees: List<Tree>): Rabbit? {
     val random = SeededRandom((hashNoise(strip, RABBIT_SEED_ROW, seed) * SEED_RANGE).toInt())
     if (random.nextFraction() >= chanceOf(PathAnimalKind.RABBIT, strip)) return null
     val coat = (random.nextFraction() * Coat.entries.size).toInt()
     val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
-    val dash = dashAcrossPath(strip, detail, random, METRES_PER_SECOND, ZIGZAG_DEGREES)
+    val dash = dashAcrossPath(strip, detail, trees, random, METRES_PER_SECOND, ZIGZAG_DEGREES)
     return Rabbit(dash, coat, clockOffset, shadowColours(strip, dash.poseAt(null).footing.at))
 }

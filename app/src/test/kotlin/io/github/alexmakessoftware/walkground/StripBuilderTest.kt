@@ -5,6 +5,7 @@ import io.github.alexmakessoftware.walkground.world.Mesh
 import io.github.alexmakessoftware.walkground.world.World
 import io.github.alexmakessoftware.walkground.world.buildStrip
 import io.github.alexmakessoftware.walkground.world.nextStripToBuild
+import io.github.alexmakessoftware.walkground.world.spawnAnimal
 import io.github.alexmakessoftware.walkground.world.stripsAround
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -84,10 +85,10 @@ class StripBuilderTest {
 
     @Test
     fun `hands over the animal in its strip`() {
-        val withAnimal = (0..2000).first { world.buildStrip(it, Detail.MEDIUM, Mesh()) != null }
+        val withAnimal = (0..2000).first { world.spawnAnimal(it, Detail.MEDIUM) != null }
         builder.startBuilding(withAnimal, Detail.MEDIUM)
         val built = waitForStrip()
-        assertEquals(world.buildStrip(withAnimal, Detail.MEDIUM, Mesh())!!.waitsAt, built.animal!!.waitsAt)
+        assertEquals(world.spawnAnimal(withAnimal, Detail.MEDIUM)!!.waitsAt, built.animal!!.waitsAt)
     }
 
     @Test
