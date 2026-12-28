@@ -23,9 +23,17 @@ Needs a full JDK 17 or later (a JRE has no compiler) and the Android SDK with pl
 
 ```
 ./gradlew assembleDebug        # build; the APK lands in app/build/outputs/apk/debug/
-./gradlew testDebugUnitTest    # unit tests
+./gradlew testDebugUnitTest    # unit tests: quick, run them every time
+./gradlew systemTest           # system tests: wide checks over many worlds, a few minutes
 ./gradlew lintDebug            # lint; any warning fails it
 ```
+
+Run the system tests only when a change could affect what they check: after changing how the ground, path, trees or
+ground cover are made; how the camera or walking speed works; or how an animal is placed, moves or is drawn. For
+anything else, the unit tests are enough.
+
+A wide check lives in an abstract `...Checks` class, run over a few worlds by its `...Test` class and over many by its
+`...SystemTest` class, which is marked `@Category(SystemTest::class)`.
 
 ## Testing on a phone
 

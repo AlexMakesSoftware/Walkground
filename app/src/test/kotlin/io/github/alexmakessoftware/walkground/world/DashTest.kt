@@ -1,11 +1,13 @@
 package io.github.alexmakessoftware.walkground.world
 
+import io.github.alexmakessoftware.walkground.SystemTest
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.sign
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 private const val STRIP_METRES = 16.0
 private const val TOLERANCE = 1e-6
@@ -19,8 +21,13 @@ private const val TREES_MISSED_FOR_METRES = 18.0
 /** The steps are what's checked, and between two of them the way can cut the corner by this much. */
 private const val CORNER_CUT_METRES = 0.02
 
+private val FEW_SEEDS = 0 until 50
+private val MANY_SEEDS = 0 until 1000
+private const val LEAST_DASHERS_IN_FEW_WORLDS = 15
+private const val LEAST_DASHERS_IN_MANY_WORLDS = 300
+
 /** One animal that dashes, with the world it's in. */
-private class Dasher(val world: World, val strip: Int, val animal: PathAnimal, val dash: Dash) {
+internal class Dasher(val world: World, val strip: Int, val animal: PathAnimal, val dash: Dash) {
     val name = "seed ${world.seed}, strip $strip"
     fun distanceOf(point: Point): Double = strip * STRIP_METRES + point.z
     fun offsetOf(point: Point): Double = point.x - world.pathCentre(distanceOf(point))
@@ -33,22 +40,22 @@ private class Dasher(val world: World, val strip: Int, val animal: PathAnimal, v
     }
 }
 
-class DashTest {
-    private val dashers: List<Dasher> by lazy {
-        (0 until 1000).flatMap { seed ->
-            val world = World(seed)
-            (0 until 100).flatMap { strip ->
-                listOfNotNull(
-                    world.rabbitIn(strip, Detail.HIGH)?.let { Dasher(world, strip, it, it.dash) },
-                    world.lizardIn(strip, Detail.HIGH)?.let { Dasher(world, strip, it, it.dash) },
-                )
-            }
-        }
+private fun dashersIn(seeds: IntRange): List<Dasher> = seeds.flatMap { seed ->
+    val world = World(seed)
+    (0 until 100).flatMap { strip ->
+        listOfNotNull(
+            world.rabbitIn(strip, Detail.HIGH)?.let { Dasher(world, strip, it, it.dash) },
+            world.lizardIn(strip, Detail.HIGH)?.let { Dasher(world, strip, it, it.dash) },
+        )
     }
+}
+
+abstract class DashChecks internal constructor(private val leastDashers: Int) {
+    internal abstract val dashers: List<Dasher>
 
     @Test
     fun `waits where it starts, standing on the ground as drawn`() {
-        assertTrue(dashers.size > 300)
+        assertTrue("${dashers.size}", dashers.size > leastDashers)
         for (dasher in dashers) {
             val pose = dasher.dash.poseAt(null)
             assertEquals(0.0, pose.running, 0.0)
@@ -112,6 +119,10 @@ class DashTest {
             }
         }
     }
+}
+
+class DashTest : DashChecks(LEAST_DASHERS_IN_FEW_WORLDS) {
+    override val dashers get() = DASHERS
 
     @Test
     fun `zigzags only when asked to`() {
@@ -122,5 +133,18 @@ class DashTest {
         }
         assertEquals(0, turnsOf(0.0))
         assertTrue(turnsOf(25.0) > 5)
+    }
+
+    private companion object {
+        val DASHERS by lazy { dashersIn(FEW_SEEDS) }
+    }
+}
+
+@Category(SystemTest::class)
+class DashSystemTest : DashChecks(LEAST_DASHERS_IN_MANY_WORLDS) {
+    override val dashers get() = DASHERS
+
+    private companion object {
+        val DASHERS by lazy { dashersIn(MANY_SEEDS) }
     }
 }

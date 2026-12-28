@@ -1,5 +1,6 @@
 package io.github.alexmakessoftware.walkground.world
 
+import io.github.alexmakessoftware.walkground.SystemTest
 import kotlin.math.abs
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
@@ -7,6 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 private const val STRIP_METRES = 16.0
 private const val SHARE_TOLERANCE = 0.0015
@@ -28,18 +30,26 @@ private const val SECONDS_WATCHED = 30.0
 
 private val RABBIT_BIOMES = setOf(Biome.BIRCH_WOOD, Biome.WOODLAND, Biome.MEADOW)
 
-private class Found(val world: World, val strip: Int, val animal: PathAnimal)
+private val FEW_SEEDS = 0 until 100
+private val MANY_SEEDS = 0 until 400
+private val STRIPS = 0 until 200
 
-class DashingAnimalTest {
-    private fun found(find: World.(Int) -> PathAnimal?): List<Found> = (0 until 400).flatMap { seed ->
-        val world = World(seed)
-        (0 until 200).mapNotNull { strip -> world.find(strip)?.let { Found(world, strip, it) } }
-    }
+internal class Found(val world: World, val strip: Int, val animal: PathAnimal)
 
-    private val rabbits by lazy { found { rabbitIn(it, Detail.LOW) } }
-    private val lizards by lazy { found { lizardIn(it, Detail.LOW) } }
+private fun found(seeds: IntRange, find: World.(Int) -> PathAnimal?): List<Found> = seeds.flatMap { seed ->
+    val world = World(seed)
+    STRIPS.mapNotNull { strip -> world.find(strip)?.let { Found(world, strip, it) } }
+}
 
-    private fun meshOf(animal: PathAnimal, moment: AnimalMoment): List<Point> {
+private fun rabbitsIn(seeds: IntRange) = found(seeds) { rabbitIn(it, Detail.LOW) }
+
+private fun lizardsIn(seeds: IntRange) = found(seeds) { lizardIn(it, Detail.LOW) }
+
+abstract class DashingAnimalChecks {
+    internal abstract val rabbits: List<Found>
+    internal abstract val lizards: List<Found>
+
+    protected fun meshOf(animal: PathAnimal, moment: AnimalMoment): List<Point> {
         val mesh = Mesh().also { animal.addTo(it, moment) }
         return List(mesh.cornerCount) {
             val at = it * FLOATS_PER_CORNER
@@ -47,15 +57,15 @@ class DashingAnimalTest {
         }
     }
 
-    private fun bodyOf(animal: PathAnimal, moment: AnimalMoment) = meshOf(animal, moment).drop(SHADOW_CORNERS)
+    protected fun bodyOf(animal: PathAnimal, moment: AnimalMoment) = meshOf(animal, moment).drop(SHADOW_CORNERS)
 
-    private fun waiting(seconds: Double = 0.0, metres: Double = FAR_OFF_METRES) = AnimalMoment(seconds, metres, null)
+    protected fun waiting(seconds: Double = 0.0, metres: Double = FAR_OFF_METRES) = AnimalMoment(seconds, metres, null)
 
-    private fun running(secondsSinceLeaving: Double) =
+    protected fun running(secondsSinceLeaving: Double) =
         AnimalMoment(secondsSinceLeaving, metresUntilItLeaves = 0.0, secondsSinceLeaving)
 
     /** Forward, sideways and up from the animal's feet, in metres. */
-    private fun fromFeet(dash: Dash, secondsSinceLeaving: Double?, corners: List<Point>): List<Point> {
+    internal fun fromFeet(dash: Dash, secondsSinceLeaving: Double?, corners: List<Point>): List<Point> {
         val pose = dash.poseAt(secondsSinceLeaving)
         val up = pose.footing.groundUp
         val level = Point(kotlin.math.sin(pose.heading), 0.0, kotlin.math.cos(pose.heading))
@@ -67,7 +77,35 @@ class DashingAnimalTest {
         }
     }
 
-    private fun lengthOf(local: List<Point>) = local.maxOf { it.z } - local.minOf { it.z }
+    protected fun lengthOf(local: List<Point>) = local.maxOf { it.z } - local.minOf { it.z }
+
+    @Test
+    fun `lives only in its own biomes`() {
+        assertTrue(rabbits.isNotEmpty() && lizards.isNotEmpty())
+        for (one in rabbits) {
+            assertTrue(one.world.biomesAt(one.strip * STRIP_METRES).mostly in RABBIT_BIOMES)
+        }
+        for (one in lizards) {
+            assertEquals(Biome.DESERT, one.world.biomesAt(one.strip * STRIP_METRES).mostly)
+        }
+    }
+
+    @Test
+    fun `waits beside or on the path, in its own strip, and leaves at 8 m`() {
+        for (one in rabbits + lizards) {
+            val waits = one.animal.waitsAt
+            val distance = one.strip * STRIP_METRES + waits.z
+            val offset = abs(waits.x - one.world.pathCentre(distance))
+            assertTrue("$offset", offset in LEAST_WAIT_OFFSET - TOLERANCE..MOST_WAIT_OFFSET + TOLERANCE)
+            assertTrue(waits.z in 0.0..STRIP_METRES)
+            assertEquals(8.0, one.animal.leavesWithin, 0.0)
+        }
+    }
+}
+
+class DashingAnimalTest : DashingAnimalChecks() {
+    override val rabbits get() = RABBITS
+    override val lizards get() = LIZARDS
 
     @Test
     fun `is the same every time for the same seed and strip`() {
@@ -82,44 +120,6 @@ class DashingAnimalTest {
             for (moment in listOf(waiting(3.0), running(1.0))) {
                 assertEquals(meshOf(one.animal, moment), meshOf(animal, moment))
             }
-        }
-    }
-
-    @Test
-    fun `lives only in its own biomes`() {
-        for (one in rabbits) {
-            assertTrue(one.world.biomesAt(one.strip * STRIP_METRES).mostly in RABBIT_BIOMES)
-        }
-        for (one in lizards) {
-            assertEquals(Biome.DESERT, one.world.biomesAt(one.strip * STRIP_METRES).mostly)
-        }
-    }
-
-    @Test
-    fun `is found as often as chanceOf says`() {
-        var expectedRabbits = 0.0
-        var expectedLizards = 0.0
-        for (seed in 0 until 400) {
-            val world = World(seed)
-            for (strip in 0 until 200) {
-                expectedRabbits += world.chanceOf(PathAnimalKind.RABBIT, strip)
-                expectedLizards += world.chanceOf(PathAnimalKind.LIZARD, strip)
-            }
-        }
-        val strips = 400 * 200.0
-        assertEquals(expectedRabbits / strips, rabbits.size / strips, SHARE_TOLERANCE)
-        assertEquals(expectedLizards / strips, lizards.size / strips, SHARE_TOLERANCE)
-    }
-
-    @Test
-    fun `waits beside or on the path, in its own strip, and leaves at 8 m`() {
-        for (one in rabbits + lizards) {
-            val waits = one.animal.waitsAt
-            val distance = one.strip * STRIP_METRES + waits.z
-            val offset = abs(waits.x - one.world.pathCentre(distance))
-            assertTrue("$offset", offset in LEAST_WAIT_OFFSET - TOLERANCE..MOST_WAIT_OFFSET + TOLERANCE)
-            assertTrue(waits.z in 0.0..STRIP_METRES)
-            assertEquals(8.0, one.animal.leavesWithin, 0.0)
         }
     }
 
@@ -223,5 +223,37 @@ class DashingAnimalTest {
         val without = (0 until 100).count { world.rabbitIn(it, Detail.LOW) == null }
         assertTrue(without > 90)
         assertNull(world.rabbitIn((0 until 100).first { world.rabbitIn(it, Detail.LOW) == null }, Detail.HIGH))
+    }
+
+    private companion object {
+        val RABBITS by lazy { rabbitsIn(FEW_SEEDS) }
+        val LIZARDS by lazy { lizardsIn(FEW_SEEDS) }
+    }
+}
+
+@Category(SystemTest::class)
+class DashingAnimalSystemTest : DashingAnimalChecks() {
+    override val rabbits get() = RABBITS
+    override val lizards get() = LIZARDS
+
+    @Test
+    fun `is found as often as chanceOf says`() {
+        var expectedRabbits = 0.0
+        var expectedLizards = 0.0
+        for (seed in MANY_SEEDS) {
+            val world = World(seed)
+            for (strip in STRIPS) {
+                expectedRabbits += world.chanceOf(PathAnimalKind.RABBIT, strip)
+                expectedLizards += world.chanceOf(PathAnimalKind.LIZARD, strip)
+            }
+        }
+        val strips = MANY_SEEDS.count() * STRIPS.count().toDouble()
+        assertEquals(expectedRabbits / strips, rabbits.size / strips, SHARE_TOLERANCE)
+        assertEquals(expectedLizards / strips, lizards.size / strips, SHARE_TOLERANCE)
+    }
+
+    private companion object {
+        val RABBITS by lazy { rabbitsIn(MANY_SEEDS) }
+        val LIZARDS by lazy { lizardsIn(MANY_SEEDS) }
     }
 }
