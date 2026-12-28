@@ -137,7 +137,7 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 | [12. Soak test](https://github.com/AlexMakesSoftware/Walkground/issues/12) | Long runs on the A33, plus restarts, rotation and Android 8.0 |
 | [8. F-Droid release](https://github.com/AlexMakesSoftware/Walkground/issues/8) | Licence files, listing and a build from published source |
 
-Before ticket 8, [ticket 9](https://github.com/AlexMakesSoftware/Walkground/issues/9) decides how to deal with Play Protect and Google's developer verification.
+[Ticket 9](https://github.com/AlexMakesSoftware/Walkground/issues/9) is settled: we publish without registering with Google, and F-Droid signs the app. See [ADR 4](../docs/adr/0004-publish-without-registering-with-google.md).
 
 After that, decide on water, more biomes, or the next kind of environment.
 
