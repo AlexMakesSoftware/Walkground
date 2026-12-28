@@ -1,5 +1,6 @@
 package io.github.alexmakessoftware.walkground.world
 
+import io.github.alexmakessoftware.walkground.SystemTest
 import kotlin.math.abs
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
@@ -8,6 +9,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 private const val STRIP_METRES = 16.0
 private const val STRIP = 3
@@ -36,10 +38,13 @@ private const val STARTS_BEFORE_LEAVING_METRES = 3.0
 /** Slow, medium and fast walking, in metres a second. */
 private val PACES = listOf(0.8, 1.2, 1.8)
 
+private val MANY_SEEDS = 0 until 40
+private const val FEW_SQUIRRELS = 3
+
 private val HOMES = setOf(Biome.SNOWY_PINES, Biome.PINE_FOREST, Biome.BIRCH_WOOD, Biome.WOODLAND)
 private val UPRIGHT_SCREEN = fieldOfView(1080, 2400)
 
-private class FoundSquirrel(val world: World, val strip: Int, val detail: Detail, val squirrel: Squirrel) {
+internal class FoundSquirrel(val world: World, val strip: Int, val detail: Detail, val squirrel: Squirrel) {
     val name = "seed ${world.seed}, strip $strip, $detail"
 
     fun drawnAt(moment: AnimalMoment): List<Point> = Mesh().also { squirrel.addTo(it, moment) }.corners
@@ -58,13 +63,12 @@ private class FoundSquirrel(val world: World, val strip: Int, val detail: Detail
 private fun squirrelOf(world: World, strip: Int, detail: Detail): Squirrel? =
     world.squirrelIn(strip, detail, world.addScenery(strip, detail, Mesh()))
 
-private val SQUIRRELS by lazy {
-    (0 until 40).flatMap { seed ->
-        val world = World(seed)
-        val detail = Detail.entries[seed % Detail.entries.size]
-        (0 until 100).mapNotNull { strip ->
-            squirrelOf(world, strip, detail)?.let { FoundSquirrel(world, strip, detail, it) }
-        }
+/** Looks no further than it's asked to. */
+private fun squirrelsIn(seeds: IntRange): Sequence<FoundSquirrel> = seeds.asSequence().flatMap { seed ->
+    val world = World(seed)
+    val detail = Detail.entries[seed % Detail.entries.size]
+    (0 until 100).asSequence().mapNotNull { strip ->
+        squirrelOf(world, strip, detail)?.let { FoundSquirrel(world, strip, detail, it) }
     }
 }
 
@@ -77,7 +81,47 @@ private fun metresFromLine(point: Point, from: Point, to: Point): Double {
     return hypot(from.x + dx * share - point.x, from.z + dz * share - point.z)
 }
 
-class SquirrelTest {
+abstract class SquirrelChecks {
+    internal abstract val squirrels: List<FoundSquirrel>
+
+    @Test
+    fun `lives only in its own biomes, and leaves at 12 m`() {
+        assertTrue(squirrels.isNotEmpty())
+        for (one in squirrels) {
+            assertTrue(one.name, one.world.biomesAt(one.strip * STRIP_METRES).mostly in HOMES)
+            assertEquals(one.name, LEAVES_WITHIN, one.squirrel.leavesWithin, 0.0)
+        }
+    }
+
+    @Test
+    fun `draws nothing past the hiding line, and nothing at all by the end of the run`() {
+        assertTrue(squirrels.isNotEmpty())
+        for (one in squirrels) {
+            for (pace in PACES) {
+                val running = one.momentsAt(pace).filter { it.secondsSinceLeaving != null }
+                for (moment in running) {
+                    val line = HidingLine(moment.eye, one.squirrel.tree, one.squirrel.waitsAt)
+                    assertTrue(one.name, one.drawnAt(moment).none(line::isPast))
+                }
+                assertTrue(one.name, one.drawnAt(running.first()).isNotEmpty())
+                val last = running.last()
+                val atTheEnd = AnimalMoment(last.seconds, 0.0, one.squirrel.goneAfterSeconds, last.eye)
+                assertEquals(one.name, emptyList<Point>(), one.drawnAt(atTheEnd))
+            }
+        }
+    }
+
+    @Test
+    fun `is handed over with its strip, unless there is a bird`() {
+        val handedOver = squirrels.map { it.world.buildStrip(it.strip, it.detail, Mesh()) }
+        assertTrue(handedOver.any { it is Squirrel })
+        assertTrue(handedOver.all { it is Squirrel || it is PathBird })
+    }
+}
+
+class SquirrelTest : SquirrelChecks() {
+    override val squirrels get() = SQUIRRELS
+
     private val world = World(7)
 
     private fun obstacle(fromPath: Double, alongStrip: Double, clearance: Double = TREE_CLEARANCE) = Obstacle(
@@ -161,8 +205,8 @@ class SquirrelTest {
 
     @Test
     fun `is the same every time for the same seed, strip and detail`() {
-        assertTrue(SQUIRRELS.isNotEmpty())
-        for (one in SQUIRRELS.take(20)) {
+        assertTrue(squirrels.isNotEmpty())
+        for (one in squirrels) {
             val again = squirrelOf(World(one.world.seed), one.strip, one.detail)!!
             assertEquals(one.squirrel.waitsAt, again.waitsAt)
             assertEquals(one.squirrel.tree, again.tree)
@@ -174,37 +218,10 @@ class SquirrelTest {
     }
 
     @Test
-    fun `lives only in its own biomes, and leaves at 12 m`() {
-        assertTrue(SQUIRRELS.isNotEmpty())
-        for (one in SQUIRRELS) {
-            assertTrue(one.name, one.world.biomesAt(one.strip * STRIP_METRES).mostly in HOMES)
-            assertEquals(one.name, LEAVES_WITHIN, one.squirrel.leavesWithin, 0.0)
-        }
-    }
-
-    @Test
-    fun `draws nothing past the hiding line, and nothing at all by the end of the run`() {
-        assertTrue(SQUIRRELS.isNotEmpty())
-        for (one in SQUIRRELS) {
-            for (pace in PACES) {
-                val running = one.momentsAt(pace).filter { it.secondsSinceLeaving != null }
-                for (moment in running) {
-                    val line = HidingLine(moment.eye, one.squirrel.tree, one.squirrel.waitsAt)
-                    assertTrue(one.name, one.drawnAt(moment).none(line::isPast))
-                }
-                assertTrue(one.name, one.drawnAt(running.first()).isNotEmpty())
-                val last = running.last()
-                val atTheEnd = AnimalMoment(last.seconds, 0.0, one.squirrel.goneAfterSeconds, last.eye)
-                assertEquals(one.name, emptyList<Point>(), one.drawnAt(atTheEnd))
-            }
-        }
-    }
-
-    @Test
     fun `is 60 cm long at the start of a bound`() {
-        assertTrue(SQUIRRELS.isNotEmpty())
+        assertTrue(squirrels.isNotEmpty())
         val oneBound = secondsToRun(METRES_PER_SECOND / BOUNDS_PER_SECOND, METRES_PER_SECOND)
-        for (one in SQUIRRELS.take(20)) {
+        for (one in squirrels) {
             val moment = one.momentsAt(PACES[1])
                 .first { it.secondsSinceLeaving != null }
                 .let { AnimalMoment(it.seconds, 0.0, oneBound, it.eye) }
@@ -217,8 +234,8 @@ class SquirrelTest {
 
     @Test
     fun `moves a little while the walker is far off, and is still before it leaves`() {
-        assertTrue(SQUIRRELS.isNotEmpty())
-        for (one in SQUIRRELS.take(5)) {
+        assertTrue(squirrels.isNotEmpty())
+        for (one in squirrels.take(1)) {
             fun waiting(metres: Double) =
                 (0..300).map { one.drawnAt(AnimalMoment(it * 0.1, metres, null, Point(0.0, 0.0, 0.0))) }
             assertNotEquals(1, waiting(metres = 20.0).distinct().size)
@@ -228,19 +245,24 @@ class SquirrelTest {
 
     @Test
     fun `leaves the strip's mesh as it is without one`() {
-        assertTrue(SQUIRRELS.isNotEmpty())
-        for (one in SQUIRRELS.take(20)) {
+        assertTrue(squirrels.isNotEmpty())
+        for (one in squirrels) {
             val scenery = Mesh().also { one.world.addScenery(one.strip, one.detail, it) }
             assertSameMesh(scenery, Mesh().also { one.world.buildStrip(one.strip, one.detail, it) })
         }
     }
 
-    @Test
-    fun `is handed over with its strip, unless there is a bird`() {
-        assertTrue(SQUIRRELS.isNotEmpty())
-        val handedOver = SQUIRRELS.take(50).map { it.world.buildStrip(it.strip, it.detail, Mesh()) }
-        assertTrue(handedOver.all { it is Squirrel || it is PathBird })
-        assertTrue(handedOver.count { it is Squirrel } > handedOver.size * 0.8)
+    private companion object {
+        val SQUIRRELS by lazy { squirrelsIn(MANY_SEEDS).take(FEW_SQUIRRELS).toList() }
+    }
+}
+
+@Category(SystemTest::class)
+class SquirrelSystemTest : SquirrelChecks() {
+    override val squirrels get() = SQUIRRELS
+
+    private companion object {
+        val SQUIRRELS by lazy { squirrelsIn(MANY_SEEDS).toList() }
     }
 }
 

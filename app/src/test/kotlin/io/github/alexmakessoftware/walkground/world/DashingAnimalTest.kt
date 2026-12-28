@@ -32,16 +32,18 @@ private const val SECONDS_WATCHED = 30.0
 
 private val RABBIT_BIOMES = setOf(Biome.BIRCH_WOOD, Biome.WOODLAND, Biome.MEADOW)
 
-private val FEW_SEEDS = 0 until 100
+private const val FEW_OF_EACH_KIND = 3
 private val MANY_SEEDS = 0 until 400
 private val STRIPS = 0 until 200
 
 internal class Found(val world: World, val strip: Int, val animal: PathAnimal)
 
-private fun found(seeds: IntRange, find: World.(Int) -> PathAnimal?): List<Found> = seeds.flatMap { seed ->
-    val world = World(seed)
-    STRIPS.mapNotNull { strip -> world.find(strip)?.let { Found(world, strip, it) } }
-}
+/** Looks no further than it's asked to. */
+private fun found(seeds: IntRange, find: World.(Int) -> PathAnimal?): Sequence<Found> =
+    seeds.asSequence().flatMap { seed ->
+        val world = World(seed)
+        STRIPS.asSequence().mapNotNull { strip -> world.find(strip)?.let { Found(world, strip, it) } }
+    }
 
 private fun rabbitsIn(seeds: IntRange) = found(seeds) { rabbitIn(it, Detail.LOW) }
 
@@ -111,7 +113,7 @@ class DashingAnimalTest : DashingAnimalChecks() {
 
     @Test
     fun `is the same every time for the same seed and strip`() {
-        for (one in (rabbits.take(20) + lizards.take(20))) {
+        for (one in rabbits + lizards) {
             val again = World(one.world.seed)
             val animal = if (one.animal is Rabbit) {
                 again.rabbitIn(one.strip, Detail.LOW)!!
@@ -127,7 +129,7 @@ class DashingAnimalTest : DashingAnimalChecks() {
 
     @Test
     fun `has its shadow flat on the ground under it`() {
-        for (one in rabbits.take(20) + lizards.take(20)) {
+        for (one in rabbits + lizards) {
             val dash = (one.animal as? Rabbit)?.dash ?: (one.animal as Lizard).dash
             for (moment in listOf(waiting(), running(1.0))) {
                 val shadow = meshOf(one.animal, moment).take(SHADOW_CORNERS)
@@ -160,7 +162,7 @@ class DashingAnimalTest : DashingAnimalChecks() {
 
     @Test
     fun `is 42 cm long for a lizard`() {
-        for (one in lizards.take(20)) {
+        for (one in lizards) {
             val dash = (one.animal as Lizard).dash
             val length = lengthOf(fromFeet(dash, null, bodyOf(one.animal, waiting())))
             assertEquals(LIZARD_METRES, length, LIZARD_METRES * LENGTH_SHARE_TOLERANCE)
@@ -205,7 +207,7 @@ class DashingAnimalTest : DashingAnimalChecks() {
 
     @Test
     fun `moves a little while the walker is far off, and is still before it leaves`() {
-        for (one in rabbits.take(5) + lizards.take(5)) {
+        for (one in listOf(rabbits.first(), lizards.first())) {
             val atFirst = meshOf(one.animal, waiting(metres = FAR_OFF_METRES))
             val moved = generateSequence(0.1) { it + 0.1 }.takeWhile { it < SECONDS_WATCHED }
                 .any { meshOf(one.animal, waiting(it)) != atFirst }
@@ -228,8 +230,8 @@ class DashingAnimalTest : DashingAnimalChecks() {
     }
 
     private companion object {
-        val RABBITS by lazy { rabbitsIn(FEW_SEEDS) }
-        val LIZARDS by lazy { lizardsIn(FEW_SEEDS) }
+        val RABBITS by lazy { rabbitsIn(MANY_SEEDS).take(FEW_OF_EACH_KIND).toList() }
+        val LIZARDS by lazy { lizardsIn(MANY_SEEDS).take(FEW_OF_EACH_KIND).toList() }
     }
 }
 
@@ -255,7 +257,7 @@ class DashingAnimalSystemTest : DashingAnimalChecks() {
     }
 
     private companion object {
-        val RABBITS by lazy { rabbitsIn(MANY_SEEDS) }
-        val LIZARDS by lazy { lizardsIn(MANY_SEEDS) }
+        val RABBITS by lazy { rabbitsIn(MANY_SEEDS).toList() }
+        val LIZARDS by lazy { lizardsIn(MANY_SEEDS).toList() }
     }
 }

@@ -21,9 +21,8 @@ private const val TREES_MISSED_FOR_METRES = 18.0
 /** The steps are what's checked, and between two of them the way can cut the corner by this much. */
 private const val CORNER_CUT_METRES = 0.02
 
-private val FEW_SEEDS = 0 until 50
+private const val FEW_OF_EACH_KIND = 3
 private val MANY_SEEDS = 0 until 1000
-private const val LEAST_DASHERS_IN_FEW_WORLDS = 15
 private const val LEAST_DASHERS_IN_MANY_WORLDS = 300
 
 /** One animal that dashes, with the world it's in. */
@@ -40,22 +39,25 @@ internal class Dasher(val world: World, val strip: Int, val animal: PathAnimal, 
     }
 }
 
-private fun dashersIn(seeds: IntRange): List<Dasher> = seeds.flatMap { seed ->
-    val world = World(seed)
-    (0 until 100).flatMap { strip ->
-        listOfNotNull(
-            world.rabbitIn(strip, Detail.HIGH)?.let { Dasher(world, strip, it, it.dash) },
-            world.lizardIn(strip, Detail.HIGH)?.let { Dasher(world, strip, it, it.dash) },
-        )
+/** Looks no further than it's asked to. */
+private fun dashersIn(seeds: IntRange, find: World.(Int) -> Dasher?): Sequence<Dasher> =
+    seeds.asSequence().flatMap { seed ->
+        val world = World(seed)
+        (0 until 100).asSequence().mapNotNull { strip -> world.find(strip) }
     }
-}
 
-abstract class DashChecks internal constructor(private val leastDashers: Int) {
+private fun rabbitsIn(seeds: IntRange) =
+    dashersIn(seeds) { strip -> rabbitIn(strip, Detail.HIGH)?.let { Dasher(this, strip, it, it.dash) } }
+
+private fun lizardsIn(seeds: IntRange) =
+    dashersIn(seeds) { strip -> lizardIn(strip, Detail.HIGH)?.let { Dasher(this, strip, it, it.dash) } }
+
+abstract class DashChecks {
     internal abstract val dashers: List<Dasher>
 
     @Test
     fun `waits where it starts, standing on the ground as drawn`() {
-        assertTrue("${dashers.size}", dashers.size > leastDashers)
+        assertTrue(dashers.isNotEmpty())
         for (dasher in dashers) {
             val pose = dasher.dash.poseAt(null)
             assertEquals(0.0, pose.running, 0.0)
@@ -121,7 +123,7 @@ abstract class DashChecks internal constructor(private val leastDashers: Int) {
     }
 }
 
-class DashTest : DashChecks(LEAST_DASHERS_IN_FEW_WORLDS) {
+class DashTest : DashChecks() {
     override val dashers get() = DASHERS
 
     @Test
@@ -136,15 +138,22 @@ class DashTest : DashChecks(LEAST_DASHERS_IN_FEW_WORLDS) {
     }
 
     private companion object {
-        val DASHERS by lazy { dashersIn(FEW_SEEDS) }
+        val DASHERS by lazy {
+            (rabbitsIn(MANY_SEEDS).take(FEW_OF_EACH_KIND) + lizardsIn(MANY_SEEDS).take(FEW_OF_EACH_KIND)).toList()
+        }
     }
 }
 
 @Category(SystemTest::class)
-class DashSystemTest : DashChecks(LEAST_DASHERS_IN_MANY_WORLDS) {
+class DashSystemTest : DashChecks() {
     override val dashers get() = DASHERS
 
+    @Test
+    fun `turns up often enough to check many`() {
+        assertTrue("${dashers.size}", dashers.size > LEAST_DASHERS_IN_MANY_WORLDS)
+    }
+
     private companion object {
-        val DASHERS by lazy { dashersIn(MANY_SEEDS) }
+        val DASHERS by lazy { (rabbitsIn(MANY_SEEDS) + lizardsIn(MANY_SEEDS)).toList() }
     }
 }

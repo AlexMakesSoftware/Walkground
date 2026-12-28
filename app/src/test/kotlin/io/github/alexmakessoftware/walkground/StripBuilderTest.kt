@@ -14,6 +14,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
+import org.junit.experimental.categories.Category
 
 private const val SEED = 1234
 private const val THREAD_NAME = "StripBuilder"
@@ -101,6 +102,7 @@ class StripBuilderTest {
     }
 
     @Test
+    @Category(SystemTest::class)
     fun `hands over every strip in a long walk`() {
         val held = mutableSetOf<Int>()
         for (metre in 0..LONG_WALK_METRES) {
