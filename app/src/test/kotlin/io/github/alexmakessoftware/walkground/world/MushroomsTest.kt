@@ -15,8 +15,8 @@ private const val TOLERANCE = 1e-5
 
 private const val FEWEST_IN_CLUSTER = 3
 private const val MOST_IN_CLUSTER = 6
-private const val SHORTEST_METRES = 0.08
-private const val TALLEST_METRES = 0.18
+private const val SHORTEST_METRES = 0.12
+private const val TALLEST_METRES = 0.27
 private const val NEAREST_TO_PATH_METRES = 1.2
 private const val FURTHEST_FROM_PATH_METRES = 2.2
 private const val MOST_APART_METRES = 0.7
@@ -26,7 +26,7 @@ private const val SUNK_METRES = 0.05
 private const val RED_BELOW_GREEN_TO_RED = 0.45
 private const val BROWN_BELOW_GREEN_TO_RED = 0.78
 
-private const val SHARE_WITH_CLUSTER = 0.05
+private const val SHARE_WITH_CLUSTER = 1.0 / 8
 private const val SHARE_TOLERANCE = 0.005
 
 private val SEEDS = 0 until 200
@@ -92,7 +92,7 @@ class MushroomsTest {
     }
 
     @Test
-    fun `turn up in about 1 strip in 20 where they can grow`() {
+    fun `turn up in about 1 strip in 8 where they can grow`() {
         var strips = 0
         var clusters = 0
         for (seed in SEEDS) {

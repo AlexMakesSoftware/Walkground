@@ -6,8 +6,8 @@ import kotlin.math.sqrt
 
 private const val MUSHROOM_SEED_ROW = 11
 
-/** For each strip: about one every 4½ minutes at the default speed, rare enough to be a small treat. */
-private const val CLUSTER_CHANCE = 0.05
+/** For each strip: about one every 1¾ minutes at the default speed, often enough to notice in short looks. */
+private const val CLUSTER_CHANCE = 1.0 / 8
 private const val FEWEST_IN_CLUSTER = 3
 private const val MOST_IN_CLUSTER = 6
 private const val CLUSTER_RADIUS = 0.35
@@ -15,8 +15,8 @@ private const val CLUSTER_RADIUS = 0.35
 private const val NEAREST_TO_PATH = 1.2
 private const val FURTHEST_FROM_PATH = 2.2
 
-private const val LEAST_HEIGHT = 0.08
-private const val HEIGHT_RANGE = 0.1
+private const val LEAST_HEIGHT = 0.12
+private const val HEIGHT_RANGE = 0.15
 
 /** The stem's share of the height; the cap has the rest. */
 private const val STEM_SHARE = 0.55

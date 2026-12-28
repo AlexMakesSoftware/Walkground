@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val ANIMAL_CHANCE = 1.0 / 25
+private const val ANIMAL_CHANCE = 1.0 / 8
 private const val TOLERANCE = 1e-12
 private const val STRIP_METRES = 16.0
 
@@ -20,7 +20,7 @@ private val EXPECTED_KINDS = mapOf(
 
 class PathAnimalKindTest {
     @Test
-    fun `shares 1 chance in 25 among the kinds that live in the strip's biome`() {
+    fun `shares 1 chance in 8 among the kinds that live in the strip's biome`() {
         val biomesSeen = mutableSetOf<Biome>()
         for (seed in 0 until 100) {
             val world = World(seed)

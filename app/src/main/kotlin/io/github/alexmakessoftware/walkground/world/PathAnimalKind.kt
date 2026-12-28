@@ -1,7 +1,7 @@
 package io.github.alexmakessoftware.walkground.world
 
 /** All the animals together. */
-private const val ANIMAL_CHANCE_PER_STRIP = 1.0 / 25
+private const val ANIMAL_CHANCE_PER_STRIP = 1.0 / 8
 
 /** The animals found near the path, and the biomes each lives in. */
 internal enum class PathAnimalKind(val livesIn: Set<Biome>) {
