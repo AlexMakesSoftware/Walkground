@@ -239,7 +239,7 @@ class SquirrelTest {
     fun `is handed over with its strip, unless there is a bird`() {
         assertTrue(SQUIRRELS.isNotEmpty())
         val handedOver = SQUIRRELS.take(50).map { it.world.buildStrip(it.strip, it.detail, Mesh()) }
-        assertTrue(handedOver.all { it is Squirrel || it is LogBird })
+        assertTrue(handedOver.all { it is Squirrel || it is PathBird })
         assertTrue(handedOver.count { it is Squirrel } > handedOver.size * 0.8)
     }
 }

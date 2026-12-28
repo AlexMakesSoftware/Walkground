@@ -78,7 +78,7 @@ private fun stripAt(distance: Double): Int = floor(distance / STRIP_METRES).toIn
 /** Adds one strip of ground and everything growing or lying on it, and gives back its animal, which isn't added. */
 fun World.buildStrip(strip: Int, detail: Detail, into: Mesh): PathAnimal? {
     val cover = addScenery(strip, detail, into)
-    return cover.log?.let { birdOn(it, strip) }
+    return birdIn(strip, cover)
         ?: squirrelIn(strip, detail, cover)
         ?: rabbitIn(strip, detail)
         ?: lizardIn(strip, detail)

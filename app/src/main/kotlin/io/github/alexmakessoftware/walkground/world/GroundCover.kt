@@ -16,7 +16,7 @@ private const val LEAST_FLOWER_PATCH = 0.42
 private const val ROCKS = 5
 private const val SHRUBS = 8
 private const val MOST_SHRUBS_AMOUNT = 1.1
-internal const val LOG_CHANCE = 0.22
+private const val LOG_CHANCE = 0.22
 
 private const val NEAREST_TUFT = 1.05
 private const val TUFT_REACH = 13

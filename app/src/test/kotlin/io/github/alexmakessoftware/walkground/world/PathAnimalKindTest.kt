@@ -9,12 +9,12 @@ private const val TOLERANCE = 1e-12
 private const val STRIP_METRES = 16.0
 
 private val EXPECTED_KINDS = mapOf(
-    Biome.SNOWY_PINES to setOf(PathAnimalKind.LOG_BIRD, PathAnimalKind.SQUIRREL),
-    Biome.PINE_FOREST to setOf(PathAnimalKind.LOG_BIRD, PathAnimalKind.SQUIRREL),
-    Biome.BIRCH_WOOD to setOf(PathAnimalKind.LOG_BIRD, PathAnimalKind.SQUIRREL, PathAnimalKind.RABBIT),
-    Biome.WOODLAND to setOf(PathAnimalKind.LOG_BIRD, PathAnimalKind.SQUIRREL, PathAnimalKind.RABBIT),
-    Biome.MEADOW to setOf(PathAnimalKind.LOG_BIRD, PathAnimalKind.RABBIT),
-    Biome.SAVANNA to setOf(PathAnimalKind.LOG_BIRD),
+    Biome.SNOWY_PINES to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.SQUIRREL),
+    Biome.PINE_FOREST to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.SQUIRREL),
+    Biome.BIRCH_WOOD to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.SQUIRREL, PathAnimalKind.RABBIT),
+    Biome.WOODLAND to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.SQUIRREL, PathAnimalKind.RABBIT),
+    Biome.MEADOW to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.RABBIT),
+    Biome.SAVANNA to setOf(PathAnimalKind.PATH_BIRD),
     Biome.DESERT to setOf(PathAnimalKind.LIZARD),
 )
 

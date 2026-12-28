@@ -3,7 +3,6 @@ package io.github.alexmakessoftware.walkground.world
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
-import kotlin.math.max
 import kotlin.math.sign
 import kotlin.math.sin
 
@@ -12,21 +11,22 @@ private const val BIRD_SEED_ROW = 13
 /** Of the way from the middle of the log to either end. */
 private const val MOST_ALONG_LOG = 0.7
 
+/** From the middle of the path, for a bird on the ground. */
+private const val NEAREST_PERCH_METRES = 0.5
+private const val FURTHEST_PERCH_METRES = 3.0
+
 private const val LEAVES_WITHIN_METRES = 10.0
 
 private const val FLYING_METRES_PER_SECOND = 6.0
-private const val CLIMB_DEGREES = 25.0
-private const val CLIMB_VARIES_DEGREES = 5.0
-private const val CLEAR_OF_GROUND_DEGREES = 8.0
-private const val CHECKED_AHEAD_METRES = 80
-private const val METRES_BETWEEN_CHECKS = 2
+private const val CLIMB_DEGREES = 32.5
+private const val CLIMB_VARIES_DEGREES = 2.5
 private const val TURN_FROM_AHEAD_DEGREES = 35.0
 private const val TURN_VARIES_DEGREES = 15.0
 
 /** The path's direction is taken between this far behind and this far ahead. */
 private const val PATH_DIRECTION_METRES = 2.0
 
-/** How long it takes to get up to speed, and the little hop off the log. */
+/** How long it takes to get up to speed, and the little hop as it takes off. */
 private const val GATHERS_SECONDS = 0.35
 private const val HOP_METRES = 0.35
 private const val HOP_SECONDS = 0.15
@@ -122,10 +122,10 @@ private enum class Plumage(
 private class Pose(val at: Point, val heading: Double, val pitch: Double, val wingsOpen: Double)
 
 /**
- * A bird perched on a log. Its flight is settled before it leaves. Headings and the climb are in radians, a heading of
- * 0 being straight along the walk.
+ * A bird perched on a log or standing on the ground. Its flight is settled before it leaves. Headings and the climb are
+ * in radians, a heading of 0 being straight along the walk.
  */
-internal class LogBird(
+internal class PathBird(
     override val waitsAt: Point,
     private val facing: Double,
     plumageNumber: Int,
@@ -170,7 +170,7 @@ private class Body(private val mesh: Mesh, private val pose: Pose, private val p
     private val pitchSine = sin(pose.pitch)
     private val pitchCosine = cos(pose.pitch)
 
-    /** Its feet keep it this far above the log. */
+    /** Its feet keep it this far above where it waits. */
     private val lift = if (pose.wingsOpen == 0.0) PERCHED_LIFT * scale else 0.0
 
     /** A point of the bird, given how far [forward], to the [side] and [up] it is from its middle. */
@@ -271,16 +271,16 @@ private class Body(private val mesh: Mesh, private val pose: Pose, private val p
         mesh.triangle(a, b, c, colour, outwardFrom = outwardFrom)
 }
 
-/** Usually null: few logs have a bird. */
-internal fun World.birdOn(log: FallenLog, strip: Int): LogBird? {
+/** Usually null. */
+internal fun World.birdIn(strip: Int, cover: GroundCover): PathBird? {
     val random = SeededRandom((hashNoise(strip, BIRD_SEED_ROW, seed) * SEED_RANGE).toInt())
-    // Not every strip has a log.
-    if (random.nextFraction() >= chanceOf(PathAnimalKind.LOG_BIRD, strip) / LOG_CHANCE) return null
-    val perch = log.topMiddle + log.toFarEnd * eitherWay(random, MOST_ALONG_LOG)
+    if (random.nextFraction() >= chanceOf(PathAnimalKind.PATH_BIRD, strip)) return null
+    val perch = cover.log?.let { it.topMiddle + it.toFarEnd * eitherWay(random, MOST_ALONG_LOG) }
+        ?: groundPerch(strip, random)
     val facing = random.nextFraction() * TURN_RADIANS
     val plumage = (random.nextFraction() * Plumage.entries.size).toInt()
     val turn = Math.toRadians(TURN_FROM_AHEAD_DEGREES + eitherWay(random, TURN_VARIES_DEGREES))
-    val usualClimb = Math.toRadians(CLIMB_DEGREES + eitherWay(random, CLIMB_VARIES_DEGREES))
+    val climb = Math.toRadians(CLIMB_DEGREES + eitherWay(random, CLIMB_VARIES_DEGREES))
 
     val distance = strip * STRIP_METRES + perch.z
     val pathDirection = atan2(
@@ -289,17 +289,18 @@ internal fun World.birdOn(log: FallenLog, strip: Int): LogBird? {
     )
     // Turning against the side it's on takes it across the path.
     val heading = pathDirection - sign(perch.x - pathCentre(distance)) * turn
-    val clearingClimb = steepestAhead(perch, distance, heading) + Math.toRadians(CLEAR_OF_GROUND_DEGREES)
-    return LogBird(perch, facing, plumage, heading, climb = max(usualClimb, clearingClimb))
+    return PathBird(perch, facing, plumage, heading, climb)
+}
+
+/** Somewhere on the ground beside the path, as in the strip's mesh. */
+private fun World.groundPerch(strip: Int, random: SeededRandom): Point {
+    val along = random.nextFraction() * STRIP_METRES
+    val side = random.nextSide()
+    val fromPath = lerp(NEAREST_PERCH_METRES, FURTHEST_PERCH_METRES, random.nextFraction())
+    val distance = strip * STRIP_METRES + along
+    val x = pathCentre(distance) + side * fromPath
+    return Point(x, drawnGroundHeight(x, distance), along)
 }
 
 /** A random value from -[most] to [most]. */
 private fun eitherWay(random: SeededRandom, most: Double): Double = (random.nextFraction() * 2 - 1) * most
-
-/** The steepest angle up from [from], which is [distance] along the walk, to any ground the flight passes over. */
-private fun World.steepestAhead(from: Point, distance: Double, heading: Double): Double =
-    (METRES_BETWEEN_CHECKS..CHECKED_AHEAD_METRES step METRES_BETWEEN_CHECKS).maxOf { metres ->
-        val x = from.x + sin(heading) * metres
-        val along = distance + cos(heading) * metres
-        atan2(groundHeight(x - pathCentre(along), along) - from.y, metres.toDouble())
-    }
