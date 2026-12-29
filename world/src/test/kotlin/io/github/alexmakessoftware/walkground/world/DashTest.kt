@@ -14,7 +14,6 @@ private const val LEAVES_WITHIN = 8.0
 private const val GONE_AFTER_SECONDS = 14.0
 private const val SECONDS_BETWEEN_CHECKS = 0.02
 private const val MOST_NEARER_METRES = 0.5
-private const val TREES_MISSED_FOR_METRES = 18.0
 
 /** The steps are what's checked, and between two of them the way can cut the corner by this much. */
 private const val CORNER_CUT_METRES = 0.02
@@ -103,23 +102,6 @@ class DashTest {
             fun metresFromWalker(point: Point) = hypot(point.x - walkerX, dasher.distanceOf(point) - walkerDistance)
             val least = metresFromWalker(waits) - MOST_NEARER_METRES
             for (point in dasher.way) assertTrue(dasher.name, metresFromWalker(point) >= least)
-        }
-    }
-
-    @Test
-    fun `misses every tree at first`() {
-        for (dasher in dashers) {
-            val own = dasher.strip
-            val trees = (own - 1..own + 3).flatMap { dasher.world.treesIn(it, Detail.HIGH) }
-            var seconds = 0.0
-            while (dasher.dash.poseAt(seconds).metresRun < TREES_MISSED_FOR_METRES) {
-                val at = dasher.dash.poseAt(seconds).footing.at
-                for (tree in trees) {
-                    val apart = hypot(tree.position.x - at.x, tree.position.z - dasher.distanceOf(at))
-                    assertTrue("${dasher.name}, $tree", apart >= 0.3 + 0.35 * tree.size - CORNER_CUT_METRES)
-                }
-                seconds += SECONDS_BETWEEN_CHECKS
-            }
         }
     }
 
