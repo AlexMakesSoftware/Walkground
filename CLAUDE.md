@@ -39,10 +39,24 @@ essential.
 
 ### Unit tests
 
-Supply the trees, slope, biome or animal that the test needs. Don't generate a `World` and hope it contains the right
-case: use one only when the generated landscape is itself what's being tested.
+Many of the older tests generate worlds from fixed seeds and check whatever turns up. Don't copy them. They hide what's
+being tested, can miss the awkward case, and break when world generation changes. #35 will rewrite or delete them.
 
-To judge a test, break the code it covers in a scratch copy, and see whether the test fails.
+- Set the scene yourself: supply the slope, biome, trees or animal that the test needs. Generate a world from a seed only
+  when the generated landscape is itself what's being tested, or for a one-off search for faults that you don't keep.
+- Give code its random numbers from outside, so that a test can supply predictable ones.
+- #37 adds `ScriptedWorld` and `FixedRandomiser` for this. Until it's done, pass in plain values where the code allows it.
+- To judge a test, break the code it covers in a scratch copy, and see whether the test fails.
+
+### Checking how things look
+
+- If it has a right answer, such as feet at ground height or nothing inside a tree trunk, make it a unit test on the
+  positions or triangles.
+- Otherwise it's looked at on the phone, and the maintainer judges the look and the movement. Write the scene into the
+  ticket, so the check can be repeated.
+- #38 adds a debug screen that shows a scripted scene. Until it's done, force what you need with a temporary change, and
+  never commit it.
+- Don't compare screenshots automatically.
 
 ### System tests
 
