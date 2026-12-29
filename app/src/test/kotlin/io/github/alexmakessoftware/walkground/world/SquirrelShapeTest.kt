@@ -1,10 +1,8 @@
 package io.github.alexmakessoftware.walkground.world
 
-import io.github.alexmakessoftware.walkground.SystemTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.experimental.categories.Category
 
 private const val LENGTH_METRES = 0.6
 private const val LENGTH_SHARE_TOLERANCE = 0.05
@@ -18,10 +16,10 @@ private val PACES = listOf(0.8, 1.2, 1.8)
 private val MANY_SEEDS = 0 until 40
 private const val FEW_SQUIRRELS = 3
 
-abstract class SquirrelShapeChecks {
-    protected abstract val squirrels: List<FoundSquirrel>
+class SquirrelShapeTest {
+    private val squirrels get() = SQUIRRELS
 
-    protected fun drawn(one: FoundSquirrel, moment: AnimalMoment): List<Point> =
+    private fun drawn(one: FoundSquirrel, moment: AnimalMoment): List<Point> =
         Mesh().also { it.addAnimalToMesh(one.squirrel, moment) }.corners
 
     @Test
@@ -41,10 +39,6 @@ abstract class SquirrelShapeChecks {
             }
         }
     }
-}
-
-class SquirrelShapeTest : SquirrelShapeChecks() {
-    override val squirrels get() = SQUIRRELS
 
     @Test
     fun `is 60 cm long at the start of a bound`() {
@@ -63,14 +57,5 @@ class SquirrelShapeTest : SquirrelShapeChecks() {
 
     private companion object {
         val SQUIRRELS by lazy { squirrelsIn(MANY_SEEDS).take(FEW_SQUIRRELS).toList() }
-    }
-}
-
-@Category(SystemTest::class)
-class SquirrelShapeSystemTest : SquirrelShapeChecks() {
-    override val squirrels get() = SQUIRRELS
-
-    private companion object {
-        val SQUIRRELS by lazy { squirrelsIn(MANY_SEEDS).toList() }
     }
 }

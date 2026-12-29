@@ -1,13 +1,11 @@
 package io.github.alexmakessoftware.walkground.world
 
-import io.github.alexmakessoftware.walkground.SystemTest
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.sign
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.experimental.categories.Category
 
 private const val STRIP_METRES = 16.0
 private const val TOLERANCE = 1e-6
@@ -23,7 +21,6 @@ private const val CORNER_CUT_METRES = 0.02
 
 private const val FEW_OF_EACH_KIND = 3
 private val MANY_SEEDS = 0 until 1000
-private const val LEAST_DASHERS_IN_MANY_WORLDS = 300
 
 /** One animal that dashes, with the world it's in. */
 internal class Dasher(val world: World, val strip: Int, val animal: PathAnimal, val dash: Dash) {
@@ -56,8 +53,8 @@ private fun lizardsIn(seeds: IntRange) =
         spawnLizard(strip, Detail.HIGH, treesIn(strip, Detail.HIGH))?.let { Dasher(this, strip, it, it.dash) }
     }
 
-abstract class DashChecks {
-    internal abstract val dashers: List<Dasher>
+class DashTest {
+    private val dashers get() = DASHERS
 
     @Test
     fun `waits where it starts, standing on the ground as drawn`() {
@@ -125,10 +122,6 @@ abstract class DashChecks {
             }
         }
     }
-}
-
-class DashTest : DashChecks() {
-    override val dashers get() = DASHERS
 
     @Test
     fun `zigzags only when asked to`() {
@@ -147,19 +140,5 @@ class DashTest : DashChecks() {
         val DASHERS by lazy {
             (rabbitsIn(MANY_SEEDS).take(FEW_OF_EACH_KIND) + lizardsIn(MANY_SEEDS).take(FEW_OF_EACH_KIND)).toList()
         }
-    }
-}
-
-@Category(SystemTest::class)
-class DashSystemTest : DashChecks() {
-    override val dashers get() = DASHERS
-
-    @Test
-    fun `turns up often enough to check many`() {
-        assertTrue("${dashers.size}", dashers.size > LEAST_DASHERS_IN_MANY_WORLDS)
-    }
-
-    private companion object {
-        val DASHERS by lazy { (rabbitsIn(MANY_SEEDS) + lizardsIn(MANY_SEEDS)).toList() }
     }
 }

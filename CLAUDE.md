@@ -34,10 +34,24 @@ These cover both modules:
 - `app`: turning that into triangles, drawing them, and everything to do with Android. Tests that build triangles go here.
 
 Run the system tests only when the maintainer asks for them. If a change seems to need them, say so and let the maintainer
-decide. Never put a long-running or on-screen check in the unit tests: make it a system test, and only if it's essential.
+decide. Never put a long-running or on-screen check in the unit tests: propose a system test instead, and only if it's
+essential.
 
-A wide check lives in an abstract `...Checks` class, run over a few worlds by its `...Test` class and over many by its
-`...SystemTest` class, which is marked `@Category(SystemTest::class)`.
+### Unit tests
+
+Supply the trees, slope, biome or animal that the test needs. Don't generate a `World` and hope it contains the right
+case: use one only when the generated landscape is itself what's being tested.
+
+To judge a test, break the code it covers in a scratch copy, and see whether the test fails.
+
+### System tests
+
+There are none at present. A system test is marked `@Category(SystemTest::class)`.
+
+- Never add or change one without the maintainer. First propose, in plain English: what fault it would catch, who would
+  notice, why a unit test can't catch it, and how long it takes. Then wait for a yes.
+- Write it with the maintainer, one test at a time.
+- Show it failing on a deliberately broken version before keeping it.
 
 ## Testing on a phone
 

@@ -1,6 +1,5 @@
 package io.github.alexmakessoftware.walkground.world
 
-import io.github.alexmakessoftware.walkground.SystemTest
 import kotlin.math.abs
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
@@ -8,7 +7,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.experimental.categories.Category
 
 private const val STRIP_METRES = 16.0
 private const val STRIP = 3
@@ -42,8 +40,8 @@ private fun metresFromLine(point: Point, from: Point, to: Point): Double {
     return hypot(from.x + dx * share - point.x, from.z + dz * share - point.z)
 }
 
-abstract class SquirrelChecks {
-    internal abstract val squirrels: List<FoundSquirrel>
+class SquirrelTest {
+    private val squirrels get() = SQUIRRELS
 
     @Test
     fun `lives only in its own biomes, and leaves at 12 m`() {
@@ -60,10 +58,6 @@ abstract class SquirrelChecks {
         assertTrue(animals.any { it is Squirrel })
         assertTrue(animals.all { it is Squirrel || it is PathBird })
     }
-}
-
-class SquirrelTest : SquirrelChecks() {
-    override val squirrels get() = SQUIRRELS
 
     private val world = World(7)
 
@@ -192,14 +186,5 @@ class SquirrelTest : SquirrelChecks() {
 
     private companion object {
         val SQUIRRELS by lazy { squirrelsIn(MANY_SEEDS).take(FEW_SQUIRRELS).toList() }
-    }
-}
-
-@Category(SystemTest::class)
-class SquirrelSystemTest : SquirrelChecks() {
-    override val squirrels get() = SQUIRRELS
-
-    private companion object {
-        val SQUIRRELS by lazy { squirrelsIn(MANY_SEEDS).toList() }
     }
 }
