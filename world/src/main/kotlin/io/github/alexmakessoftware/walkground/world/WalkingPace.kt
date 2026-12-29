@@ -14,7 +14,13 @@ private const val MOST_SPEED_CHANGE = 0.2
 private const val SPEED_EASE_SECONDS = 2.0
 
 /** How fast the walker is going. It builds up to each change and settles out of it. */
-class WalkingPace(private val world: World) {
+class WalkingPace(
+    private val world: World,
+    private val mostSpeedChange: Double = MOST_SPEED_CHANGE,
+    private val strongSlope: Double = STRONG_SLOPE,
+    private val slopeReachMetres: Double = SLOPE_REACH_METRES,
+    private val easeSeconds: Double = SPEED_EASE_SECONDS,
+) {
     private var headedFor = 0.0
     private var speed = 0.0
     private var started = false
@@ -28,14 +34,14 @@ class WalkingPace(private val world: World) {
             speed = wanted
         }
         // Smoothed twice, so that a change doesn't start all at once.
-        headedFor = eased(headedFor, wanted, frameSeconds, SPEED_EASE_SECONDS)
-        speed = eased(speed, headedFor, frameSeconds, SPEED_EASE_SECONDS)
+        headedFor = eased(headedFor, wanted, frameSeconds, easeSeconds)
+        speed = eased(speed, headedFor, frameSeconds, easeSeconds)
         return speed
     }
 
     private fun speedOnSlope(distance: Double, levelSpeed: Double): Double {
-        val climb = world.pathHeight(distance + SLOPE_REACH_METRES) - world.pathHeight(distance - SLOPE_REACH_METRES)
-        val steepness = climb / (2 * SLOPE_REACH_METRES) / STRONG_SLOPE
-        return levelSpeed * (1 - MOST_SPEED_CHANGE * steepness / hypot(1.0, steepness))
+        val climb = world.pathHeight(distance + slopeReachMetres) - world.pathHeight(distance - slopeReachMetres)
+        val steepness = climb / (2 * slopeReachMetres) / strongSlope
+        return levelSpeed * (1 - mostSpeedChange * steepness / hypot(1.0, steepness))
     }
 }
