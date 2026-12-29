@@ -7,10 +7,11 @@ private val NO_GROUND_COVER =
     GroundCover(tufts = emptyList(), flowers = emptyList(), rocks = emptyList(), shrubs = emptyList(), log = null)
 
 /**
- * A world that holds only what it's given. The rest is plain: a straight path, level ground, one biome and nothing on
- * it. Each of the [trees] is in the strip its position puts it in, at every level of detail.
+ * A world that holds only what it's given. The rest is plain: a path straight ahead, level ground, one biome and
+ * nothing on it. Each of the [trees] is in the strip its position puts it in, at every level of detail.
  */
 class ScriptedWorld(
+    private val pathCentres: (distance: Double) -> Double = { 0.0 },
     private val pathHeights: (distance: Double) -> Double = { 0.0 },
     private val biome: Biome = Biome.MEADOW,
     private val trees: List<Tree> = emptyList(),
@@ -19,7 +20,7 @@ class ScriptedWorld(
 
     override val season = Season.EARLY_SUMMER
 
-    override fun pathCentre(distance: Double): Double = 0.0
+    override fun pathCentre(distance: Double): Double = pathCentres(distance)
 
     override fun pathHeight(distance: Double): Double = pathHeights(distance)
 

@@ -7,6 +7,7 @@ import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.math.sign
 import kotlin.math.sin
 
 /** How near the walker comes before an animal dashes away. */
@@ -91,12 +92,9 @@ internal class Dash(private val steps: List<Footing>, private val facing: Double
 private class Spot(val x: Double, val distance: Double)
 
 /** One swerve of a zigzag: how hard it is, and how long it lasts, each from 0 to 1. */
-private class Zig(val strength: Double, val length: Double)
+internal class Zig(val strength: Double, val length: Double)
 
-/**
- * From beside the path, across it and away, steering round trees. [ownTrees] are the strip's own.
- * [zigzagDegrees] is 0 for a straight run.
- */
+/** A run across the path from somewhere random in the strip, as [dashFrom]. */
 internal fun World.dashAcrossPath(
     strip: Int,
     detail: Detail,
@@ -112,7 +110,42 @@ internal fun World.dashAcrossPath(
     val turnDegrees = TURN_FROM_AHEAD_DEGREES + (random.nextFraction() * 2 - 1) * TURN_VARIES_DEGREES
     val zigs = List(ZIGS_DRAWN) { Zig(random.nextFraction(), random.nextFraction()) }
 
-    val start = Spot(pathCentre(distance) + side * out, distance)
+    return dashFrom(
+        strip,
+        detail,
+        ownTrees,
+        waitsAtDistance = distance,
+        waitsAtOffset = side * out,
+        facing,
+        turnDegrees,
+        metresPerSecond,
+        zigzagDegrees,
+        zigs,
+    )
+}
+
+/**
+ * From beside the path, across it and away, steering round trees. If trees block every way, it runs as if there were
+ * none. [ownTrees] are the strip's own. [waitsAtOffset] is metres to the side of the path, and [turnDegrees] is how far
+ * the run turns across the path from straight ahead. [zigzagDegrees] is 0 for a straight run.
+ */
+internal fun World.dashFrom(
+    strip: Int,
+    detail: Detail,
+    ownTrees: List<Tree>,
+    waitsAtDistance: Double,
+    waitsAtOffset: Double,
+    facing: Double,
+    turnDegrees: Double,
+    metresPerSecond: Double,
+    zigzagDegrees: Double,
+    zigs: List<Zig>,
+    clearOfTreesMetres: Double = CLEAR_OF_TREES_METRES,
+    clearanceOf: (Tree) -> Double = ::trunkClearance,
+): Dash {
+    val distance = waitsAtDistance
+    val side = sign(waitsAtOffset)
+    val start = Spot(pathCentre(distance) + waitsAtOffset, distance)
     val pathDirection = atan2(
         pathCentre(distance + PATH_DIRECTION_METRES) - pathCentre(distance - PATH_DIRECTION_METRES),
         2 * PATH_DIRECTION_METRES,
@@ -125,13 +158,12 @@ internal fun World.dashAcrossPath(
     }
 
     val trees = mutableMapOf(strip to ownTrees)
-    fun isClearOfTrees(way: List<Spot>): Boolean = way.take(ceil(CLEAR_OF_TREES_METRES / STEP_METRES).toInt() + 1)
+    fun isClearOfTrees(way: List<Spot>): Boolean = way.take(ceil(clearOfTreesMetres / STEP_METRES).toInt() + 1)
         .all { spot ->
             val own = floor(spot.distance / STRIP_METRES).toInt()
             (own - 1..own + 1).all { near ->
                 trees.getOrPut(near) { treesIn(near, detail) }.all {
-                    hypot(it.position.x - spot.x, it.position.z - spot.distance) >=
-                        TRUNK_REACH_METRES + TRUNK_REACH_PER_SIZE * it.size
+                    hypot(it.position.x - spot.x, it.position.z - spot.distance) >= clearanceOf(it)
                 }
             }
         }
@@ -139,6 +171,9 @@ internal fun World.dashAcrossPath(
     val way = OTHER_TURNS_DEGREES.asSequence().map(::wayTurnedBy).firstOrNull(::isClearOfTrees) ?: wayTurnedBy(0)
     return Dash(way.map { footingAt(it, strip * STRIP_METRES) }, facing, metresPerSecond)
 }
+
+/** How far from the middle of a tree an animal has to keep, in metres. */
+internal fun trunkClearance(tree: Tree): Double = TRUNK_REACH_METRES + TRUNK_REACH_PER_SIZE * tree.size
 
 /** Spots [STEP_METRES] apart, heading one way in general and swerving to each side in turn. */
 private fun wayFrom(start: Spot, heading: Double, metres: Double, zigs: List<Zig>, zigzag: Double): List<Spot> {
