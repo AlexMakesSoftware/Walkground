@@ -1,6 +1,5 @@
 package io.github.alexmakessoftware.walkground.world
 
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sign
@@ -23,11 +22,8 @@ private const val CLIMB_VARIES_DEGREES = 2.5
 private const val TURN_FROM_AHEAD_DEGREES = 35.0
 private const val TURN_VARIES_DEGREES = 15.0
 
-/** The path's direction is taken between this far behind and this far ahead. */
-private const val PATH_DIRECTION_METRES = 2.0
-
 /** How long it takes to get up to speed, and the little hop as it takes off. */
-private const val GATHERS_SECONDS = 0.35
+private const val GETS_UP_TO_SPEED_SECONDS = 0.35
 private const val HOP_METRES = 0.35
 private const val HOP_SECONDS = 0.15
 private const val TURNS_SECONDS = 0.25
@@ -86,13 +82,10 @@ class PathBird(
     private fun perched() = BirdPose(waitsAt, facing, PERCHED_PITCH, wingsOpen = 0.0, wingbeat = 0.0)
 
     private fun flying(seconds: Double): BirdPose {
-        val gone = metresPerSecond *
-            (seconds - GATHERS_SECONDS * (1 - exp(-seconds / GATHERS_SECONDS)))
+        val gone = metresCovered(seconds, metresPerSecond, GETS_UP_TO_SPEED_SECONDS)
         val up = gone * sin(climb) + HOP_METRES * (1 - exp(-seconds / HOP_SECONDS))
         val flat = gone * cos(climb)
-        var turn = (flightHeading - facing) % TURN_RADIANS
-        if (turn > TURN_RADIANS / 2) turn -= TURN_RADIANS
-        if (turn < -TURN_RADIANS / 2) turn += TURN_RADIANS
+        val turn = shortestTurn(facing, flightHeading)
         return BirdPose(
             at = waitsAt + Point(sin(flightHeading) * flat, up, cos(flightHeading) * flat),
             heading = facing + turn * smoothStep(0.0, TURNS_SECONDS, seconds),
@@ -107,7 +100,7 @@ class PathBird(
 internal fun World.spawnBird(
     strip: Int,
     cover: GroundCover,
-    random: Randomiser = SeededRandom((hashNoise(strip, BIRD_SEED_ROW, seed) * SEED_RANGE).toInt()),
+    random: Randomiser = randomiserFor(strip, BIRD_SEED_ROW),
 ): PathBird? {
     if (random.nextFraction() >= chanceOf(PathAnimalKind.PATH_BIRD, strip)) return null
     return createBird(strip, cover, random)
@@ -122,12 +115,8 @@ internal fun World.createBird(strip: Int, cover: GroundCover, random: Randomiser
     val climb = Math.toRadians(CLIMB_DEGREES + eitherWay(random, CLIMB_VARIES_DEGREES))
 
     val distance = strip * STRIP_METRES + perch.z
-    val pathDirection = atan2(
-        pathCentre(distance + PATH_DIRECTION_METRES) - pathCentre(distance - PATH_DIRECTION_METRES),
-        2 * PATH_DIRECTION_METRES,
-    )
     // Turning against the side it's on takes it across the path.
-    val heading = pathDirection - sign(perch.x - pathCentre(distance)) * turn
+    val heading = pathDirection(distance) - sign(perch.x - pathCentre(distance)) * turn
     return PathBird(perch, facing, plumage, heading, climb)
 }
 

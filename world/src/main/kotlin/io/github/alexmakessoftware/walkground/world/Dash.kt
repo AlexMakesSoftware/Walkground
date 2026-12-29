@@ -3,7 +3,6 @@ package io.github.alexmakessoftware.walkground.world
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.min
@@ -29,9 +28,6 @@ private const val CLEAR_OF_TREES_METRES = 18.0
 private const val TRUNK_REACH_METRES = 0.3
 private const val TRUNK_REACH_PER_SIZE = 0.35
 
-/** The path's direction is taken between this far behind and this far ahead. */
-private const val PATH_DIRECTION_METRES = 2.0
-
 private const val FIRST_ZIG_METRES = 1.2
 private const val LEAST_ZIG_METRES = 1.6
 private const val ZIG_METRES_RANGE = 1.6
@@ -40,7 +36,7 @@ private const val ZIG_SHARE_RANGE = 0.4
 private const val TURNS_INTO_A_ZIG_SHARE = 0.45
 private const val ZIGS_DRAWN = 60
 
-private const val GATHERS_SECONDS = 0.12
+private const val GETS_UP_TO_SPEED_SECONDS = 0.12
 private const val TURNS_SECONDS = 0.18
 private const val STARTS_RUNNING_SECONDS = 0.14
 
@@ -60,11 +56,12 @@ data class DashPose(val footing: Footing, val heading: Double, val running: Doub
 
 /** An animal's whole run, settled before it leaves. [steps] are STEP_METRES = 0.25 apart. */
 internal class Dash(private val steps: List<Footing>, private val facing: Double, val metresPerSecond: Double) {
+    val waitsAt: Point = steps.first().at
+
     /** [secondsSinceLeaving] is null while it waits. */
     fun poseAt(secondsSinceLeaving: Double?): DashPose {
         if (secondsSinceLeaving == null) return DashPose(steps.first(), facing, running = 0.0, metresRun = 0.0)
-        val metresRun = metresPerSecond *
-            (secondsSinceLeaving - GATHERS_SECONDS * (1 - exp(-secondsSinceLeaving / GATHERS_SECONDS)))
+        val metresRun = metresCovered(secondsSinceLeaving, metresPerSecond, GETS_UP_TO_SPEED_SECONDS)
         val along = min(metresRun / STEP_METRES, steps.size - 1.01)
         val before = along.toInt()
         val share = along - before
@@ -76,9 +73,7 @@ internal class Dash(private val steps: List<Footing>, private val facing: Double
         )
         val behind = steps[(before - 1).coerceAtLeast(0)].at
         val ahead = steps[(before + 2).coerceAtMost(steps.size - 1)].at
-        var turn = (atan2(ahead.x - behind.x, ahead.z - behind.z) - facing) % TURN_RADIANS
-        if (turn > TURN_RADIANS / 2) turn -= TURN_RADIANS
-        if (turn < -TURN_RADIANS / 2) turn += TURN_RADIANS
+        val turn = shortestTurn(facing, atan2(ahead.x - behind.x, ahead.z - behind.z))
         return DashPose(
             footing,
             heading = facing + turn * smoothStep(0.0, TURNS_SECONDS, secondsSinceLeaving),
@@ -86,6 +81,10 @@ internal class Dash(private val steps: List<Footing>, private val facing: Double
             metresRun = metresRun,
         )
     }
+
+    /** How far through a stride or a bound it is, from 0 up to 1. */
+    fun stridePhase(metresRun: Double, stridesPerSecond: Double): Double =
+        metresRun / (metresPerSecond / stridesPerSecond) % 1.0
 }
 
 /** A place on the map: [x] across and [distance] along the walk. */
@@ -146,10 +145,7 @@ internal fun World.dashFrom(
     val distance = waitsAtDistance
     val side = sign(waitsAtOffset)
     val start = Spot(pathCentre(distance) + waitsAtOffset, distance)
-    val pathDirection = atan2(
-        pathCentre(distance + PATH_DIRECTION_METRES) - pathCentre(distance - PATH_DIRECTION_METRES),
-        2 * PATH_DIRECTION_METRES,
-    )
+    val pathDirection = pathDirection(distance)
     val metres = min(metresPerSecond * GONE_AFTER_SECONDS, MOST_RUN_METRES)
     fun wayTurnedBy(moreDegrees: Int): List<Spot> {
         // Turning against the side it's on takes it across the path.
@@ -236,7 +232,8 @@ private fun spotsAlong(route: List<Spot>): List<Spot> {
 }
 
 /** How long an animal takes to run this far, for runs of more than a second. */
-internal fun secondsToRun(metres: Double, metresPerSecond: Double): Double = metres / metresPerSecond + GATHERS_SECONDS
+internal fun secondsToRun(metres: Double, metresPerSecond: Double): Double =
+    metres / metresPerSecond + GETS_UP_TO_SPEED_SECONDS
 
 private fun World.footingAt(spot: Spot, stripStart: Double): Footing {
     val height = drawnGroundHeight(spot.x, spot.distance)

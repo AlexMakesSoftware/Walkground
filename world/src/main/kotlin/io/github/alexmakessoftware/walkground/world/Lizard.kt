@@ -1,20 +1,28 @@
 package io.github.alexmakessoftware.walkground.world
 
-import kotlin.math.max
-import kotlin.math.sin
-
 private const val LIZARD_SEED_ROW = 16
 
 private const val METRES_PER_SECOND = 2.5
 private const val STRIDES_PER_SECOND = 4.5
 private const val ZIGZAG_DEGREES = 0.0
 
-/** Waiting animals start their small movements at different times. */
-private const val MOST_CLOCK_OFFSET_SECONDS = 50.0
+// Amounts of a push-up, from 0 at rest to 1 at its highest.
+private const val FRONT_DOWN = 0.0
+private const val FRONT_RAISED = 1.0
 
-private const val PUSH_UP_SPELL_RATE = 0.8
-private const val PUSH_UP_SPELL_ABOVE = 0.1
-private const val PUSH_UP_RATE = 7.0
+private const val PUSH_UPS_IN_A_ROW = 4
+private const val PUSHES_UP_SECONDS = 0.225
+private const val GOES_DOWN_SECONDS = 0.225
+private const val BETWEEN_PUSH_UPS_SECONDS = 0.45
+private const val RESTS_SECONDS = 4.25
+
+private val PUSH_UPS = AnimationCycle(
+    listOf(
+        Move(FRONT_RAISED, PUSHES_UP_SECONDS),
+        Move(FRONT_DOWN, GOES_DOWN_SECONDS),
+        Pause(BETWEEN_PUSH_UPS_SECONDS),
+    ).repeated(PUSH_UPS_IN_A_ROW) + Pause(RESTS_SECONDS),
+)
 
 enum class Skin(val back: Colour, val belly: Colour, val tail: Colour) {
     GREEN(colourOf(0x5F7A3C), colourOf(0xC9C48A), colourOf(0x6F7F45)),
@@ -32,32 +40,24 @@ data class LizardPose(val dash: DashPose, val wave: Double, val pushUp: Double)
 class Lizard internal constructor(
     internal val dash: Dash,
     val skin: Skin,
+    private val pushUps: AnimationCycle,
     private val clockOffsetSeconds: Double,
     val shadowColours: ShadowColours,
     private val stridesPerSecond: Double = STRIDES_PER_SECOND,
 ) : PathAnimal {
-    override val waitsAt: Point = dash.poseAt(null).footing.at
+    override val waitsAt: Point = dash.waitsAt
 
     override val leavesWithin: Double get() = STARTLE_PROXIMITY_METERS
 
     fun poseAt(moment: AnimalMoment): LizardPose {
         val dashPose = dash.poseAt(moment.secondsSinceLeaving)
-        val stride = dashPose.metresRun / (dash.metresPerSecond / stridesPerSecond) % 1.0
-        val restlessness = (1 - dashPose.running) * moment.restlessness()
+        val restlessness = moment.restlessness(dashPose.running)
         return LizardPose(
             dashPose,
-            wave = stride * TURN_RADIANS,
-            pushUp = restlessness * pushUpAt(moment.seconds + clockOffsetSeconds),
+            wave = dash.stridePhase(dashPose.metresRun, stridesPerSecond) * TURN_RADIANS,
+            pushUp = restlessness * pushUps.amount(moment.seconds + clockOffsetSeconds),
         )
     }
-
-    /** Spells of quick push-ups now and then: 0 when down, up to 1. */
-    private fun pushUpAt(clock: Double): Double =
-        if (sin(clock * PUSH_UP_SPELL_RATE) > PUSH_UP_SPELL_ABOVE) {
-            max(0.0, sin(clock * PUSH_UP_RATE))
-        } else {
-            0.0
-        }
 }
 
 /** Usually null. */
@@ -65,7 +65,7 @@ internal fun World.spawnLizard(
     strip: Int,
     detail: Detail,
     trees: List<Tree>,
-    random: Randomiser = SeededRandom((hashNoise(strip, LIZARD_SEED_ROW, seed) * SEED_RANGE).toInt()),
+    random: Randomiser = randomiserFor(strip, LIZARD_SEED_ROW),
 ): Lizard? {
     if (random.nextFraction() >= chanceOf(PathAnimalKind.LIZARD, strip)) return null
     return createLizard(strip, detail, trees, random)
@@ -79,7 +79,7 @@ internal fun World.createLizard(
     metresPerSecond: Double = METRES_PER_SECOND,
 ): Lizard {
     val skin = Skin.entries[(random.nextFraction() * Skin.entries.size).toInt()]
-    val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
+    val clockOffset = random.nextClockOffsetSeconds()
     val dash = dashAcrossPath(strip, detail, trees, random, metresPerSecond, ZIGZAG_DEGREES)
-    return Lizard(dash, skin, clockOffset, shadowColours(strip, dash.poseAt(null).footing.at))
+    return Lizard(dash, skin, PUSH_UPS, clockOffset, shadowColours(strip, dash.waitsAt))
 }

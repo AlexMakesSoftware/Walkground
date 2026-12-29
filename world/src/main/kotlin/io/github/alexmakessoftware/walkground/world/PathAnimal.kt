@@ -16,6 +16,9 @@ internal const val GONE_AFTER_SECONDS = 14.0
 private const val STILL_WITHIN_METRES = 1.5
 private const val MOVING_BEYOND_METRES = 3.0
 
+/** Waiting animals start their small movements at different times. */
+private const val MOST_CLOCK_OFFSET_SECONDS = 50.0
+
 /** What decides where an animal is and how it holds itself in one frame. */
 class AnimalMoment(
     /** How long the walk has lasted. */
@@ -28,9 +31,16 @@ class AnimalMoment(
     val eye: Point,
 )
 
-/** From 1 with the walker far off to 0 shortly before the animal leaves: how much it moves about while it waits. */
-internal fun AnimalMoment.restlessness(): Double =
-    smoothStep(STILL_WITHIN_METRES, MOVING_BEYOND_METRES, metresUntilItLeaves)
+/**
+ * How much an animal fidgets as it waits: from 1 with the walker far off to 0 shortly before it leaves. [running] is 0
+ * while it waits and 1 at a full run, when it doesn't fidget at all.
+ */
+internal fun AnimalMoment.restlessness(running: Double): Double =
+    (1 - running) * smoothStep(STILL_WITHIN_METRES, MOVING_BEYOND_METRES, metresUntilItLeaves)
+
+/** Added to the time, so that animals don't fidget in step with each other. */
+internal fun Randomiser.nextClockOffsetSeconds(mostSeconds: Double = MOST_CLOCK_OFFSET_SECONDS): Double =
+    nextFraction() * mostSeconds
 
 /**
  * An animal that waits near the path until the walker comes close, then leaves. Positions are as in its strip's mesh.

@@ -10,9 +10,7 @@ private const val STRIP_STARTS_AT_METRES = STRIP * STRIP_METRES
 
 // The settings given to the animals. They're chosen for easy sums, and needn't match the app's.
 private const val METRES_PER_SECOND = 4.0
-private const val BOUNDS_PER_SECOND = 2.0
 private const val STRIDES_PER_SECOND = 2.5
-private const val METRES_PER_BOUND = METRES_PER_SECOND / BOUNDS_PER_SECOND
 private const val METRES_PER_STRIDE = METRES_PER_SECOND / STRIDES_PER_SECOND
 
 private const val LOWEST_ROLL = 0.0
@@ -184,38 +182,15 @@ class DashingAnimalTest {
     private fun assertIsStill(lizard: LizardPose) = assertEquals("push-up", 0.0, lizard.pushUp, EXACTLY)
 
     @Test
-    fun `doesn't fidget as it runs`() {
-        for (seconds in CHECK_TIMES_SECONDS) {
-            assertIsStill(rabbit().poseAt(runningMoment(seconds)))
-            assertIsStill(lizard().poseAt(runningMoment(seconds)))
-        }
-    }
-
-    @Test
-    fun `doesn't fidget in time with others of its kind`() {
-        fun nibblingOf(rabbit: Rabbit) = CHECK_TIMES_SECONDS.map { rabbit.poseAt(waitingMoment(it)).nibbling }
-        fun pushUpsOf(lizard: Lizard) = CHECK_TIMES_SECONDS.map { lizard.poseAt(waitingMoment(it)).pushUp }
-        assertNotEquals(nibblingOf(rabbit(LOWEST_ROLL)), nibblingOf(rabbit(MIDDLE_ROLL)))
-        assertNotEquals(pushUpsOf(lizard(LOWEST_ROLL)), pushUpsOf(lizard(MIDDLE_ROLL)))
-    }
-
-    @Test
-    fun `a rabbit starts a new bound each time it has covered the length of one`() {
-        val anyRabbit = rabbit()
-        val rabbit = Rabbit(
-            anyRabbit.dash, anyRabbit.coat, clockOffsetSeconds = 0.0, anyRabbit.shadowColours, BOUNDS_PER_SECOND,
-        )
-        val wholeBounds = 10
-        val shareOfTheNext = 0.25
-        val pose = rabbit.poseAt(momentAfterRunning((wholeBounds + shareOfTheNext) * METRES_PER_BOUND))
-        assertEquals(shareOfTheNext, pose.bound, EXACTLY)
-    }
-
-    @Test
     fun `a lizard's body bends in a wave that starts again with each stride`() {
         val anyLizard = lizard()
         val lizard = Lizard(
-            anyLizard.dash, anyLizard.skin, clockOffsetSeconds = 0.0, anyLizard.shadowColours, STRIDES_PER_SECOND,
+            anyLizard.dash,
+            anyLizard.skin,
+            pushUps = AnimationCycle(listOf(Move(targetAmount = 1.0, seconds = 1.0))),
+            clockOffsetSeconds = 0.0,
+            anyLizard.shadowColours,
+            STRIDES_PER_SECOND,
         )
         val wholeStrides = 10
         val shareOfTheNext = 0.25

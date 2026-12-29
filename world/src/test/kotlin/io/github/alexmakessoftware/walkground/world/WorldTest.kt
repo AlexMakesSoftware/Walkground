@@ -1,6 +1,7 @@
 package io.github.alexmakessoftware.walkground.world
 
 import kotlin.math.abs
+import kotlin.math.tan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -24,7 +25,32 @@ private val HILL_SEEDS = listOf(0, 1, 3, 7, 1234, -5)
 private val NEAR_STRETCH = -100.0..900.0
 private val FAR_STRETCH = ONE_THOUSAND_KILOMETRES..ONE_THOUSAND_KILOMETRES + 400
 
+/** Only allows for rounding in the sums. */
+private const val EXACTLY = 1e-6
+
 class WorldTest {
+    @Test
+    fun `says which way the path is heading, with left being positive`() {
+        val slantRadians = Math.toRadians(20.0)
+        val metresLeftPerMetreAhead = tan(slantRadians)
+        val headingLeft = ScriptedWorld(pathCentres = { distance -> metresLeftPerMetreAhead * distance })
+        val headingRight = ScriptedWorld(pathCentres = { distance -> -metresLeftPerMetreAhead * distance })
+        val anywhere = 50.0
+        assertEquals(0.0, ScriptedWorld().pathDirection(anywhere), EXACTLY)
+        assertEquals(slantRadians, headingLeft.pathDirection(anywhere), EXACTLY)
+        assertEquals(-slantRadians, headingRight.pathDirection(anywhere), EXACTLY)
+    }
+
+    @Test
+    fun `gives each kind of thing in each strip of each world its own random numbers, the same every time`() {
+        fun firstRoll(seed: Int = 1, strip: Int = 2, seedRow: Int = 3) =
+            GeneratedWorld(seed).randomiserFor(strip, seedRow).nextFraction()
+        assertEquals(firstRoll(), firstRoll(), 0.0)
+        assertNotEquals("another world", firstRoll(), firstRoll(seed = 4))
+        assertNotEquals("another strip", firstRoll(), firstRoll(strip = 4))
+        assertNotEquals("another kind", firstRoll(), firstRoll(seedRow = 4))
+    }
+
     @Test
     fun `is the same every time for the same seed`() {
         val first = GeneratedWorld(1234)

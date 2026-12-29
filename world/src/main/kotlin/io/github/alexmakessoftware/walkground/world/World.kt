@@ -1,11 +1,16 @@
 package io.github.alexmakessoftware.walkground.world
 
+import kotlin.math.atan2
+
 private const val BARENESS_SCALE = 0.022
 private const val BARENESS_NOISE_ROW = 5.0
 private const val BARENESS_SEED_OFFSET = 60
 private const val BIOME_BARENESS_WEIGHT = 0.45
 private const val GRASSY_BELOW = 0.3
 private const val BARE_ABOVE = 0.62
+
+/** The path's direction is taken between this far behind and this far ahead. */
+private const val PATH_DIRECTION_METRES = 2.0
 
 /**
  * The lie of the land and what's on it. Distances are metres walked from the start, and may be negative. Strips are
@@ -44,6 +49,12 @@ interface World {
         cover: GroundCover = groundCoverIn(strip, detail),
     ): PathAnimal?
 }
+
+/** The way the path is heading, in radians to the left of straight ahead. */
+internal fun World.pathDirection(distance: Double): Double = atan2(
+    pathCentre(distance + PATH_DIRECTION_METRES) - pathCentre(distance - PATH_DIRECTION_METRES),
+    2 * PATH_DIRECTION_METRES,
+)
 
 /** 0 is grass, 1 is bare earth. */
 fun World.pathBareness(distance: Double): Double {

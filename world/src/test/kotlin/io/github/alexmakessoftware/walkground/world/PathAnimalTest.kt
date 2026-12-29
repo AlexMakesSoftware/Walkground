@@ -26,8 +26,42 @@ private class BriefAnimal(override val waitsAt: Point) : PathAnimal {
     override val goneAfterSeconds = BRIEFLY
 }
 
+private const val FAR_OFF_METRES = 40.0
+private const val ABOUT_TO_LEAVE_METRES = 0.0
+private const val WAITING = 0.0
+private const val HALF_WAY_TO_A_FULL_RUN = 0.5
+private const val AT_A_FULL_RUN = 1.0
+
 class PathAnimalTest {
     private val animals = PathAnimals()
+
+    private fun momentWithWalker(metresUntilItLeaves: Double) =
+        AnimalMoment(seconds = 0.0, metresUntilItLeaves, secondsSinceLeaving = null, eye = Point(0.0, 0.0, 0.0))
+
+    @Test
+    fun `is restless while the walker is far off, and still when it's about to leave`() {
+        assertEquals(1.0, momentWithWalker(FAR_OFF_METRES).restlessness(WAITING), TOLERANCE)
+        assertEquals(0.0, momentWithWalker(ABOUT_TO_LEAVE_METRES).restlessness(WAITING), TOLERANCE)
+    }
+
+    @Test
+    fun `is less restless the nearer it is to a full run, even with the walker far off`() {
+        val farOff = momentWithWalker(FAR_OFF_METRES)
+        assertEquals(0.5, farOff.restlessness(HALF_WAY_TO_A_FULL_RUN), TOLERANCE)
+        assertEquals(0.0, farOff.restlessness(AT_A_FULL_RUN), TOLERANCE)
+    }
+
+    @Test
+    fun `starts fidgeting at a random time, so that animals aren't in step`() {
+        val mostSeconds = 20.0
+        val quarterRoll = 0.25
+        assertEquals(0.0, FixedRandomiser(0.0).nextClockOffsetSeconds(mostSeconds), TOLERANCE)
+        assertEquals(
+            quarterRoll * mostSeconds,
+            FixedRandomiser(quarterRoll).nextClockOffsetSeconds(mostSeconds),
+            TOLERANCE,
+        )
+    }
 
     /** [x] is to the side of a straight path, [alongStrip] as in the strip's mesh. */
     private fun putAnimal(x: Double = 2.0, alongStrip: Double = 4.0, strip: Int = STRIP): PathAnimal =

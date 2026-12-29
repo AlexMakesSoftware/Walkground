@@ -16,3 +16,7 @@ class SeededRandom(seed: Int) : Randomiser {
         return asFraction(mixed xor (mixed ushr 14))
     }
 }
+
+/** The random numbers for one kind of thing in one strip. Each kind has its own [seedRow]. */
+internal fun World.randomiserFor(strip: Int, seedRow: Int): Randomiser =
+    SeededRandom((hashNoise(strip, seedRow, seed) * SEED_RANGE).toInt())

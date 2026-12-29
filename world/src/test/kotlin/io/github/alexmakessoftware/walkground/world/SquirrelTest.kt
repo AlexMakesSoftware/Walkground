@@ -3,7 +3,6 @@ package io.github.alexmakessoftware.walkground.world
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -27,10 +26,6 @@ private const val BIG_ENOUGH_TO_BLOCK_THE_RUN_METRES = BESIDE_THE_RUN_METRES * 1
 
 private const val LOG_HALF_LENGTH_METRES = 2.5
 
-/** Given to a squirrel made by hand. It's chosen for easy sums, and needn't match the app's. */
-private const val BOUNDS_PER_SECOND = 2.0
-private const val METRES_PER_BOUND = SQUIRREL_METRES_PER_SECOND / BOUNDS_PER_SECOND
-
 private const val MIDDLE_ROLL = 0.5
 private const val HIGH_ROLL = 0.75
 
@@ -47,8 +42,7 @@ private const val CHECKS = 40
 private const val CHECKS_PER_SECOND = 4
 
 /**
- * When the first check is. For a running squirrel, it's counted from when it leaves, and by now it's at a full run.
- * For a waiting one, it's counted from the start of the walk, and any time would do.
+ * When the first check is, counted from the start of the walk. Any time would do.
  */
 private const val FIRST_CHECK_SECONDS = 1.0
 
@@ -254,30 +248,5 @@ class SquirrelTest {
     private fun assertIsStill(squirrel: SquirrelPose) {
         assertEquals("head", 0.0, squirrel.nibble, EXACTLY)
         assertEquals("tail", 0.0, squirrel.flick, EXACTLY)
-    }
-
-    @Test
-    fun `doesn't fidget as it runs`() {
-        for (seconds in CHECK_TIMES_SECONDS) assertIsStill(runningPose(squirrel(), seconds))
-    }
-
-    @Test
-    fun `doesn't nibble in time with other squirrels`() {
-        val one = CHECK_TIMES_SECONDS.map { waitingPose(squirrel(MIDDLE_ROLL), it).nibble }
-        val another = CHECK_TIMES_SECONDS.map { waitingPose(squirrel(HIGH_ROLL), it).nibble }
-        assertNotEquals(one, another)
-    }
-
-    @Test
-    fun `starts a new bound each time it has covered the length of one`() {
-        val any = squirrel()
-        val squirrel = Squirrel(
-            any.dash, any.tree, any.goneAfterSeconds, clockOffsetSeconds = 0.0, any.shadowColours, BOUNDS_PER_SECOND,
-        )
-        val wholeBounds = 10
-        val shareOfTheNext = 0.25
-        val metresRun = (wholeBounds + shareOfTheNext) * METRES_PER_BOUND
-        val pose = runningPose(squirrel, secondsToRun(metresRun, SQUIRREL_METRES_PER_SECOND))
-        assertEquals(shareOfTheNext, pose.bound, EXACTLY)
     }
 }

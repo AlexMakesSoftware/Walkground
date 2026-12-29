@@ -1,7 +1,6 @@
 package io.github.alexmakessoftware.walkground.world
 
 import kotlin.math.hypot
-import kotlin.math.sin
 
 private const val SQUIRREL_SEED_ROW = 14
 
@@ -11,16 +10,36 @@ private const val SHARE_WITH_AN_ESCAPE = 0.8
 internal const val SQUIRREL_METRES_PER_SECOND = 4.5
 private const val BOUNDS_PER_SECOND = 5.0
 
-/** Waiting animals start their small movements at different times. */
-private const val MOST_CLOCK_OFFSET_SECONDS = 50.0
+// Amounts of each movement, from 0 at rest to 1, or -1 the other way, at its furthest.
+private const val HEAD_LEVEL = 0.0
+private const val HEAD_LIFTED = 1.0
+private const val HEAD_DIPPED = -1.0
+private const val TAIL_AT_REST = 0.0
+private const val TAIL_FLICKED = 1.0
 
-/** Quick little nods while it eats, in bursts. */
-private const val NIBBLING_RATE = 17.0
-private const val NIBBLING_BURST_RATE = 1.3
-private const val NIBBLES_ABOVE = -0.2
+private const val NODS = 7
+private const val LIFTS_HEAD_SECONDS = 0.185
+private const val DIPS_HEAD_SECONDS = 0.185
+private const val LEVELS_HEAD_SECONDS = 0.1
+private const val STOPS_NIBBLING_SECONDS = 2.1
 
-private const val FLICK_EVERY_SECONDS = 2.3
-private const val FLICK_LASTS_SECONDS = 0.45
+private val NIBBLING = AnimationCycle(
+    listOf(Move(HEAD_LIFTED, LIFTS_HEAD_SECONDS), Move(HEAD_DIPPED, DIPS_HEAD_SECONDS)).repeated(NODS) +
+        Move(HEAD_LEVEL, LEVELS_HEAD_SECONDS) +
+        Pause(STOPS_NIBBLING_SECONDS),
+)
+
+private const val FLICKS_TAIL_SECONDS = 0.225
+private const val RETURNS_TAIL_SECONDS = 0.225
+private const val RESTS_TAIL_SECONDS = 1.85
+
+private val TAIL_FLICK = AnimationCycle(
+    listOf(
+        Move(TAIL_FLICKED, FLICKS_TAIL_SECONDS),
+        Move(TAIL_AT_REST, RETURNS_TAIL_SECONDS),
+        Pause(RESTS_TAIL_SECONDS),
+    ),
+)
 
 /**
  * Where a squirrel is and how it holds itself. [bound] is how far it is through a bound, from 0 to 1. While it waits,
@@ -41,34 +60,25 @@ class Squirrel internal constructor(
     /** The middle of the tree it hides behind. */
     val tree: Point,
     override val goneAfterSeconds: Double,
+    private val nibbling: AnimationCycle,
+    private val tailFlick: AnimationCycle,
     private val clockOffsetSeconds: Double,
     val shadowColours: ShadowColours,
-    private val boundsPerSecond: Double = BOUNDS_PER_SECOND,
 ) : PathAnimal {
-    override val waitsAt: Point = dash.poseAt(null).footing.at
+    override val waitsAt: Point = dash.waitsAt
     override val leavesWithin = SQUIRREL_LEAVES_WITHIN_METRES
 
     fun poseAt(moment: AnimalMoment): SquirrelPose {
         val dashPose = dash.poseAt(moment.secondsSinceLeaving)
-        val clock = moment.seconds + clockOffsetSeconds
-        val restlessness = (1 - dashPose.running) * moment.restlessness()
+        val clockSeconds = moment.seconds + clockOffsetSeconds
+        val restlessness = moment.restlessness(dashPose.running)
         return SquirrelPose(
             dashPose,
-            bound = dashPose.metresRun / (dash.metresPerSecond / boundsPerSecond) % 1.0,
-            nibble = restlessness * nibbleAt(clock),
-            flick = restlessness * flickAt(clock),
+            bound = dash.stridePhase(dashPose.metresRun, BOUNDS_PER_SECOND),
+            nibble = restlessness * nibbling.amount(clockSeconds),
+            flick = restlessness * tailFlick.amount(clockSeconds),
             hidingLine = if (moment.secondsSinceLeaving == null) null else HidingLine(moment.eye, tree, waitsAt),
         )
-    }
-
-    /** How far up the head and paws are, from -1 to 1. */
-    private fun nibbleAt(clock: Double): Double =
-        if (sin(clock * NIBBLING_BURST_RATE) > NIBBLES_ABOVE) sin(clock * NIBBLING_RATE) else 0.0
-
-    /** A short flick of the tail now and then: 0 at rest, up to 1. */
-    private fun flickAt(clock: Double): Double {
-        val into = clock.mod(FLICK_EVERY_SECONDS)
-        return if (into < FLICK_LASTS_SECONDS) sin(into / FLICK_LASTS_SECONDS * TURN_RADIANS / 2) else 0.0
     }
 }
 
@@ -77,7 +87,7 @@ internal fun World.spawnSquirrel(
     strip: Int,
     trees: List<Tree>,
     cover: GroundCover,
-    random: Randomiser = SeededRandom((hashNoise(strip, SQUIRREL_SEED_ROW, seed) * SEED_RANGE).toInt()),
+    random: Randomiser = randomiserFor(strip, SQUIRREL_SEED_ROW),
 ): Squirrel? {
     if (random.nextFraction() >= chanceOf(PathAnimalKind.SQUIRREL, strip) / SHARE_WITH_AN_ESCAPE) return null
     return createSquirrel(strip, trees, cover, random)
@@ -91,7 +101,7 @@ internal fun World.createSquirrel(
     random: Randomiser,
 ): Squirrel? {
     val facing = random.nextFraction() * TURN_RADIANS
-    val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
+    val clockOffset = random.nextClockOffsetSeconds()
     val stripStart = strip * STRIP_METRES
     val treeObstacles = trees.map { asObstacle(it, it.position - Point(0.0, 0.0, stripStart)) }
     // It can run through grass and flowers.
@@ -104,8 +114,10 @@ internal fun World.createSquirrel(
         dash,
         escape.tree,
         goneAfterSeconds = secondsToRun(metres, SQUIRREL_METRES_PER_SECOND),
+        NIBBLING,
+        TAIL_FLICK,
         clockOffset,
-        shadowColours(strip, dash.poseAt(null).footing.at),
+        shadowColours(strip, dash.waitsAt),
     )
 }
 

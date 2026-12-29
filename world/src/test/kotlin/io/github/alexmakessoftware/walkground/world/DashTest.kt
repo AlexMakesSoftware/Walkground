@@ -148,12 +148,21 @@ class DashTest {
     }
 
     @Test
-    fun `turns the shorter way round to face where it's going`() {
-        val nearlyFullTurn = TURN_RADIANS * 0.9
-        val run = ScriptedWorld().planRun(waitsAtOffset = -WAITS_METRES_FROM_PATH, facing = nearlyFullTurn)
-        val fullTurnAndThenTheRun = TURN_RADIANS + Math.toRadians(TURN_DEGREES)
-        assertEquals(nearlyFullTurn, run.poseAt(0.0).heading, EXACTLY)
-        assertEquals(fullTurnAndThenTheRun, run.poseAt(WELL_UNDER_WAY_SECONDS).heading, EXACTLY)
+    fun `turns from the way it waited to face where it's going`() {
+        val facingLeft = TURN_RADIANS / 4
+        val run = ScriptedWorld().planRun(waitsAtOffset = -WAITS_METRES_FROM_PATH, facing = facingLeft)
+        assertEquals(facingLeft, run.poseAt(0.0).heading, EXACTLY)
+        assertEquals(Math.toRadians(TURN_DEGREES), run.poseAt(WELL_UNDER_WAY_SECONDS).heading, EXACTLY)
+    }
+
+    @Test
+    fun `starts a new stride each time it has covered the length of one`() {
+        val stridesPerSecond = 2.0
+        val metresPerStride = METRES_PER_SECOND / stridesPerSecond
+        val wholeStrides = 10
+        val shareOfTheNext = 0.25
+        val metresRun = (wholeStrides + shareOfTheNext) * metresPerStride
+        assertEquals(shareOfTheNext, ScriptedWorld().planRun().stridePhase(metresRun, stridesPerSecond), EXACTLY)
     }
 
     @Test

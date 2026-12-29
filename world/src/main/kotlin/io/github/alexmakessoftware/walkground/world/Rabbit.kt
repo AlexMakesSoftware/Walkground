@@ -1,22 +1,44 @@
 package io.github.alexmakessoftware.walkground.world
 
-import kotlin.math.sin
-
 private const val RABBIT_SEED_ROW = 15
 
 private const val METRES_PER_SECOND = 6.0
 private const val BOUNDS_PER_SECOND = 4.5
 private const val ZIGZAG_DEGREES = 25.0
 
-/** Waiting animals start their small movements at different times. */
-private const val MOST_CLOCK_OFFSET_SECONDS = 50.0
+// Amounts of each movement, from 0 at rest to 1 at its furthest.
+private const val HEAD_UP = 0.0
+private const val HEAD_DOWN = 1.0
+private const val EAR_AT_REST = 0.0
+private const val EAR_FLICKED = 1.0
 
-private const val NIBBLING_RATE = 0.9
-private const val NIBBLES_FROM = -0.2
-private const val NIBBLES_FULLY = 0.5
+private const val LOWERS_HEAD_SECONDS = 0.8
+private const val KEEPS_HEAD_DOWN_SECONDS = 2.3
+private const val RAISES_HEAD_SECONDS = 0.8
+private const val KEEPS_HEAD_UP_SECONDS = 3.1
 
-private const val TWITCH_EVERY_SECONDS = 3.1
-private const val TWITCH_LASTS_SECONDS = 0.35
+private val NIBBLING = AnimationCycle(
+    listOf(
+        Move(HEAD_DOWN, LOWERS_HEAD_SECONDS),
+        Pause(KEEPS_HEAD_DOWN_SECONDS),
+        Move(HEAD_UP, RAISES_HEAD_SECONDS),
+        Pause(KEEPS_HEAD_UP_SECONDS),
+    ),
+)
+
+private const val FLICKS_EAR_OUT_SECONDS = 0.175
+private const val FLICKS_EAR_BACK_SECONDS = 0.175
+private const val RESTS_EAR_SECONDS = 2.75
+
+private val EAR_TWITCH = AnimationCycle(
+    listOf(
+        Move(EAR_FLICKED, FLICKS_EAR_OUT_SECONDS),
+        Move(EAR_AT_REST, FLICKS_EAR_BACK_SECONDS),
+        Pause(RESTS_EAR_SECONDS),
+    ),
+)
+
+/** One ear twitches this long before the time it's given, and the other this long after. */
 private const val TWITCH_APART_SECONDS = 0.7
 
 enum class Coat(val back: Colour, val belly: Colour, val tail: Colour) {
@@ -40,31 +62,26 @@ data class RabbitPose(
 class Rabbit internal constructor(
     internal val dash: Dash,
     val coat: Coat,
+    private val nibbling: AnimationCycle,
+    private val earTwitch: AnimationCycle,
     private val clockOffsetSeconds: Double,
     val shadowColours: ShadowColours,
-    private val boundsPerSecond: Double = BOUNDS_PER_SECOND,
 ) : PathAnimal {
-    override val waitsAt: Point = dash.poseAt(null).footing.at
+    override val waitsAt: Point = dash.waitsAt
 
     override val leavesWithin: Double get() = STARTLE_PROXIMITY_METERS
 
     fun poseAt(moment: AnimalMoment): RabbitPose {
         val dashPose = dash.poseAt(moment.secondsSinceLeaving)
-        val clock = moment.seconds + clockOffsetSeconds
-        val restlessness = (1 - dashPose.running) * moment.restlessness()
+        val clockSeconds = moment.seconds + clockOffsetSeconds
+        val restlessness = moment.restlessness(dashPose.running)
         return RabbitPose(
             dashPose,
-            bound = dashPose.metresRun / (dash.metresPerSecond / boundsPerSecond) % 1.0,
-            nibbling = restlessness * smoothStep(NIBBLES_FROM, NIBBLES_FULLY, sin(clock * NIBBLING_RATE)),
-            leftEarTwitch = restlessness * twitching(clock + TWITCH_APART_SECONDS),
-            rightEarTwitch = restlessness * twitching(clock - TWITCH_APART_SECONDS),
+            bound = dash.stridePhase(dashPose.metresRun, BOUNDS_PER_SECOND),
+            nibbling = restlessness * nibbling.amount(clockSeconds),
+            leftEarTwitch = restlessness * earTwitch.amount(clockSeconds + TWITCH_APART_SECONDS),
+            rightEarTwitch = restlessness * earTwitch.amount(clockSeconds - TWITCH_APART_SECONDS),
         )
-    }
-
-    /** A short flick of an ear now and then: 0 at rest, up to 1. */
-    private fun twitching(clock: Double): Double {
-        val into = clock.mod(TWITCH_EVERY_SECONDS)
-        return if (into < TWITCH_LASTS_SECONDS) sin(into / TWITCH_LASTS_SECONDS * TURN_RADIANS / 2) else 0.0
     }
 }
 
@@ -73,7 +90,7 @@ internal fun World.spawnRabbit(
     strip: Int,
     detail: Detail,
     trees: List<Tree>,
-    random: Randomiser = SeededRandom((hashNoise(strip, RABBIT_SEED_ROW, seed) * SEED_RANGE).toInt()),
+    random: Randomiser = randomiserFor(strip, RABBIT_SEED_ROW),
 ): Rabbit? {
     if (random.nextFraction() >= chanceOf(PathAnimalKind.RABBIT, strip)) return null
     return createRabbit(strip, detail, trees, random)
@@ -87,7 +104,7 @@ internal fun World.createRabbit(
     metresPerSecond: Double = METRES_PER_SECOND,
 ): Rabbit {
     val coat = Coat.entries[(random.nextFraction() * Coat.entries.size).toInt()]
-    val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
+    val clockOffset = random.nextClockOffsetSeconds()
     val dash = dashAcrossPath(strip, detail, trees, random, metresPerSecond, ZIGZAG_DEGREES)
-    return Rabbit(dash, coat, clockOffset, shadowColours(strip, dash.poseAt(null).footing.at))
+    return Rabbit(dash, coat, NIBBLING, EAR_TWITCH, clockOffset, shadowColours(strip, dash.waitsAt))
 }

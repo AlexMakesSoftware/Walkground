@@ -252,17 +252,6 @@ class PathBirdTest {
     }
 
     @Test
-    fun `turns the shorter way round to face where it's flying`() {
-        val nearlyFullTurn = TURN_RADIANS * 0.9
-        val slightTurn = TURN_RADIANS * 0.1
-        val turnsLeft = birdMadeByHand(facing = nearlyFullTurn, flightHeading = slightTurn)
-        val turnsRight = birdMadeByHand(facing = slightTurn, flightHeading = nearlyFullTurn)
-        val shorterWay = slightTurn + (TURN_RADIANS - nearlyFullTurn)
-        assertEquals(nearlyFullTurn + shorterWay, turnsLeft.poseAfter(WELL_UNDER_WAY_SECONDS).heading, EXACTLY)
-        assertEquals(slightTurn - shorterWay, turnsRight.poseAfter(WELL_UNDER_WAY_SECONDS).heading, EXACTLY)
-    }
-
-    @Test
     fun `beats its wings at the rate it's given`() {
         val bird = birdMadeByHand()
         val beforeRadians = bird.poseAfter(WELL_UNDER_WAY_SECONDS).wingbeat
