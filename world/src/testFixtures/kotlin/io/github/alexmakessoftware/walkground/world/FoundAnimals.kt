@@ -5,9 +5,9 @@ private val STRIPS = 0 until 200
 class Found(val world: World, val strip: Int, val animal: PathAnimal)
 
 /** Looks no further than it's asked to. */
-private fun found(seeds: IntRange, find: World.(Int) -> PathAnimal?): Sequence<Found> =
+private fun found(seeds: IntRange, find: GeneratedWorld.(Int) -> PathAnimal?): Sequence<Found> =
     seeds.asSequence().flatMap { seed ->
-        val world = World(seed)
+        val world = GeneratedWorld(seed)
         STRIPS.asSequence().mapNotNull { strip -> world.find(strip)?.let { Found(world, strip, it) } }
     }
 

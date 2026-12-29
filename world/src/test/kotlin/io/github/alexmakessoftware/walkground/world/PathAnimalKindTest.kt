@@ -23,7 +23,7 @@ class PathAnimalKindTest {
     fun `shares 1 chance in 3 among the kinds that live in the strip's biome`() {
         val biomesSeen = mutableSetOf<Biome>()
         for (seed in 0 until 100) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in 0 until 100) {
                 val biome = world.biomesAt(strip * STRIP_METRES).mostly
                 biomesSeen.add(biome)

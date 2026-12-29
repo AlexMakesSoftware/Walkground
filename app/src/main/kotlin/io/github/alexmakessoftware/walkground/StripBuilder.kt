@@ -5,9 +5,6 @@ import io.github.alexmakessoftware.walkground.world.Mesh
 import io.github.alexmakessoftware.walkground.world.PathAnimal
 import io.github.alexmakessoftware.walkground.world.World
 import io.github.alexmakessoftware.walkground.world.buildStrip
-import io.github.alexmakessoftware.walkground.world.groundCoverIn
-import io.github.alexmakessoftware.walkground.world.spawnAnimal
-import io.github.alexmakessoftware.walkground.world.treesIn
 import java.util.concurrent.Executors
 
 private const val THREAD_NAME = "StripBuilder"

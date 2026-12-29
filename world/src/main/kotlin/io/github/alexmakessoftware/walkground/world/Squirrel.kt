@@ -72,9 +72,19 @@ class Squirrel internal constructor(
 }
 
 /** Usually null. */
-internal fun World.spawnSquirrel(strip: Int, trees: List<Tree>, cover: GroundCover): Squirrel? {
+internal fun GeneratedWorld.spawnSquirrel(strip: Int, trees: List<Tree>, cover: GroundCover): Squirrel? {
     val random = SeededRandom((hashNoise(strip, SQUIRREL_SEED_ROW, seed) * SEED_RANGE).toInt())
     if (random.nextFraction() >= chanceOf(PathAnimalKind.SQUIRREL, strip) / SHARE_WITH_AN_ESCAPE) return null
+    return createSquirrel(strip, trees, cover, random)
+}
+
+/** Null when there's nowhere for it to escape to. */
+internal fun World.createSquirrel(
+    strip: Int,
+    trees: List<Tree>,
+    cover: GroundCover,
+    random: Randomiser,
+): Squirrel? {
     val facing = random.nextFraction() * TURN_RADIANS
     val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
     val stripStart = strip * STRIP_METRES

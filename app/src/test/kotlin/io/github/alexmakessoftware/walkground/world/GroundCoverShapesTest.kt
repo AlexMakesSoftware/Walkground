@@ -17,7 +17,7 @@ private val STRIPS = 0 until 100
 class GroundCoverShapesTest {
     @Test
     fun `draws a log where it lies`() {
-        val logs = STRIPS.mapNotNull { World(SEED).groundCoverIn(it, Detail.LOW).log }
+        val logs = STRIPS.mapNotNull { GeneratedWorld(SEED).groundCoverIn(it, Detail.LOW).log }
         assertTrue(logs.isNotEmpty())
         for (log in logs) {
             val corners = Mesh().also { it.addLogToMesh(log) }.corners

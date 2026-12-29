@@ -61,7 +61,7 @@ class DashingAnimalTest {
     @Test
     fun `is the same every time for the same seed and strip`() {
         for (one in rabbits + lizards) {
-            val again = World(one.world.seed)
+            val again = GeneratedWorld(one.world.seed)
             val animal = if (one.animal is Rabbit) {
                 again.spawnRabbit(one.strip, Detail.LOW, again.treesIn(one.strip, Detail.LOW))!!
             } else {
@@ -94,7 +94,7 @@ class DashingAnimalTest {
 
     @Test
     fun `is usually not there`() {
-        val world = World(7)
+        val world = GeneratedWorld(7)
         fun spawnRabbit(strip: Int, detail: Detail) = world.spawnRabbit(strip, detail, world.treesIn(strip, detail))
         val without = (0 until 100).filter { spawnRabbit(it, Detail.LOW) == null }
         assertTrue(without.size > 90)

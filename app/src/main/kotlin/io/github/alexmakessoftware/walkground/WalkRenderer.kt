@@ -20,6 +20,7 @@ import io.github.alexmakessoftware.walkground.world.buildMountains
 import io.github.alexmakessoftware.walkground.world.cameraAt
 import io.github.alexmakessoftware.walkground.world.clouds
 import io.github.alexmakessoftware.walkground.world.fieldOfView
+import io.github.alexmakessoftware.walkground.world.lookAt
 import io.github.alexmakessoftware.walkground.world.minus
 import io.github.alexmakessoftware.walkground.world.nextStripToBuild
 import io.github.alexmakessoftware.walkground.world.positionAt

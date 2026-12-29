@@ -50,7 +50,7 @@ class MushroomsTest {
         var strips = 0
         var clusters = 0
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in STRIPS) {
                 if (!biomesAlong(world, strip).all { it.mushrooms }) continue
                 strips++
@@ -64,7 +64,7 @@ class MushroomsTest {
     fun `never turn up in the other biomes`() {
         var strips = 0
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in STRIPS) {
                 if (biomesAlong(world, strip).any { it.mushrooms }) continue
                 strips++
@@ -79,7 +79,7 @@ class MushroomsTest {
         val sizes = mutableSetOf<Int>()
         val sides = mutableSetOf<Boolean>()
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in STRIPS) {
                 val cluster = world.mushroomsIn(strip)
                 if (cluster.isEmpty()) continue
@@ -112,7 +112,7 @@ class MushroomsTest {
     fun `have one cap colour to a cluster`() {
         val seen = mutableSetOf<Colour>()
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in STRIPS) {
                 val colours = world.mushroomsIn(strip).map { it.colour }.toSet()
                 assertTrue("seed $seed, strip $strip: $colours", colours.size <= 1)
@@ -124,8 +124,8 @@ class MushroomsTest {
 
     @Test
     fun `are always the same for the same seed and strip`() {
-        val clusters = STRIPS.map { World(7).mushroomsIn(it) }
+        val clusters = STRIPS.map { GeneratedWorld(7).mushroomsIn(it) }
         assertTrue(clusters.any { it.isNotEmpty() })
-        assertEquals(clusters, STRIPS.map { World(7).mushroomsIn(it) })
+        assertEquals(clusters, STRIPS.map { GeneratedWorld(7).mushroomsIn(it) })
     }
 }

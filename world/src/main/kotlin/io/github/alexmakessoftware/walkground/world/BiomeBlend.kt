@@ -9,4 +9,4 @@ data class BiomeBlend(val from: Biome, val to: Biome, val progress: Double)
 val BiomeBlend.mostly: Biome get() = if (progress < HALFWAY) from else to
 
 /** One of the two biomes, the further into the blend the likelier it is [BiomeBlend.to]. */
-fun BiomeBlend.pick(random: SeededRandom): Biome = if (random.nextFraction() < progress) to else from
+fun BiomeBlend.pick(random: Randomiser): Biome = if (random.nextFraction() < progress) to else from

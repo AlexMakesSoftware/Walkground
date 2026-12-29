@@ -20,16 +20,4 @@ fun nextStripToBuild(distance: Double, held: Set<Int>): Int? {
     return stripsAround(distance).filter { it !in held }.minByOrNull { abs(it - own) }
 }
 
-private fun stripAt(distance: Double): Int = floor(distance / STRIP_METRES).toInt()
-
-/** The animal waiting on a strip, usually null. The first kind to turn up is the only one. */
-fun World.spawnAnimal(
-    strip: Int,
-    detail: Detail,
-    trees: List<Tree> = treesIn(strip, detail),
-    cover: GroundCover = groundCoverIn(strip, detail),
-): PathAnimal? =
-    spawnBird(strip, cover)
-        ?: spawnSquirrel(strip, trees, cover)
-        ?: spawnRabbit(strip, detail, trees)
-        ?: spawnLizard(strip, detail, trees)
+internal fun stripAt(distance: Double): Int = floor(distance / STRIP_METRES).toInt()

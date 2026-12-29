@@ -47,7 +47,7 @@ class CameraTest {
     fun `puts a point straight ahead in the middle, one to the right on the right and one above in the upper half`() {
         for (view in listOf(PORTRAIT, LANDSCAPE)) {
             for (distance in listOf(-16.0, 0.0, 100.0, 500.0)) {
-                val camera = World(1).cameraAt(distance)
+                val camera = GeneratedWorld(1).cameraAt(distance)
                 val ahead = camera.forward * METRES_AHEAD
                 // Worked out from the way the camera faces, so that a mirrored Camera.right is caught.
                 val toTheRight = Point(-camera.forward.z, 0.0, camera.forward.x)
@@ -76,7 +76,7 @@ class CameraTest {
 
     @Test
     fun `moves the head across and up without turning it`() {
-        val camera = World(1).cameraAt(100.0)
+        val camera = GeneratedWorld(1).cameraAt(100.0)
         val shifted = camera.shiftedBy(HeadShift(across = 0.3, up = 0.2))
         val position = camera.position
         val right = camera.right

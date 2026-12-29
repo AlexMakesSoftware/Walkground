@@ -26,7 +26,7 @@ class StripTest {
     @Test
     fun `keeps tree trunks off the path`() {
         for (seed in 0 until 60) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in -2..20) {
                 for (tree in world.treesIn(strip, Detail.HIGH)) {
                     val offset = abs(tree.position.x - world.pathCentre(tree.position.z))
@@ -42,7 +42,7 @@ class StripTest {
     fun `grows trees only in biomes that have them, and only of kinds the biome has`() {
         val biomesPassed = mutableSetOf<Biome>()
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in STRIPS_OF_A_LONG_WALK) {
                 for (tree in world.treesIn(strip, Detail.MEDIUM)) {
                     val here = world.biomesAt(tree.position.z)
@@ -91,7 +91,9 @@ class StripTest {
     fun `has the same animal every time for the same seed, strip and detail`() {
         for (detail in Detail.entries) {
             fun kindsAndPlaces() =
-                FEW_STRIPS.map { strip -> World(7).spawnAnimal(strip, detail)?.let { it::class to it.waitsAt } }
+                FEW_STRIPS.map { strip ->
+                    GeneratedWorld(7).spawnAnimal(strip, detail)?.let { it::class to it.waitsAt }
+                }
             assertTrue(kindsAndPlaces().any { it != null })
             assertEquals(kindsAndPlaces(), kindsAndPlaces())
         }
@@ -100,7 +102,7 @@ class StripTest {
     @Test
     fun `has a bird before a squirrel, and a squirrel before a rabbit`() {
         val candidates = (0 until 100).asSequence().flatMap { seed ->
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             (0 until 100).asSequence().map { strip -> Candidates(world, strip) }
         }
         assertTrue(candidates.first { it.squirrel != null && it.bird != null }.chosen is PathBird)
@@ -108,7 +110,7 @@ class StripTest {
     }
 
     /** Every animal that could wait on a strip, and the one that does. */
-    private class Candidates(world: World, strip: Int) {
+    private class Candidates(world: GeneratedWorld, strip: Int) {
         private val trees by lazy { world.treesIn(strip, Detail.LOW) }
         private val cover by lazy { world.groundCoverIn(strip, Detail.LOW) }
         val bird by lazy { world.spawnBird(strip, cover) }

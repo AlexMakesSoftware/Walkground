@@ -23,8 +23,7 @@ private val CAP_COLOURS = listOf(colourOf(0xC23B2A), colourOf(0x8A5A36), colourO
 /** [position] is where its foot is, as in its strip's mesh. [colour] is its cap's. [seed] decides its shape. */
 data class Mushroom(val position: Point, val height: Double, val colour: Colour, val seed: Int)
 
-/** Now and then one cluster of mushrooms beside the path, but usually none. */
-fun World.mushroomsIn(strip: Int): List<Mushroom> {
+internal fun GeneratedWorld.spawnMushrooms(strip: Int): List<Mushroom> {
     val random = SeededRandom((hashNoise(strip, MUSHROOM_SEED_ROW, seed) * SEED_RANGE).toInt())
     if (random.nextFraction() >= CLUSTER_CHANCE) return emptyList()
     val stripStart = strip * STRIP_METRES

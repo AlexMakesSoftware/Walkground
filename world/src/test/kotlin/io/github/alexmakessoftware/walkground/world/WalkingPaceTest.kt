@@ -49,7 +49,7 @@ class WalkingPaceTest {
     @Test
     fun `walks at the chosen speed on level ground`() {
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             assertEquals(LEVEL_SPEED, world.firstSpeedAt(world.levelDistance()), TOLERANCE)
         }
     }
@@ -57,7 +57,7 @@ class WalkingPaceTest {
     @Test
     fun `is slower uphill and faster downhill, never by more than a fifth`() {
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             var climbs = 0
             var descents = 0
             for (distance in world.distances()) {
@@ -78,9 +78,20 @@ class WalkingPaceTest {
     }
 
     @Test
+    fun `changes by 12 percent on a steady slope of 22 and a half percent`() {
+        // Three quarters of a strong slope, 0.3, gives 0.75 / hypot(1, 0.75) = 0.6 of the most, a fifth.
+        val uphill = ScriptedWorld(pathHeights = { distance -> 0.225 * distance })
+        val downhill = ScriptedWorld(pathHeights = { distance -> -0.225 * distance })
+        fun speedIn(world: World) =
+            WalkingPace(world).speedAfter(FRAME_SECONDS, distance = 100.0, levelSpeed = 1.0, changesOnHills = true)
+        assertEquals(0.88, speedIn(uphill), TOLERANCE)
+        assertEquals(1.12, speedIn(downhill), TOLERANCE)
+    }
+
+    @Test
     fun `changes more the steeper the slope`() {
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             val speeds = world.distances().sortedBy { world.broadSlope(it) }.map { world.firstSpeedAt(it) }
             assertTrue(speeds.zipWithNext().all { (gentler, steeper) -> steeper <= gentler })
         }
@@ -88,13 +99,13 @@ class WalkingPaceTest {
 
     @Test
     fun `keeps the chosen speed on a hill when the setting is off`() {
-        val world = World(SEEDS.first())
+        val world = GeneratedWorld(SEEDS.first())
         assertEquals(LEVEL_SPEED, world.firstSpeedAt(world.steepestClimb(), changesOnHills = false), TOLERANCE)
     }
 
     @Test
     fun `settles at the chosen speed when the setting is turned off`() {
-        val world = World(SEEDS.first())
+        val world = GeneratedWorld(SEEDS.first())
         val climb = world.steepestClimb()
         val pace = WalkingPace(world)
         var speed = pace.speedAfter(FRAME_SECONDS, climb, LEVEL_SPEED, changesOnHills = true)
@@ -104,7 +115,7 @@ class WalkingPaceTest {
 
     @Test
     fun `builds up to a change when the setting is turned on or off`() {
-        val world = World(SEEDS.first())
+        val world = GeneratedWorld(SEEDS.first())
         val climb = world.steepestClimb()
         for (turnedOn in listOf(true, false)) {
             val pace = WalkingPace(world)
@@ -121,7 +132,7 @@ class WalkingPaceTest {
     @Test
     fun `changes speed smoothly along the walk`() {
         for (seed in SEEDS) {
-            val pace = WalkingPace(World(seed))
+            val pace = WalkingPace(GeneratedWorld(seed))
             var distance = 0.0
             var last = pace.speedAfter(FRAME_SECONDS, distance, LEVEL_SPEED, changesOnHills = true)
             repeat(FRAMES_TO_SETTLE * 10) {

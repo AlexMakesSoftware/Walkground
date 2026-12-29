@@ -68,9 +68,13 @@ class Rabbit internal constructor(
 }
 
 /** Usually null. */
-internal fun World.spawnRabbit(strip: Int, detail: Detail, trees: List<Tree>): Rabbit? {
+internal fun GeneratedWorld.spawnRabbit(strip: Int, detail: Detail, trees: List<Tree>): Rabbit? {
     val random = SeededRandom((hashNoise(strip, RABBIT_SEED_ROW, seed) * SEED_RANGE).toInt())
     if (random.nextFraction() >= chanceOf(PathAnimalKind.RABBIT, strip)) return null
+    return createRabbit(strip, detail, trees, random)
+}
+
+internal fun World.createRabbit(strip: Int, detail: Detail, trees: List<Tree>, random: Randomiser): Rabbit {
     val coat = Coat.entries[(random.nextFraction() * Coat.entries.size).toInt()]
     val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
     val dash = dashAcrossPath(strip, detail, trees, random, METRES_PER_SECOND, ZIGZAG_DEGREES)

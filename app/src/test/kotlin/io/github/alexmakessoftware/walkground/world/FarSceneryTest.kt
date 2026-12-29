@@ -19,7 +19,7 @@ class FarSceneryTest {
     @Test
     fun `never lets foothills turn white, and keeps snow heights in range`() {
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             assertTrue(foothills(world).extras().all { it == FOOTHILL_SNOW_HEIGHT })
             assertTrue(mountains(world).extras().all { it in SNOW_HEIGHTS })
         }
@@ -28,7 +28,7 @@ class FarSceneryTest {
     @Test
     fun `makes only real numbers`() {
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             val clouds = world.clouds()
             assertEquals(CLOUDS, clouds.size)
             for (mesh in listOf(mountains(world), foothills(world)) + clouds.map { it.mesh }) {
@@ -39,7 +39,7 @@ class FarSceneryTest {
 
     @Test
     fun `builds the same into a used mesh`() {
-        val world = World(7)
+        val world = GeneratedWorld(7)
         val used = foothills(world)
         used.clear()
         world.buildMountains(used)

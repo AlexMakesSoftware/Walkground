@@ -50,8 +50,7 @@ val Tree.trunkRadius: Double
         TreeKind.BIRCH -> BIRCH_TRUNK_FOOT
     }
 
-/** The trees standing in one strip. Strips are numbered from the start of the walk and may be negative. */
-fun World.treesIn(strip: Int, detail: Detail): List<Tree> {
+internal fun GeneratedWorld.spawnTrees(strip: Int, detail: Detail): List<Tree> {
     val random = SeededRandom((hashNoise(strip, TREE_SEED_ROW, seed) * SEED_RANGE).toInt())
     val trees = mutableListOf<Tree>()
     repeat((TREE_TRIES * detail.plantMultiplier).roundToInt()) {
@@ -76,7 +75,7 @@ fun World.treesIn(strip: Int, detail: Detail): List<Tree> {
     return trees
 }
 
-private fun World.isClearing(x: Double, distance: Double, random: SeededRandom): Boolean =
+private fun World.isClearing(x: Double, distance: Double, random: Randomiser): Boolean =
     valueNoise(x * CLEARING_SCALE, distance * CLEARING_SCALE, seed + CLEARING_SEED_OFFSET) <
         LEAST_CLEARING + random.nextFraction() * CLEARING_RANGE
 

@@ -18,12 +18,12 @@ class FoundSquirrel(val world: World, val strip: Int, val detail: Detail, val sq
     }
 }
 
-fun squirrelOf(world: World, strip: Int, detail: Detail): Squirrel? =
+fun squirrelOf(world: GeneratedWorld, strip: Int, detail: Detail): Squirrel? =
     world.spawnSquirrel(strip, world.treesIn(strip, detail), world.groundCoverIn(strip, detail))
 
 /** Looks no further than it's asked to. */
 fun squirrelsIn(seeds: IntRange): Sequence<FoundSquirrel> = seeds.asSequence().flatMap { seed ->
-    val world = World(seed)
+    val world = GeneratedWorld(seed)
     val detail = Detail.entries[seed % Detail.entries.size]
     (0 until 100).asSequence().mapNotNull { strip ->
         squirrelOf(world, strip, detail)?.let { FoundSquirrel(world, strip, detail, it) }

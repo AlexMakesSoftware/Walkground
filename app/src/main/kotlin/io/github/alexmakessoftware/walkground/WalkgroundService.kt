@@ -4,7 +4,7 @@ import android.hardware.display.DisplayManager
 import android.service.wallpaper.WallpaperService
 import android.view.Display
 import android.view.SurfaceHolder
-import io.github.alexmakessoftware.walkground.world.World
+import io.github.alexmakessoftware.walkground.world.GeneratedWorld
 import kotlin.random.Random
 
 private const val MAX_FRAMES_PER_SECOND = 30
@@ -27,7 +27,7 @@ class WalkgroundService : WallpaperService() {
         private var renderThread: RenderThread?
 
         init {
-            val newRenderer = WalkRenderer(World(seed = Random.nextInt(SEED_COUNT)), savedSettings.read())
+            val newRenderer = WalkRenderer(GeneratedWorld(seed = Random.nextInt(SEED_COUNT)), savedSettings.read())
             renderer = newRenderer
             renderThread = RenderThread(
                 newRenderer,

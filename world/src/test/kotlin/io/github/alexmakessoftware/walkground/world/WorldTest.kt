@@ -27,8 +27,8 @@ private val FAR_STRETCH = ONE_THOUSAND_KILOMETRES..ONE_THOUSAND_KILOMETRES + 400
 class WorldTest {
     @Test
     fun `is the same every time for the same seed`() {
-        val first = World(1234)
-        val second = World(1234)
+        val first = GeneratedWorld(1234)
+        val second = GeneratedWorld(1234)
         for (distance in listOf(-16.0, 0.0, 170.0, 5000.0)) {
             assertEquals(first.groundHeight(9.0, distance), second.groundHeight(9.0, distance), 0.0)
             assertEquals(first.lookAt(distance), second.lookAt(distance))
@@ -37,13 +37,13 @@ class WorldTest {
 
     @Test
     fun `differs from seed to seed`() {
-        assertNotEquals(World(1).pathCentre(50.0), World(2).pathCentre(50.0))
-        assertNotEquals(World(1).groundHeight(30.0, 50.0), World(2).groundHeight(30.0, 50.0))
+        assertNotEquals(GeneratedWorld(1).pathCentre(50.0), GeneratedWorld(2).pathCentre(50.0))
+        assertNotEquals(GeneratedWorld(1).groundHeight(30.0, 50.0), GeneratedWorld(2).groundHeight(30.0, 50.0))
     }
 
     @Test
     fun `keeps the middle of the path level from side to side`() {
-        val world = World(7)
+        val world = GeneratedWorld(7)
         for (distance in listOf(-16.0, 0.0, 333.3, ONE_THOUSAND_KILOMETRES)) {
             for (offset in listOf(-0.8, -0.3, 0.0, 0.5, 0.8)) {
                 assertEquals(world.pathHeight(distance), world.groundHeight(offset, distance), 0.0)
@@ -54,7 +54,7 @@ class WorldTest {
     @Test
     fun `never makes the path too steep`() {
         for (seed in HILL_SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (start in listOf(0.0, ONE_THOUSAND_KILOMETRES)) {
                 for (step in 0 until (HILL_STRETCH_METRES / SLOPE_STEP_METRES).toInt()) {
                     val distance = start + step * SLOPE_STEP_METRES
@@ -68,7 +68,7 @@ class WorldTest {
     @Test
     fun `rises and falls more than the long waves can`() {
         for (seed in HILL_SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             val heights = (0..HILL_STRETCH_METRES.toInt()).map { world.pathHeight(it.toDouble()) }
             val rise = heights.max() - heights.min()
             assertTrue("seed $seed rises $rise m", rise > MOST_THE_WAVES_RISE_METRES)
@@ -77,7 +77,7 @@ class WorldTest {
 
     @Test
     fun `has no sudden jumps in the ground along the walk`() {
-        val world = World(3)
+        val world = GeneratedWorld(3)
         for (stretch in listOf(NEAR_STRETCH, FAR_STRETCH)) {
             for (offset in listOf(0.0, 5.0, -40.0)) {
                 assertGentle(stretch) { world.groundHeight(offset, it) }
@@ -89,7 +89,7 @@ class WorldTest {
 
     @Test
     fun `has no sudden jumps in the ground from side to side`() {
-        val world = World(3)
+        val world = GeneratedWorld(3)
         for (distance in listOf(-16.0, 170.0, ONE_THOUSAND_KILOMETRES)) {
             assertGentle(-80.0..80.0) { world.groundHeight(it, distance) }
         }
@@ -97,7 +97,7 @@ class WorldTest {
 
     @Test
     fun `has no sudden jumps in the colours`() {
-        val world = World(3)
+        val world = GeneratedWorld(3)
         for (stretch in listOf(NEAR_STRETCH, FAR_STRETCH)) {
             var previous = world.lookAt(stretch.start)
             for (distance in stepsAlong(stretch)) {

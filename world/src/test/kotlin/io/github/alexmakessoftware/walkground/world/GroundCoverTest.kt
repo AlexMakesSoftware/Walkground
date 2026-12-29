@@ -117,7 +117,7 @@ class GroundCoverTest {
 
     @Test
     fun `has more tufts, flowers and shrubs with more detail, but as many rocks`() {
-        val covers = Detail.entries.map { detail -> SEEDS.map { World(it).groundCoverIn(strip = 3, detail) } }
+        val covers = Detail.entries.map { detail -> SEEDS.map { GeneratedWorld(it).groundCoverIn(strip = 3, detail) } }
         fun amounts(count: (GroundCover) -> Int): List<Int> = covers.map { it.sumOf(count) }
         for (amounts in listOf(amounts { it.tufts.size }, amounts { it.flowers.size }, amounts { it.shrubs.size })) {
             assertEquals(amounts.distinct().sorted(), amounts)
@@ -193,7 +193,10 @@ class GroundCoverTest {
     fun `is always the same for the same seed, strip and detail`() {
         for (detail in Detail.entries) {
             for (strip in listOf(-3, 0, 9)) {
-                assertEquals(World(7).groundCoverIn(strip, detail), World(7).groundCoverIn(strip, detail))
+                assertEquals(
+                    GeneratedWorld(7).groundCoverIn(strip, detail),
+                    GeneratedWorld(7).groundCoverIn(strip, detail),
+                )
             }
         }
     }
@@ -223,7 +226,7 @@ class GroundCoverTest {
 
     private companion object {
         val COVERED_STRIPS by lazy {
-            SEEDS.flatMap { seed -> World(seed).let { world -> STRIPS.map { CoveredStrip(world, it) } } }
+            SEEDS.flatMap { seed -> GeneratedWorld(seed).let { world -> STRIPS.map { CoveredStrip(world, it) } } }
         }
     }
 }

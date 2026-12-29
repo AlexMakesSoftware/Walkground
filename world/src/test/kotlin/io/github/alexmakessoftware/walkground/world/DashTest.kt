@@ -37,9 +37,9 @@ internal class Dasher(val world: World, val strip: Int, val animal: PathAnimal, 
 }
 
 /** Looks no further than it's asked to. */
-private fun dashersIn(seeds: IntRange, find: World.(Int) -> Dasher?): Sequence<Dasher> =
+private fun dashersIn(seeds: IntRange, find: GeneratedWorld.(Int) -> Dasher?): Sequence<Dasher> =
     seeds.asSequence().flatMap { seed ->
-        val world = World(seed)
+        val world = GeneratedWorld(seed)
         (0 until 100).asSequence().mapNotNull { strip -> world.find(strip) }
     }
 
@@ -124,9 +124,31 @@ class DashTest {
     }
 
     @Test
+    fun `steers round a tree in the next strip`() {
+        // Middling rolls start it at x = 0.725, 8 m into strip 0, heading 35 degrees left of straight ahead.
+        // 12 m on, it's at x = 0.725 - 12 sin 35 and 8 + 12 cos 35 along, which is in strip 1.
+        val inTheWay = Tree(TreeKind.BIRCH, Biome.BIRCH_WOOD, Point(-6.158, 0.0, 17.830), size = 1.0, seed = 0)
+        fun nearestToTheTree(world: World): Double {
+            val dash = world.dashAcrossPath(
+                strip = 0,
+                Detail.LOW,
+                ownTrees = emptyList(),
+                FixedRandomiser(0.5),
+                metresPerSecond = 2.5,
+                zigzagDegrees = 0.0,
+            )
+            return (0..700).map { dash.poseAt(it * SECONDS_BETWEEN_CHECKS).footing.at }
+                .minOf { hypot(it.x - inTheWay.position.x, it.z - inTheWay.position.z) }
+        }
+        assertEquals(0.0, nearestToTheTree(ScriptedWorld()), 0.03)
+        // 0.3 m, and 0.35 m for each unit of the tree's size.
+        assertTrue(nearestToTheTree(ScriptedWorld(trees = listOf(inTheWay))) >= 0.65 - CORNER_CUT_METRES)
+    }
+
+    @Test
     fun `zigzags only when asked to`() {
         fun turnsOf(zigzagDegrees: Double): Int {
-            val world = World(7)
+            val world = GeneratedWorld(7)
             val trees = world.treesIn(3, Detail.LOW)
             val dash = world.dashAcrossPath(3, Detail.LOW, trees, SeededRandom(11), 6.0, zigzagDegrees)
             val headings = (10..100).map { dash.poseAt(it * 0.05).heading }

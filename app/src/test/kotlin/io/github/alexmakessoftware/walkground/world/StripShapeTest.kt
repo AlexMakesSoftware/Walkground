@@ -27,7 +27,7 @@ class StripShapeTest {
     @Test
     fun `draws the ground's triangles first`() {
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in STRIPS) {
                 val expected = world.groundTrianglesIn(strip).flatMap { listOf(it.first, it.second, it.third) }
                     .map { asDrawn(it.point) }
@@ -40,7 +40,7 @@ class StripShapeTest {
 
     @Test
     fun `adds mushrooms after everything else`() {
-        val world = World(7)
+        val world = GeneratedWorld(7)
         val strip = (0..1000).first { world.mushroomsIn(it).isNotEmpty() }
         val mushrooms = Mesh().also { world.mushroomsIn(strip).forEach(it::addMushroomToMesh) }
         val whole = stripOf(world, strip)
@@ -54,7 +54,7 @@ class StripShapeTest {
     @Test
     fun `joins its ground to the next strip's`() {
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in STRIPS) {
                 val near = edge(stripOf(world, strip), atFarEnd = true)
                 val far = edge(stripOf(world, strip + 1), atFarEnd = false)
@@ -85,7 +85,7 @@ class StripShapeTest {
     @Test
     fun `builds more with more detail`() {
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in STRIPS) {
                 val low = stripOf(world, strip, Detail.LOW).triangleCount
                 val medium = stripOf(world, strip, Detail.MEDIUM).triangleCount
@@ -98,7 +98,7 @@ class StripShapeTest {
     @Test
     fun `makes only real numbers, and sway from 0 to 1`() {
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in STRIPS) {
                 val mesh = stripOf(world, strip, Detail.HIGH)
                 for (index in 0 until mesh.floatCount) assertTrue(mesh.vertices[index].isFinite())
@@ -112,7 +112,7 @@ class StripShapeTest {
 
     @Test
     fun `builds the same into a used mesh`() {
-        val world = World(7)
+        val world = GeneratedWorld(7)
         val used = stripOf(world, 3, Detail.HIGH)
         used.clear()
         world.buildStrip(9, Detail.MEDIUM, used)
@@ -121,9 +121,9 @@ class StripShapeTest {
 
     @Test
     fun `does not mind what order strips are built in`() {
-        val forwards = World(5)
+        val forwards = GeneratedWorld(5)
         val inOrder = (0..4).associateWith { stripOf(forwards, it) }
-        val backwards = World(5)
+        val backwards = GeneratedWorld(5)
         for (strip in (0..4).reversed()) assertSameMesh(inOrder.getValue(strip), stripOf(backwards, strip))
     }
 }

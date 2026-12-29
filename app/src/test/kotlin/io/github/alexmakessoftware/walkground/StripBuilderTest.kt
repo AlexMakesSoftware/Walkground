@@ -2,10 +2,9 @@ package io.github.alexmakessoftware.walkground
 
 import io.github.alexmakessoftware.walkground.world.Detail
 import io.github.alexmakessoftware.walkground.world.Mesh
-import io.github.alexmakessoftware.walkground.world.World
+import io.github.alexmakessoftware.walkground.world.GeneratedWorld
 import io.github.alexmakessoftware.walkground.world.buildStrip
 import io.github.alexmakessoftware.walkground.world.nextStripToBuild
-import io.github.alexmakessoftware.walkground.world.spawnAnimal
 import io.github.alexmakessoftware.walkground.world.stripsAround
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -23,7 +22,7 @@ private const val LONG_ENOUGH_TO_BUILD_MILLIS = 300L
 private const val LONG_WALK_METRES = 1600
 
 class StripBuilderTest {
-    private val world = World(SEED)
+    private val world = GeneratedWorld(SEED)
     private val builder = StripBuilder(world)
 
     @After

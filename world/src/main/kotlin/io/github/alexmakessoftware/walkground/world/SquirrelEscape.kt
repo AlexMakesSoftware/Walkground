@@ -32,7 +32,7 @@ internal fun World.squirrelEscapeFrom(
     strip: Int,
     trees: List<Obstacle>,
     otherObstacles: List<Obstacle>,
-    random: SeededRandom,
+    random: Randomiser,
 ): SquirrelEscape? {
     val stripStart = strip * STRIP_METRES
     fun fromPath(point: Point) = point.x - pathCentre(stripStart + point.z)
@@ -62,7 +62,7 @@ internal fun World.squirrelEscapeFrom(
     return null
 }
 
-private fun <T> MutableList<T>.takeAnyOne(random: SeededRandom): T {
+private fun <T> MutableList<T>.takeAnyOne(random: Randomiser): T {
     val index = (random.nextFraction() * size).toInt()
     return set(index, last()).also { removeAt(lastIndex) }
 }

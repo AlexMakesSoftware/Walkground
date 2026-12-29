@@ -101,7 +101,7 @@ internal fun World.dashAcrossPath(
     strip: Int,
     detail: Detail,
     ownTrees: List<Tree>,
-    random: SeededRandom,
+    random: Randomiser,
     metresPerSecond: Double,
     zigzagDegrees: Double,
 ): Dash {

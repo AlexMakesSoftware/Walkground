@@ -59,7 +59,7 @@ class SquirrelTest {
         assertTrue(animals.all { it is Squirrel || it is PathBird })
     }
 
-    private val world = World(7)
+    private val world = GeneratedWorld(7)
 
     private fun obstacle(fromPath: Double, alongStrip: Double, clearance: Double = TREE_CLEARANCE) = Obstacle(
         Point(world.pathCentre(STRIP * STRIP_METRES + alongStrip) + fromPath, 0.0, alongStrip),
@@ -144,7 +144,7 @@ class SquirrelTest {
     fun `is the same every time for the same seed, strip and detail`() {
         assertTrue(squirrels.isNotEmpty())
         for (one in squirrels) {
-            val again = squirrelOf(World(one.world.seed), one.strip, one.detail)!!
+            val again = squirrelOf(GeneratedWorld(one.world.seed), one.strip, one.detail)!!
             assertEquals(one.squirrel.waitsAt, again.waitsAt)
             assertEquals(one.squirrel.tree, again.tree)
             assertEquals(one.squirrel.goneAfterSeconds, again.goneAfterSeconds, 0.0)

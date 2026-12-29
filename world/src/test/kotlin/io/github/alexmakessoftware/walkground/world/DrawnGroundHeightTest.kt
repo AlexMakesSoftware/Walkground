@@ -25,7 +25,7 @@ class DrawnGroundHeightTest {
     @Test
     fun `matches the ground's triangles`() {
         for (seed in SEEDS) {
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             for (strip in STRIPS) {
                 val triangles = world.groundTrianglesIn(strip)
                 assertEquals(GROUND_TRIANGLES, triangles.size)

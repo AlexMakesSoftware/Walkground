@@ -102,9 +102,13 @@ class PathBird(
 }
 
 /** Usually null. */
-internal fun World.spawnBird(strip: Int, cover: GroundCover): PathBird? {
+internal fun GeneratedWorld.spawnBird(strip: Int, cover: GroundCover): PathBird? {
     val random = SeededRandom((hashNoise(strip, BIRD_SEED_ROW, seed) * SEED_RANGE).toInt())
     if (random.nextFraction() >= chanceOf(PathAnimalKind.PATH_BIRD, strip)) return null
+    return createBird(strip, cover, random)
+}
+
+internal fun World.createBird(strip: Int, cover: GroundCover, random: Randomiser): PathBird {
     val perch = cover.log?.let { it.topMiddle + it.toFarEnd * eitherWay(random, MOST_ALONG_LOG) }
         ?: groundPerch(strip, random)
     val facing = random.nextFraction() * TURN_RADIANS
@@ -123,7 +127,7 @@ internal fun World.spawnBird(strip: Int, cover: GroundCover): PathBird? {
 }
 
 /** Somewhere on the ground beside the path, as in the strip's mesh. */
-private fun World.groundPerch(strip: Int, random: SeededRandom): Point {
+private fun World.groundPerch(strip: Int, random: Randomiser): Point {
     val along = random.nextFraction() * STRIP_METRES
     val side = random.nextSide()
     val fromPath = lerp(NEAREST_PERCH_METRES, FURTHEST_PERCH_METRES, random.nextFraction())
@@ -133,4 +137,4 @@ private fun World.groundPerch(strip: Int, random: SeededRandom): Point {
 }
 
 /** A random value from -[most] to [most]. */
-private fun eitherWay(random: SeededRandom, most: Double): Double = (random.nextFraction() * 2 - 1) * most
+private fun eitherWay(random: Randomiser, most: Double): Double = (random.nextFraction() * 2 - 1) * most

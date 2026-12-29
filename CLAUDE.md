@@ -45,7 +45,8 @@ being tested, can miss the awkward case, and break when world generation changes
 - Set the scene yourself: supply the slope, biome, trees or animal that the test needs. Generate a world from a seed only
   when the generated landscape is itself what's being tested, or for a one-off search for faults that you don't keep.
 - Give code its random numbers from outside, so that a test can supply predictable ones.
-- #37 adds `ScriptedWorld` and `FixedRandomiser` for this. Until it's done, pass in plain values where the code allows it.
+- Use `ScriptedWorld` and `FixedRandomiser` for this, in `world/src/testFixtures`. When a test needs to script something
+  that `ScriptedWorld` doesn't take yet, add it there, but only as a value it's given.
 - To judge a test, break the code it covers in a scratch copy, and see whether the test fails.
 
 ### Checking how things look

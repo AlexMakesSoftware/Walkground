@@ -31,7 +31,7 @@ private val WITH_A_LOG = WITHOUT_A_LOG.copy(log = LOG)
 private class BirdOnStrip(val strip: Int, val bird: PathBird)
 
 class PathBirdTest {
-    private val world = World(SEED)
+    private val world = GeneratedWorld(SEED)
 
     private fun birds(cover: GroundCover): List<BirdOnStrip> =
         STRIPS.mapNotNull { strip -> world.spawnBird(strip, cover)?.let { BirdOnStrip(strip, it) } }
@@ -48,7 +48,7 @@ class PathBirdTest {
             val found = birds(cover)
             assertTrue(found.isNotEmpty())
             for (one in found) {
-                val again = World(SEED).spawnBird(one.strip, cover)!!
+                val again = GeneratedWorld(SEED).spawnBird(one.strip, cover)!!
                 assertEquals(one.bird.waitsAt, again.waitsAt)
                 assertEquals(one.bird.plumage, again.plumage)
                 assertEquals(poseOf(one.bird, null), poseOf(again, null))
@@ -91,7 +91,7 @@ class PathBirdTest {
     @Test
     fun `is never in the desert`() {
         val deserts = (0 until 40).flatMap { seed ->
-            val world = World(seed)
+            val world = GeneratedWorld(seed)
             (0 until 100).filter { world.biomesAt(it * STRIP_METRES).mostly == Biome.DESERT }.map { world to it }
         }
         assertTrue(deserts.isNotEmpty())

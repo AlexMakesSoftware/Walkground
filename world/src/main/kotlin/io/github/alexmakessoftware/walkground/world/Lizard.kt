@@ -60,9 +60,13 @@ class Lizard internal constructor(
 }
 
 /** Usually null. */
-internal fun World.spawnLizard(strip: Int, detail: Detail, trees: List<Tree>): Lizard? {
+internal fun GeneratedWorld.spawnLizard(strip: Int, detail: Detail, trees: List<Tree>): Lizard? {
     val random = SeededRandom((hashNoise(strip, LIZARD_SEED_ROW, seed) * SEED_RANGE).toInt())
     if (random.nextFraction() >= chanceOf(PathAnimalKind.LIZARD, strip)) return null
+    return createLizard(strip, detail, trees, random)
+}
+
+internal fun World.createLizard(strip: Int, detail: Detail, trees: List<Tree>, random: Randomiser): Lizard {
     val skin = Skin.entries[(random.nextFraction() * Skin.entries.size).toInt()]
     val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
     val dash = dashAcrossPath(strip, detail, trees, random, METRES_PER_SECOND, ZIGZAG_DEGREES)

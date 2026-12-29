@@ -97,8 +97,8 @@ data class GroundCover(
     val log: FallenLog?,
 )
 
-/** Grass, flowers, rocks, shrubs and the odd fallen log. They share one run of random numbers. */
-fun World.groundCoverIn(strip: Int, detail: Detail): GroundCover {
+/** They share one run of random numbers. */
+internal fun GeneratedWorld.spawnGroundCover(strip: Int, detail: Detail): GroundCover {
     val random = SeededRandom((hashNoise(strip, GROUND_COVER_SEED_ROW, seed) * SEED_RANGE).toInt())
     val ground = Ground(this, strip * STRIP_METRES, random)
     // The order of these decides what each one gets.
@@ -117,7 +117,7 @@ private fun Detail.countOf(amount: Int): Int = ceil(amount * plantMultiplier).to
 private fun <T : Any> upTo(most: Int, spawnOne: () -> T?): List<T> = (0 until most).mapNotNull { spawnOne() }
 
 /** One strip's ground, as somewhere to put things. */
-private class Ground(private val world: World, private val stripStart: Double, private val random: SeededRandom) {
+private class Ground(private val world: World, private val stripStart: Double, private val random: Randomiser) {
     private fun distanceAlong(): Double = stripStart + random.nextFraction() * STRIP_METRES
 
     private fun at(offset: Double, distance: Double): Point =
@@ -201,7 +201,7 @@ private class Ground(private val world: World, private val stripStart: Double, p
 /** A fallen trunk lying on [foot], pointing any way and tilted with the ground under its ends. */
 internal fun logOrientation(
     foot: Point,
-    random: SeededRandom,
+    random: Randomiser,
     groundHeightAt: (x: Double, z: Double) -> Double,
 ): FallenLog {
     val heading = random.nextFraction() * RANDOM_HALF_TURN_RADIANS
