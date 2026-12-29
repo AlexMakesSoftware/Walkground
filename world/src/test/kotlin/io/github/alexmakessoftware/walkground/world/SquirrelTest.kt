@@ -1,190 +1,283 @@
 package io.github.alexmakessoftware.walkground.world
 
-import kotlin.math.abs
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val STRIP_METRES = 16.0
 private const val STRIP = 3
-private const val TREE_CLEARANCE = 0.3
-private const val TREE_FROM_PATH = 4.0
-private const val SEEDS_TRIED = 200
+private const val STRIP_STARTS_AT_METRES = STRIP * STRIP_METRES
 
-private const val LEAST_FROM_TREE = 2.5
-private const val MOST_FROM_TREE = 6.5
-private const val LEAST_SIDEWAYS = 1.5
-private const val MOST_NEARER = 3.0
-private const val REAR_BEHIND = 0.5
-private const val RUN_PAST = 1.0
-private const val LEAVES_WITHIN = 12.0
-private const val TOLERANCE = 1e-6
+private const val TREE_METRES_FROM_PATH = 4.0
+private const val TREE_METRES_INTO_STRIP = 8.0
 
-/** Slow, medium and fast walking, in metres a second. */
-private val PACES = listOf(0.8, 1.2, 1.8)
+/** A tree's size is how many times bigger it is than the usual one of its kind. */
+private const val USUAL_TREE_SIZE = 1.0
+private const val HUGE_TREE_SIZE = 3.0
 
-private val MANY_SEEDS = 0 until 40
-private const val FEW_SQUIRRELS = 3
+private const val BESIDE_THE_RUN_METRES = 1.0
 
-private val HOMES = setOf(Biome.SNOWY_PINES, Biome.PINE_FOREST, Biome.BIRCH_WOOD, Biome.WOODLAND)
+/** A rock or shrub's size is roughly how far it reaches from its middle. */
+private const val TOO_SMALL_TO_REACH_THE_RUN_METRES = BESIDE_THE_RUN_METRES / 4
+private const val BIG_ENOUGH_TO_BLOCK_THE_RUN_METRES = BESIDE_THE_RUN_METRES * 1.5
 
-private fun metresBetween(a: Point, b: Point): Double = hypot(b.x - a.x, b.z - a.z)
+private const val LOG_HALF_LENGTH_METRES = 2.5
 
-private fun metresFromLine(point: Point, from: Point, to: Point): Double {
-    val dx = to.x - from.x
-    val dz = to.z - from.z
-    val share = (((point.x - from.x) * dx + (point.z - from.z) * dz) / (dx * dx + dz * dz)).coerceIn(0.0, 1.0)
-    return hypot(from.x + dx * share - point.x, from.z + dz * share - point.z)
-}
+/** Given to a squirrel made by hand. It's chosen for easy sums, and needn't match the app's. */
+private const val BOUNDS_PER_SECOND = 2.0
+private const val METRES_PER_BOUND = SQUIRREL_METRES_PER_SECOND / BOUNDS_PER_SECOND
 
+private const val MIDDLE_ROLL = 0.5
+private const val HIGH_ROLL = 0.75
+
+private const val FAR_OFF_METRES = 40.0
+private const val ABOUT_TO_LEAVE_METRES = 0.0
+private const val WELL_OFF_PATH_METRES = 5.0
+
+/**
+ * Some tests check a squirrel at many moments, because it fidgets only now and then. The checks go on for 10 seconds,
+ * which is long enough for it to fidget and rest. They're a quarter of a second apart, which is less time than
+ * a flick of its tail takes, so that isn't missed.
+ */
+private const val CHECKS = 40
+private const val CHECKS_PER_SECOND = 4
+
+/**
+ * When the first check is. For a running squirrel, it's counted from when it leaves, and by now it's at a full run.
+ * For a waiting one, it's counted from the start of the walk, and any time would do.
+ */
+private const val FIRST_CHECK_SECONDS = 1.0
+
+/** The moments at which a test checks a squirrel. */
+private val CHECK_TIMES_SECONDS =
+    List(CHECKS) { check -> FIRST_CHECK_SECONDS + check.toDouble() / CHECKS_PER_SECOND }
+
+/** The walk has been going on for a while when the squirrel leaves, so the two times can't be mixed up. */
+private const val LEAVES_AT_SECONDS = 500.0
+
+/** Only allows for rounding in the sums. */
+private const val EXACTLY = 1e-6
+
+private val ANY_COLOUR = colourOf(0x808080)
+
+/**
+ * A squirrel waits in the open near a tree, fidgeting a little: it nods as it nibbles, and flicks its tail. It keeps
+ * still as the walker comes near, then runs behind the tree and is gone.
+ *
+ * It disappears at the hiding line, which goes from the walker's eye through the middle of the tree. Whatever part of
+ * the squirrel is past the line isn't drawn, so it never comes out of the other side.
+ *
+ * The world is built in strips, each a short length of the walk, and has a biome, which is a kind of landscape. A
+ * squirrel's position is measured in metres: x to the left of straight ahead, y upwards, and z along the walk from the
+ * start of its strip. A tree's z is measured from the start of the walk instead.
+ *
+ * A squirrel's place, looks and route are rolled at random when its strip is built. A roll is a number from 0 up to 1.
+ * These tests supply it, and it's the same for everything about that squirrel. How the route is chosen is in
+ * SquirrelEscapeTest.
+ */
 class SquirrelTest {
-    private val squirrels get() = SQUIRRELS
+    private val treeInStrip = Point(TREE_METRES_FROM_PATH, 0.0, TREE_METRES_INTO_STRIP)
+
+    private fun treeBeside(world: World, size: Double = USUAL_TREE_SIZE): Tree {
+        val distance = STRIP_STARTS_AT_METRES + TREE_METRES_INTO_STRIP
+        val position = Point(world.pathCentre(distance) + TREE_METRES_FROM_PATH, 0.0, distance)
+        return Tree(TreeKind.BROADLEAF, Biome.WOODLAND, position, size, seed = 0)
+    }
+
+    /** Null if something is in the way of its run to the tree. */
+    private fun squirrelAmong(cover: GroundCover): Squirrel? {
+        val world = ScriptedWorld()
+        return world.createSquirrel(STRIP, listOf(treeBeside(world)), cover, FixedRandomiser(MIDDLE_ROLL))
+    }
+
+    private fun squirrel(
+        roll: Double = MIDDLE_ROLL,
+        world: World = ScriptedWorld(),
+        treeSize: Double = USUAL_TREE_SIZE,
+    ): Squirrel =
+        world.createSquirrel(STRIP, listOf(treeBeside(world, treeSize)), NO_GROUND_COVER, FixedRandomiser(roll))!!
+
+    private fun eyeOfWalkerWhoStartles(squirrel: Squirrel) =
+        Point(0.0, 0.0, squirrel.waitsAt.z - squirrel.leavesWithin)
+
+    private fun waitingPose(squirrel: Squirrel, seconds: Double = 0.0, metresUntilItLeaves: Double = FAR_OFF_METRES) =
+        squirrel.poseAt(
+            AnimalMoment(seconds, metresUntilItLeaves, secondsSinceLeaving = null, eyeOfWalkerWhoStartles(squirrel)),
+        )
+
+    /** It sometimes leaves with the walker still far off, when it's about to slip off the side of the screen. */
+    private fun runningPose(squirrel: Squirrel, secondsSinceLeaving: Double) =
+        squirrel.poseAt(
+            AnimalMoment(
+                LEAVES_AT_SECONDS + secondsSinceLeaving,
+                FAR_OFF_METRES,
+                secondsSinceLeaving,
+                eyeOfWalkerWhoStartles(squirrel),
+            ),
+        )
+
+    private fun halfWayAlongRun(): Point {
+        val squirrel = squirrel()
+        return runningPose(squirrel, squirrel.goneAfterSeconds / 2).dash.footing.at
+    }
 
     @Test
-    fun `lives only in its own biomes, and leaves at 12 m`() {
-        assertTrue(squirrels.isNotEmpty())
-        for (one in squirrels) {
-            assertTrue(one.name, one.world.biomesAt(one.strip * STRIP_METRES).mostly in HOMES)
-            assertEquals(one.name, LEAVES_WITHIN, one.squirrel.leavesWithin, 0.0)
+    fun `lives in snowy pines, pine forest, birch woods and woodland, if the roll is low`() {
+        fun biomesWithSquirrels(firstRoll: Double) = Biome.entries.filter { biome ->
+            val world = ScriptedWorld(biome = biome)
+            // The first roll decides whether there's a squirrel. The rest rise from there, to give it a good spot.
+            val rolls = RisingRandomiser(firstRoll)
+            world.spawnSquirrel(STRIP, listOf(treeBeside(world)), NO_GROUND_COVER, rolls) != null
+        }
+        val homes = setOf(Biome.SNOWY_PINES, Biome.PINE_FOREST, Biome.BIRCH_WOOD, Biome.WOODLAND)
+        assertEquals(homes, biomesWithSquirrels(firstRoll = 0.0).toSet())
+        assertEquals(emptySet<Biome>(), biomesWithSquirrels(firstRoll = HIGH_ROLL).toSet())
+    }
+
+    @Test
+    fun `is the same squirrel every time for the same rolls`() {
+        for (seconds in CHECK_TIMES_SECONDS) {
+            assertEquals(waitingPose(squirrel(), seconds), waitingPose(squirrel(), seconds))
         }
     }
 
     @Test
-    fun `is the animal in its strip, unless there is a bird`() {
-        val animals = squirrels.map { it.world.spawnAnimal(it.strip, it.detail) }
-        assertTrue(animals.any { it is Squirrel })
-        assertTrue(animals.all { it is Squirrel || it is PathBird })
-    }
-
-    private val world = GeneratedWorld(7)
-
-    private fun obstacle(fromPath: Double, alongStrip: Double, clearance: Double = TREE_CLEARANCE) = Obstacle(
-        Point(world.pathCentre(STRIP * STRIP_METRES + alongStrip) + fromPath, 0.0, alongStrip),
-        clearance,
-    )
-
-    private val tree = obstacle(TREE_FROM_PATH, alongStrip = 8.0)
-
-    private fun escapes(trees: List<Obstacle>, others: List<Obstacle> = emptyList()): List<SquirrelEscape> =
-        (0 until SEEDS_TRIED).mapNotNull { world.squirrelEscapeFrom(STRIP, trees, others, SeededRandom(it)) }
-
-    private fun rearOf(escape: SquirrelEscape): Point {
-        val run = metresBetween(escape.start, escape.end)
-        return escape.end - (escape.end - escape.start) * (RUN_PAST / run)
+    fun `waits where its run will start, and leaves in time to hide from the walker`() {
+        val squirrel = squirrel()
+        assertEquals(squirrel.waitsAt, runningPose(squirrel, secondsSinceLeaving = 0.0).dash.footing.at)
+        assertEquals(SQUIRREL_LEAVES_WITHIN_METRES, squirrel.leavesWithin, EXACTLY)
     }
 
     @Test
-    fun `waits a few metres from a tree, on the path's side and clear to one side of it`() {
-        val found = escapes(listOf(tree))
-        assertTrue("${found.size}", found.size > SEEDS_TRIED / 2)
-        for (escape in found) {
-            assertEquals(tree.position, escape.tree)
-            val start = escape.start
-            assertTrue(metresBetween(start, tree.position) in LEAST_FROM_TREE..MOST_FROM_TREE)
-            assertTrue(start.z in 0.0..STRIP_METRES)
-            assertTrue(start.x < tree.position.x)
-            assertTrue(start.z - tree.position.z <= MOST_NEARER)
-            val walkerAt = STRIP * STRIP_METRES + start.z - LEAVES_WITHIN
-            val eye = Point(world.pathCentre(walkerAt), 0.0, start.z - LEAVES_WITHIN)
-            val sight = tree.position - eye
-            val from = start - eye
-            val sideways = abs(sight.x * from.z - sight.z * from.x) / hypot(sight.x, sight.z)
-            assertTrue("$sideways", sideways >= LEAST_SIDEWAYS - TOLERANCE)
-        }
+    fun `faces a quarter turn further round for a roll that's a quarter higher`() {
+        val quarterTurnRadians = TURN_RADIANS / 4
+        val facing = waitingPose(squirrel(MIDDLE_ROLL)).dash.heading
+        val facingFurtherRound = waitingPose(squirrel(MIDDLE_ROLL + 0.25)).dash.heading
+        assertEquals(facing + quarterTurnRadians, facingFurtherRound, EXACTLY)
     }
 
     @Test
-    fun `runs straight to the rear of the tree and a little further`() {
-        for (escape in escapes(listOf(tree))) {
-            val rear = rearOf(escape)
-            assertEquals(TREE_CLEARANCE + REAR_BEHIND, metresBetween(rear, tree.position), TOLERANCE)
-            val walkerAt = STRIP * STRIP_METRES + escape.start.z - LEAVES_WITHIN
-            val eye = Point(world.pathCentre(walkerAt), 0.0, escape.start.z - LEAVES_WITHIN)
-            assertEquals(
-                metresBetween(eye, tree.position) + metresBetween(tree.position, rear),
-                metresBetween(eye, rear),
-                TOLERANCE,
-            )
-            assertTrue(metresFromLine(tree.position, escape.start, rear) >= TREE_CLEARANCE)
-        }
+    fun `has a shadow that's less green on the path than on the grass beside it`() {
+        // The path slants, so where the path is on another strip, there's grass on this one.
+        val slantingPath = ScriptedWorld(pathCentres = { distance -> distance / 2 })
+        val squirrel = squirrel(world = slantingPath)
+        val metresIntoStrip = squirrel.waitsAt.z
+        val onPath = Point(slantingPath.pathCentre(STRIP_STARTS_AT_METRES + metresIntoStrip), 0.0, metresIntoStrip)
+        val onGrass = onPath + Point(WELL_OFF_PATH_METRES, 0.0, 0.0)
+        val shadow = squirrel.shadowColours
+        assertTrue(greennessOf(shadow.under(onPath)) < greennessOf(shadow.under(onGrass)))
     }
 
-    @Test
-    fun `skips a blocked spot`() {
-        val rock = obstacle(TREE_FROM_PATH - 2.0, alongStrip = 8.0, clearance = 1.0)
-        val found = escapes(listOf(tree), others = listOf(rock))
-        assertTrue(found.isNotEmpty())
-        for (escape in found) {
-            assertTrue(metresFromLine(rock.position, escape.start, rearOf(escape)) >= rock.clearance)
-        }
-    }
-
-    @Test
-    fun `runs through no other tree`() {
-        val second = obstacle(TREE_FROM_PATH - 2.0, alongStrip = 8.0, clearance = 1.0)
-        for (escape in escapes(listOf(tree, second))) {
-            val other = if (escape.tree == tree.position) second else tree
-            assertTrue(metresFromLine(other.position, escape.start, rearOf(escape)) >= other.clearance)
-        }
-    }
-
-    @Test
-    fun `has nowhere to go without a suitable tree`() {
-        assertTrue(escapes(emptyList()).isEmpty())
-        assertTrue(escapes(listOf(obstacle(6.5, alongStrip = 8.0))).isEmpty())
-        val boxedIn = obstacle(TREE_FROM_PATH, alongStrip = 8.0, clearance = 20.0)
-        assertNull(world.squirrelEscapeFrom(STRIP, listOf(tree), listOf(boxedIn), SeededRandom(1)))
-        assertNotNull(world.squirrelEscapeFrom(STRIP, listOf(tree), emptyList(), SeededRandom(1)))
-    }
-
-    @Test
-    fun `is the same every time for the same seed, strip and detail`() {
-        assertTrue(squirrels.isNotEmpty())
-        for (one in squirrels) {
-            val again = squirrelOf(GeneratedWorld(one.world.seed), one.strip, one.detail)!!
-            assertEquals(one.squirrel.waitsAt, again.waitsAt)
-            assertEquals(one.squirrel.tree, again.tree)
-            assertEquals(one.squirrel.goneAfterSeconds, again.goneAfterSeconds, 0.0)
-            for (moment in one.momentsAt(PACES.first()).filterIndexed { index, _ -> index % 30 == 0 }) {
-                assertEquals(one.squirrel.poseAt(moment), again.poseAt(moment))
-            }
-        }
-    }
+    /** How much more green than red there is in a colour. Grass has more than bare earth. */
+    private fun greennessOf(colour: Colour) = colour.green - colour.red
 
     @Test
     fun `hides behind its own tree, but only once it runs`() {
-        assertTrue(squirrels.isNotEmpty())
-        for (one in squirrels) {
-            val (waiting, running) = one.momentsAt(PACES[1]).partition { it.secondsSinceLeaving == null }
-            assertTrue(waiting.isNotEmpty() && running.isNotEmpty())
-            for (moment in waiting) assertNull(one.squirrel.poseAt(moment).hidingLine)
-            for (moment in running) {
-                val expected = HidingLine(moment.eye, one.squirrel.tree, comesFrom = one.squirrel.waitsAt)
-                assertEquals(expected, one.squirrel.poseAt(moment).hidingLine)
-            }
+        val squirrel = squirrel()
+        val behindTheTree = HidingLine(eyeOfWalkerWhoStartles(squirrel), treeInStrip, comesFrom = squirrel.waitsAt)
+        assertNull(waitingPose(squirrel).hidingLine)
+        assertEquals(behindTheTree, runningPose(squirrel, secondsSinceLeaving = 1.0).hidingLine)
+    }
+
+    @Test
+    fun `is past the hiding line, and no sooner, when it's gone`() {
+        val squirrel = squirrel()
+        val halfWay = runningPose(squirrel, squirrel.goneAfterSeconds / 2)
+        val gone = runningPose(squirrel, squirrel.goneAfterSeconds)
+        assertFalse(halfWay.hidingLine!!.isPast(halfWay.dash.footing.at))
+        assertTrue(gone.hidingLine!!.isPast(gone.dash.footing.at))
+    }
+
+    @Test
+    fun `ends its run further from the middle of a bigger tree`() {
+        fun metresFromTreeWhenGone(squirrel: Squirrel): Double {
+            val end = runningPose(squirrel, squirrel.goneAfterSeconds).dash.footing.at
+            return hypot(end.x - treeInStrip.x, end.z - treeInStrip.z)
+        }
+        val usual = metresFromTreeWhenGone(squirrel(treeSize = USUAL_TREE_SIZE))
+        val huge = metresFromTreeWhenGone(squirrel(treeSize = HUGE_TREE_SIZE))
+        assertTrue("$huge m, not $usual m", huge > usual)
+    }
+
+    @Test
+    fun `isn't there if a rock beside its run is big enough to block it`() {
+        val beside = halfWayAlongRun() + Point(0.0, 0.0, BESIDE_THE_RUN_METRES)
+        fun rock(size: Double) = Rock(beside, size, ANY_COLOUR, hasSnowCap = false, seed = 0)
+        val smallRock = NO_GROUND_COVER.copy(rocks = listOf(rock(TOO_SMALL_TO_REACH_THE_RUN_METRES)))
+        val bigRock = NO_GROUND_COVER.copy(rocks = listOf(rock(BIG_ENOUGH_TO_BLOCK_THE_RUN_METRES)))
+        assertNotNull(squirrelAmong(smallRock))
+        assertNull(squirrelAmong(bigRock))
+    }
+
+    @Test
+    fun `isn't there if a shrub beside its run is big enough to block it`() {
+        val beside = halfWayAlongRun() + Point(0.0, 0.0, BESIDE_THE_RUN_METRES)
+        fun shrub(size: Double) = Shrub(beside, size, ANY_COLOUR, seed = 0)
+        val smallShrub = NO_GROUND_COVER.copy(shrubs = listOf(shrub(TOO_SMALL_TO_REACH_THE_RUN_METRES)))
+        val bigShrub = NO_GROUND_COVER.copy(shrubs = listOf(shrub(BIG_ENOUGH_TO_BLOCK_THE_RUN_METRES)))
+        assertNotNull(squirrelAmong(smallShrub))
+        assertNull(squirrelAmong(bigShrub))
+    }
+
+    @Test
+    fun `isn't there if any part of a fallen log lies across its run`() {
+        // 0 is the log's middle, and -1 and 1 are its ends.
+        for (partAcrossTheRun in listOf(-0.9, -0.25, 0.0, 0.25, 0.9)) {
+            val fromMiddleToRun = Point(0.0, 0.0, partAcrossTheRun * LOG_HALF_LENGTH_METRES)
+            val log = FallenLog(
+                topMiddle = halfWayAlongRun() - fromMiddleToRun,
+                toFarEnd = Point(0.0, 0.0, LOG_HALF_LENGTH_METRES),
+            )
+            assertNull("$partAcrossTheRun", squirrelAmong(NO_GROUND_COVER.copy(log = log)))
         }
     }
 
     @Test
-    fun `moves a little while the walker is far off, and is still before it leaves`() {
-        assertTrue(squirrels.isNotEmpty())
-        for (one in squirrels.take(1)) {
-            fun waiting(metres: Double) =
-                (0..300).map { one.squirrel.poseAt(AnimalMoment(it * 0.1, metres, null, Point(0.0, 0.0, 0.0))) }
-            val farOff = waiting(metres = 20.0)
-            assertTrue(farOff.any { it.nibble != 0.0 })
-            assertTrue(farOff.any { it.flick != 0.0 })
-            for (pose in waiting(metres = 1.5)) {
-                assertEquals(0.0, pose.nibble, 0.0)
-                assertEquals(0.0, pose.flick, 0.0)
-            }
-        }
+    fun `runs through grass and flowers`() {
+        val tuft = Tuft(halfWayAlongRun(), height = 0.5, ANY_COLOUR, seed = 0)
+        val flower = Flower(halfWayAlongRun(), height = 0.5, headSize = 0.1, ANY_COLOUR, stemColour = ANY_COLOUR)
+        assertNotNull(squirrelAmong(NO_GROUND_COVER.copy(tufts = listOf(tuft), flowers = listOf(flower))))
     }
 
-    private companion object {
-        val SQUIRRELS by lazy { squirrelsIn(MANY_SEEDS).take(FEW_SQUIRRELS).toList() }
+    @Test
+    fun `fidgets while the walker is far off, and is still when it's about to leave`() {
+        val whenFarOff = CHECK_TIMES_SECONDS.map { waitingPose(squirrel(), it, FAR_OFF_METRES) }
+        assertTrue("head moves", whenFarOff.any { it.nibble != 0.0 })
+        assertTrue("tail moves", whenFarOff.any { it.flick != 0.0 })
+        for (seconds in CHECK_TIMES_SECONDS) assertIsStill(waitingPose(squirrel(), seconds, ABOUT_TO_LEAVE_METRES))
+    }
+
+    private fun assertIsStill(squirrel: SquirrelPose) {
+        assertEquals("head", 0.0, squirrel.nibble, EXACTLY)
+        assertEquals("tail", 0.0, squirrel.flick, EXACTLY)
+    }
+
+    @Test
+    fun `doesn't fidget as it runs`() {
+        for (seconds in CHECK_TIMES_SECONDS) assertIsStill(runningPose(squirrel(), seconds))
+    }
+
+    @Test
+    fun `doesn't nibble in time with other squirrels`() {
+        val one = CHECK_TIMES_SECONDS.map { waitingPose(squirrel(MIDDLE_ROLL), it).nibble }
+        val another = CHECK_TIMES_SECONDS.map { waitingPose(squirrel(HIGH_ROLL), it).nibble }
+        assertNotEquals(one, another)
+    }
+
+    @Test
+    fun `starts a new bound each time it has covered the length of one`() {
+        val any = squirrel()
+        val squirrel = Squirrel(
+            any.dash, any.tree, any.goneAfterSeconds, clockOffsetSeconds = 0.0, any.shadowColours, BOUNDS_PER_SECOND,
+        )
+        val wholeBounds = 10
+        val shareOfTheNext = 0.25
+        val metresRun = (wholeBounds + shareOfTheNext) * METRES_PER_BOUND
+        val pose = runningPose(squirrel, secondsToRun(metresRun, SQUIRREL_METRES_PER_SECOND))
+        assertEquals(shareOfTheNext, pose.bound, EXACTLY)
     }
 }

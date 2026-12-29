@@ -1,108 +1,265 @@
 package io.github.alexmakessoftware.walkground.world
 
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val STRIP_METRES = 16.0
-/** Only the squirrel looks at where the eye is. */
-private val SOMEWHERE = Point(0.0, 0.0, 0.0)
-private const val LEAST_WAIT_OFFSET = 0.25
-private const val MOST_WAIT_OFFSET = 1.2
-private const val TOLERANCE = 1e-4
+private const val STRIP = 3
+private const val STRIP_STARTS_AT_METRES = STRIP * STRIP_METRES
+
+// The settings given to the animals. They're chosen for easy sums, and needn't match the app's.
+private const val METRES_PER_SECOND = 4.0
+private const val BOUNDS_PER_SECOND = 2.0
+private const val STRIDES_PER_SECOND = 2.5
+private const val METRES_PER_BOUND = METRES_PER_SECOND / BOUNDS_PER_SECOND
+private const val METRES_PER_STRIDE = METRES_PER_SECOND / STRIDES_PER_SECOND
+
+private const val LOWEST_ROLL = 0.0
+private const val MIDDLE_ROLL = 0.5
+private const val HIGHEST_ROLL = 0.999
 
 private const val FAR_OFF_METRES = 40.0
-private const val STILL_WITHIN_METRES = 1.5
-private const val SECONDS_WATCHED = 30.0
+private const val ABOUT_TO_LEAVE_METRES = 0.0
 
-private val RABBIT_BIOMES = setOf(Biome.BIRCH_WOOD, Biome.WOODLAND, Biome.MEADOW)
+/**
+ * Some tests check an animal at many moments, because it fidgets only now and then. The checks go on for 10 seconds,
+ * which is long enough for it to fidget and rest. They're a quarter of a second apart, which is less time than
+ * a flick of a rabbit's ear takes, so that isn't missed.
+ */
+private const val CHECKS = 40
+private const val CHECKS_PER_SECOND = 4
 
-private const val FEW_OF_EACH_KIND = 3
-private val MANY_SEEDS = 0 until 400
+/**
+ * When the first check is. For a running animal, it's counted from when it leaves, and by now it's at a full run,
+ * facing the way it's going. For a waiting one, it's counted from the start of the walk, and any time would do.
+ */
+private const val FIRST_CHECK_SECONDS = 1.0
 
+/** The moments at which a test checks an animal. */
+private val CHECK_TIMES_SECONDS =
+    List(CHECKS) { check -> FIRST_CHECK_SECONDS + check.toDouble() / CHECKS_PER_SECOND }
+
+/** The walk has been going on for a while when the animal leaves, so the two times can't be mixed up. */
+private const val LEAVES_AT_SECONDS = 500.0
+
+private const val PART_WAY_METRES = 6.0
+private const val WELL_OFF_PATH_METRES = 5.0
+
+/** Only allows for rounding in the sums. */
+private const val EXACTLY = 1e-6
+
+/** Only the squirrel looks at where the walker's eye is. */
+private val ANYWHERE = Point(0.0, 0.0, 0.0)
+
+/**
+ * The dashing animals are the rabbit and the lizard. Each waits beside the path, fidgeting a little: a rabbit nibbles
+ * and flicks its ears, and a lizard does push-ups. It keeps still as the walker comes near, then dashes across the path
+ * and away. A rabbit bounds along in a zigzag, and a lizard scuttles straight.
+ *
+ * The world is built in strips, each a short length of the walk, and has a biome, which is a kind of landscape. An
+ * animal's position is measured in metres: x to the left of straight ahead, y upwards, and z along the walk from the
+ * start of its strip. A tree's z is measured from the start of the walk instead.
+ *
+ * An animal's place, looks and way across are rolled at random when its strip is built. A roll is a number from 0 up to
+ * 1. These tests supply it, and it's the same for everything about that animal. How the run is planned is in DashTest.
+ */
 class DashingAnimalTest {
-    private val rabbits get() = RABBITS
-    private val lizards get() = LIZARDS
+    private fun rabbit(
+        roll: Double = MIDDLE_ROLL,
+        world: World = ScriptedWorld(),
+        ownTrees: List<Tree> = emptyList(),
+    ): Rabbit = world.createRabbit(STRIP, Detail.HIGH, ownTrees, FixedRandomiser(roll), METRES_PER_SECOND)
 
-    /** A [RabbitPose] or a [LizardPose]. */
-    private fun poseOf(animal: PathAnimal, moment: AnimalMoment): Any =
-        (animal as? Rabbit)?.poseAt(moment) ?: (animal as Lizard).poseAt(moment)
+    private fun lizard(
+        roll: Double = MIDDLE_ROLL,
+        world: World = ScriptedWorld(),
+        ownTrees: List<Tree> = emptyList(),
+    ): Lizard = world.createLizard(STRIP, Detail.HIGH, ownTrees, FixedRandomiser(roll), METRES_PER_SECOND)
 
-    private fun waiting(seconds: Double = 0.0, metres: Double = FAR_OFF_METRES) = AnimalMoment(seconds, metres, null, SOMEWHERE)
+    private fun waitingMoment(seconds: Double = 0.0, metresUntilItLeaves: Double = FAR_OFF_METRES) =
+        AnimalMoment(seconds, metresUntilItLeaves, secondsSinceLeaving = null, ANYWHERE)
 
-    private fun running(secondsSinceLeaving: Double) =
-        AnimalMoment(secondsSinceLeaving, metresUntilItLeaves = 0.0, secondsSinceLeaving, SOMEWHERE)
+    /** An animal sometimes leaves with the walker still far off, when it's about to slip off the side of the screen. */
+    private fun runningMoment(secondsSinceLeaving: Double) =
+        AnimalMoment(LEAVES_AT_SECONDS + secondsSinceLeaving, FAR_OFF_METRES, secondsSinceLeaving, ANYWHERE)
+
+    private fun momentAfterRunning(metres: Double) = runningMoment(secondsToRun(metres, METRES_PER_SECOND))
 
     @Test
-    fun `lives only in its own biomes`() {
-        assertTrue(rabbits.isNotEmpty() && lizards.isNotEmpty())
-        for (one in rabbits) {
-            assertTrue(one.world.biomesAt(one.strip * STRIP_METRES).mostly in RABBIT_BIOMES)
+    fun `rabbits live in birch woods, woodland and meadows, if the roll is low`() {
+        fun biomesWithRabbits(roll: Double) = Biome.entries.filter { biome ->
+            val world = ScriptedWorld(biome = biome)
+            world.spawnRabbit(STRIP, Detail.HIGH, emptyList(), FixedRandomiser(roll)) != null
         }
-        for (one in lizards) {
-            assertEquals(Biome.DESERT, one.world.biomesAt(one.strip * STRIP_METRES).mostly)
-        }
+        assertEquals(setOf(Biome.BIRCH_WOOD, Biome.WOODLAND, Biome.MEADOW), biomesWithRabbits(LOWEST_ROLL).toSet())
+        assertEquals(emptySet<Biome>(), biomesWithRabbits(HIGHEST_ROLL).toSet())
     }
 
     @Test
-    fun `waits beside or on the path, in its own strip, and leaves at 8 m`() {
-        for (one in rabbits + lizards) {
-            val waits = one.animal.waitsAt
-            val distance = one.strip * STRIP_METRES + waits.z
-            val offset = abs(waits.x - one.world.pathCentre(distance))
-            assertTrue("$offset", offset in LEAST_WAIT_OFFSET - TOLERANCE..MOST_WAIT_OFFSET + TOLERANCE)
-            assertTrue(waits.z in 0.0..STRIP_METRES)
-            assertEquals(8.0, one.animal.leavesWithin, 0.0)
+    fun `lizards live in the desert, if the roll is low`() {
+        fun biomesWithLizards(roll: Double) = Biome.entries.filter { biome ->
+            val world = ScriptedWorld(biome = biome)
+            world.spawnLizard(STRIP, Detail.HIGH, emptyList(), FixedRandomiser(roll)) != null
         }
+        assertEquals(setOf(Biome.DESERT), biomesWithLizards(LOWEST_ROLL).toSet())
+        assertEquals(emptySet<Biome>(), biomesWithLizards(HIGHEST_ROLL).toSet())
     }
 
     @Test
-    fun `is the same every time for the same seed and strip`() {
-        for (one in rabbits + lizards) {
-            val again = GeneratedWorld(one.world.seed)
-            val animal = if (one.animal is Rabbit) {
-                again.spawnRabbit(one.strip, Detail.LOW, again.treesIn(one.strip, Detail.LOW))!!
-            } else {
-                again.spawnLizard(one.strip, Detail.LOW, again.treesIn(one.strip, Detail.LOW))!!
-            }
-            assertEquals(one.animal.waitsAt, animal.waitsAt)
-            assertEquals((one.animal as? Rabbit)?.coat, (animal as? Rabbit)?.coat)
-            assertEquals((one.animal as? Lizard)?.skin, (animal as? Lizard)?.skin)
-            for (moment in listOf(waiting(3.0), running(1.0))) {
-                assertEquals(poseOf(one.animal, moment), poseOf(animal, moment))
-            }
-        }
+    fun `comes in every one of its kind's colours, depending on the roll`() {
+        val coats = setOf(rabbit(LOWEST_ROLL).coat, rabbit(HIGHEST_ROLL).coat)
+        val skins = setOf(lizard(LOWEST_ROLL).skin, lizard(MIDDLE_ROLL).skin, lizard(HIGHEST_ROLL).skin)
+        assertEquals(Coat.entries.toSet(), coats)
+        assertEquals(Skin.entries.toSet(), skins)
     }
 
     @Test
-    fun `moves a little while the walker is far off, and is still before it leaves`() {
-        for (one in listOf(rabbits.first(), lizards.first())) {
-            val atFirst = poseOf(one.animal, waiting(metres = FAR_OFF_METRES))
-            val moved = generateSequence(0.1) { it + 0.1 }.takeWhile { it < SECONDS_WATCHED }
-                .any { poseOf(one.animal, waiting(it)) != atFirst }
-            assertTrue(moved)
-            val still = poseOf(one.animal, waiting(metres = STILL_WITHIN_METRES))
-            var seconds = 0.1
-            while (seconds < SECONDS_WATCHED) {
-                assertEquals(still, poseOf(one.animal, waiting(seconds, STILL_WITHIN_METRES)))
-                seconds += 0.1
-            }
+    fun `is the same animal every time for the same rolls`() {
+        assertEquals(rabbit().coat, rabbit().coat)
+        assertEquals(lizard().skin, lizard().skin)
+        for (seconds in CHECK_TIMES_SECONDS) {
+            assertEquals(rabbit().poseAt(waitingMoment(seconds)), rabbit().poseAt(waitingMoment(seconds)))
+            assertEquals(lizard().poseAt(waitingMoment(seconds)), lizard().poseAt(waitingMoment(seconds)))
         }
     }
 
     @Test
-    fun `is usually not there`() {
-        val world = GeneratedWorld(7)
-        fun spawnRabbit(strip: Int, detail: Detail) = world.spawnRabbit(strip, detail, world.treesIn(strip, detail))
-        val without = (0 until 100).filter { spawnRabbit(it, Detail.LOW) == null }
-        assertTrue(without.size > 90)
-        assertNull(spawnRabbit(without.first(), Detail.HIGH))
+    fun `faces a quarter turn further round for a roll that's a quarter higher`() {
+        val quarterTurnRadians = TURN_RADIANS / 4
+        val facing = rabbit(MIDDLE_ROLL).poseAt(waitingMoment()).dash.heading
+        val facingFurtherRound = rabbit(MIDDLE_ROLL + 0.25).poseAt(waitingMoment()).dash.heading
+        assertEquals(facing + quarterTurnRadians, facingFurtherRound, EXACTLY)
     }
 
-    private companion object {
-        val RABBITS by lazy { rabbitsIn(MANY_SEEDS).take(FEW_OF_EACH_KIND).toList() }
-        val LIZARDS by lazy { lizardsIn(MANY_SEEDS).take(FEW_OF_EACH_KIND).toList() }
+    @Test
+    fun `waits where its run will start, in its own strip, until the walker startles it`() {
+        val metresIntoStrip = MIDDLE_ROLL * STRIP_METRES
+        val rabbit = rabbit(MIDDLE_ROLL)
+        assertEquals(metresIntoStrip, rabbit.waitsAt.z, EXACTLY)
+        assertEquals(rabbit.waitsAt, rabbit.poseAt(runningMoment(secondsSinceLeaving = 0.0)).dash.footing.at)
+        assertEquals(STARTLE_PROXIMITY_METERS, rabbit.leavesWithin, EXACTLY)
+        val lizard = lizard(MIDDLE_ROLL)
+        assertEquals(metresIntoStrip, lizard.waitsAt.z, EXACTLY)
+        assertEquals(lizard.waitsAt, lizard.poseAt(runningMoment(secondsSinceLeaving = 0.0)).dash.footing.at)
+        assertEquals(STARTLE_PROXIMITY_METERS, lizard.leavesWithin, EXACTLY)
+    }
+
+    @Test
+    fun `has a shadow that's less green on the path than on the grass beside it`() {
+        // The path slants, so where the path is on another strip, there's grass on this one.
+        val slantingPath = ScriptedWorld(pathCentres = { distance -> distance })
+        val metresIntoStrip = MIDDLE_ROLL * STRIP_METRES
+        val onPath = Point(slantingPath.pathCentre(STRIP_STARTS_AT_METRES + metresIntoStrip), 0.0, metresIntoStrip)
+        val onGrass = onPath + Point(WELL_OFF_PATH_METRES, 0.0, 0.0)
+        val rabbitShadow = rabbit(world = slantingPath).shadowColours
+        val lizardShadow = lizard(world = slantingPath).shadowColours
+        assertTrue(greennessOf(rabbitShadow.under(onPath)) < greennessOf(rabbitShadow.under(onGrass)))
+        assertTrue(greennessOf(lizardShadow.under(onPath)) < greennessOf(lizardShadow.under(onGrass)))
+    }
+
+    /** How much more green than red there is in a colour. Grass has more than bare earth. */
+    private fun greennessOf(colour: Colour) = colour.green - colour.red
+
+    @Test
+    fun `fidgets while the walker is far off, and is still when it's about to leave`() {
+        val rabbitFarOff = CHECK_TIMES_SECONDS.map { rabbit().poseAt(waitingMoment(it, FAR_OFF_METRES)) }
+        assertTrue("head moves", rabbitFarOff.any { it.nibbling > 0 })
+        assertTrue("left ear moves", rabbitFarOff.any { it.leftEarTwitch > 0 })
+        assertTrue("right ear moves", rabbitFarOff.any { it.rightEarTwitch > 0 })
+        val lizardFarOff = CHECK_TIMES_SECONDS.map { lizard().poseAt(waitingMoment(it, FAR_OFF_METRES)) }
+        assertTrue("does push-ups", lizardFarOff.any { it.pushUp > 0 })
+        for (seconds in CHECK_TIMES_SECONDS) {
+            assertIsStill(rabbit().poseAt(waitingMoment(seconds, ABOUT_TO_LEAVE_METRES)))
+            assertIsStill(lizard().poseAt(waitingMoment(seconds, ABOUT_TO_LEAVE_METRES)))
+        }
+    }
+
+    private fun assertIsStill(rabbit: RabbitPose) {
+        assertEquals("head", 0.0, rabbit.nibbling, EXACTLY)
+        assertEquals("left ear", 0.0, rabbit.leftEarTwitch, EXACTLY)
+        assertEquals("right ear", 0.0, rabbit.rightEarTwitch, EXACTLY)
+    }
+
+    private fun assertIsStill(lizard: LizardPose) = assertEquals("push-up", 0.0, lizard.pushUp, EXACTLY)
+
+    @Test
+    fun `doesn't fidget as it runs`() {
+        for (seconds in CHECK_TIMES_SECONDS) {
+            assertIsStill(rabbit().poseAt(runningMoment(seconds)))
+            assertIsStill(lizard().poseAt(runningMoment(seconds)))
+        }
+    }
+
+    @Test
+    fun `doesn't fidget in time with others of its kind`() {
+        fun nibblingOf(rabbit: Rabbit) = CHECK_TIMES_SECONDS.map { rabbit.poseAt(waitingMoment(it)).nibbling }
+        fun pushUpsOf(lizard: Lizard) = CHECK_TIMES_SECONDS.map { lizard.poseAt(waitingMoment(it)).pushUp }
+        assertNotEquals(nibblingOf(rabbit(LOWEST_ROLL)), nibblingOf(rabbit(MIDDLE_ROLL)))
+        assertNotEquals(pushUpsOf(lizard(LOWEST_ROLL)), pushUpsOf(lizard(MIDDLE_ROLL)))
+    }
+
+    @Test
+    fun `a rabbit starts a new bound each time it has covered the length of one`() {
+        val anyRabbit = rabbit()
+        val rabbit = Rabbit(
+            anyRabbit.dash, anyRabbit.coat, clockOffsetSeconds = 0.0, anyRabbit.shadowColours, BOUNDS_PER_SECOND,
+        )
+        val wholeBounds = 10
+        val shareOfTheNext = 0.25
+        val pose = rabbit.poseAt(momentAfterRunning((wholeBounds + shareOfTheNext) * METRES_PER_BOUND))
+        assertEquals(shareOfTheNext, pose.bound, EXACTLY)
+    }
+
+    @Test
+    fun `a lizard's body bends in a wave that starts again with each stride`() {
+        val anyLizard = lizard()
+        val lizard = Lizard(
+            anyLizard.dash, anyLizard.skin, clockOffsetSeconds = 0.0, anyLizard.shadowColours, STRIDES_PER_SECOND,
+        )
+        val wholeStrides = 10
+        val shareOfTheNext = 0.25
+        val pose = lizard.poseAt(momentAfterRunning((wholeStrides + shareOfTheNext) * METRES_PER_STRIDE))
+        // The wave is an angle, and a whole wave is a whole turn.
+        assertEquals(shareOfTheNext * TURN_RADIANS, pose.wave, EXACTLY)
+    }
+
+    @Test
+    fun `a rabbit zigzags, and a lizard runs straight`() {
+        val rabbitHeadings = CHECK_TIMES_SECONDS.map { rabbit().poseAt(runningMoment(it)).dash.heading }
+        val lizardHeadings = CHECK_TIMES_SECONDS.map { lizard().poseAt(runningMoment(it)).dash.heading }
+        assertNotEquals(rabbitHeadings.min(), rabbitHeadings.max(), EXACTLY)
+        assertEquals(lizardHeadings.min(), lizardHeadings.max(), EXACTLY)
+    }
+
+    @Test
+    fun `runs another way when a tree in its own strip is in the way`() {
+        val partWay = momentAfterRunning(PART_WAY_METRES)
+        val rabbitUsuallyAt = rabbit().poseAt(partWay).dash.footing.at
+        val rabbitWithTree = rabbit(ownTrees = listOf(treeAt(rabbitUsuallyAt)))
+        assertNotEquals(rabbitUsuallyAt, rabbitWithTree.poseAt(partWay).dash.footing.at)
+        val lizardUsuallyAt = lizard().poseAt(partWay).dash.footing.at
+        val lizardWithTree = lizard(ownTrees = listOf(treeAt(lizardUsuallyAt)))
+        assertNotEquals(lizardUsuallyAt, lizardWithTree.poseAt(partWay).dash.footing.at)
+    }
+
+    @Test
+    fun `runs another way for a tree in the next strip, even one only drawn at its own level of detail`() {
+        // The highest roll puts the animal at the end of its strip, so part-way along its run it's in the next.
+        val partWay = momentAfterRunning(PART_WAY_METRES)
+        fun worldWithTreeAt(location: Point) =
+            ScriptedWorld(trees = listOf(treeAt(location)), treesOnlyAt = Detail.HIGH)
+        val rabbitUsuallyAt = rabbit(HIGHEST_ROLL).poseAt(partWay).dash.footing.at
+        val rabbitWithTree = rabbit(HIGHEST_ROLL, worldWithTreeAt(rabbitUsuallyAt))
+        assertNotEquals(rabbitUsuallyAt, rabbitWithTree.poseAt(partWay).dash.footing.at)
+        val lizardUsuallyAt = lizard(HIGHEST_ROLL).poseAt(partWay).dash.footing.at
+        val lizardWithTree = lizard(HIGHEST_ROLL, worldWithTreeAt(lizardUsuallyAt))
+        assertNotEquals(lizardUsuallyAt, lizardWithTree.poseAt(partWay).dash.footing.at)
+    }
+
+    /** [location] is measured from the start of the animal's strip. */
+    private fun treeAt(location: Point): Tree {
+        val fromStartOfWalk = location + Point(0.0, 0.0, STRIP_STARTS_AT_METRES)
+        return Tree(TreeKind.BIRCH, Biome.BIRCH_WOOD, fromStartOfWalk, size = 1.0, seed = 0)
     }
 }

@@ -59,7 +59,7 @@ data class Footing(val at: Point, val groundUp: Point)
 data class DashPose(val footing: Footing, val heading: Double, val running: Double, val metresRun: Double)
 
 /** An animal's whole run, settled before it leaves. [steps] are STEP_METRES = 0.25 apart. */
-internal class Dash(private val steps: List<Footing>, private val facing: Double, private val metresPerSecond: Double) {
+internal class Dash(private val steps: List<Footing>, private val facing: Double, val metresPerSecond: Double) {
     /** [secondsSinceLeaving] is null while it waits. */
     fun poseAt(secondsSinceLeaving: Double?): DashPose {
         if (secondsSinceLeaving == null) return DashPose(steps.first(), facing, running = 0.0, metresRun = 0.0)

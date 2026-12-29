@@ -34,6 +34,7 @@ class Lizard internal constructor(
     val skin: Skin,
     private val clockOffsetSeconds: Double,
     val shadowColours: ShadowColours,
+    private val stridesPerSecond: Double = STRIDES_PER_SECOND,
 ) : PathAnimal {
     override val waitsAt: Point = dash.poseAt(null).footing.at
 
@@ -41,7 +42,7 @@ class Lizard internal constructor(
 
     fun poseAt(moment: AnimalMoment): LizardPose {
         val dashPose = dash.poseAt(moment.secondsSinceLeaving)
-        val stride = dashPose.metresRun / (METRES_PER_SECOND / STRIDES_PER_SECOND) % 1.0
+        val stride = dashPose.metresRun / (dash.metresPerSecond / stridesPerSecond) % 1.0
         val restlessness = (1 - dashPose.running) * moment.restlessness()
         return LizardPose(
             dashPose,
@@ -60,15 +61,25 @@ class Lizard internal constructor(
 }
 
 /** Usually null. */
-internal fun GeneratedWorld.spawnLizard(strip: Int, detail: Detail, trees: List<Tree>): Lizard? {
-    val random = SeededRandom((hashNoise(strip, LIZARD_SEED_ROW, seed) * SEED_RANGE).toInt())
+internal fun World.spawnLizard(
+    strip: Int,
+    detail: Detail,
+    trees: List<Tree>,
+    random: Randomiser = SeededRandom((hashNoise(strip, LIZARD_SEED_ROW, seed) * SEED_RANGE).toInt()),
+): Lizard? {
     if (random.nextFraction() >= chanceOf(PathAnimalKind.LIZARD, strip)) return null
     return createLizard(strip, detail, trees, random)
 }
 
-internal fun World.createLizard(strip: Int, detail: Detail, trees: List<Tree>, random: Randomiser): Lizard {
+internal fun World.createLizard(
+    strip: Int,
+    detail: Detail,
+    trees: List<Tree>,
+    random: Randomiser,
+    metresPerSecond: Double = METRES_PER_SECOND,
+): Lizard {
     val skin = Skin.entries[(random.nextFraction() * Skin.entries.size).toInt()]
     val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
-    val dash = dashAcrossPath(strip, detail, trees, random, METRES_PER_SECOND, ZIGZAG_DEGREES)
+    val dash = dashAcrossPath(strip, detail, trees, random, metresPerSecond, ZIGZAG_DEGREES)
     return Lizard(dash, skin, clockOffset, shadowColours(strip, dash.poseAt(null).footing.at))
 }

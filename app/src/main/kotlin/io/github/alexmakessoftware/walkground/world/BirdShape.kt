@@ -44,8 +44,8 @@ private val BEAK_BASE = listOf(Corner(0.118, -0.01, 0.034), Corner(0.118, 0.01, 
 private val BEAK_TIP = Corner(0.145, 0.0, 0.03)
 private val INSIDE_BEAK = Corner(0.125, 0.0, 0.036)
 
-private val TAIL_ROOT_LEFT = Corner(-0.055, -0.01, 0.01)
-private val TAIL_ROOT_RIGHT = Corner(-0.055, 0.01, 0.01)
+private val TAIL_ROOT_LEFT = Corner(-0.055, 0.01, 0.01)
+private val TAIL_ROOT_RIGHT = Corner(-0.055, -0.01, 0.01)
 
 /** The tail ends behind the body, further back the longer it is. */
 private const val TAIL_END_FORWARD = -0.06
@@ -142,10 +142,10 @@ private class BirdShape(private val mesh: Mesh, private val plumage: Plumage, pr
 
     private fun addTail() {
         val end = TAIL_END_FORWARD - ROBIN_TAIL_LENGTH * plumage.tail
-        val leftRoot = point(TAIL_ROOT_LEFT)
-        val rightEnd = point(end, TAIL_END_HALF_WIDTH, TAIL_END_UP)
-        triangle(leftRoot, point(TAIL_ROOT_RIGHT), rightEnd, plumage.wing)
-        triangle(leftRoot, rightEnd, point(end, -TAIL_END_HALF_WIDTH, TAIL_END_UP), plumage.wing)
+        val rightRoot = point(TAIL_ROOT_RIGHT)
+        val leftEnd = point(end, TAIL_END_HALF_WIDTH, TAIL_END_UP)
+        triangle(rightRoot, point(TAIL_ROOT_LEFT), leftEnd, plumage.wing)
+        triangle(rightRoot, leftEnd, point(end, -TAIL_END_HALF_WIDTH, TAIL_END_UP), plumage.wing)
     }
 
     private fun addFoldedWing(side: Int) {

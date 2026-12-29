@@ -6,8 +6,8 @@ import org.junit.Test
 
 private val EYE = Point(0.0, 1.75, 0.0)
 private val TREE = Point(0.0, 0.0, 10.0)
-private val LEFT = Point(-3.0, 0.0, 9.0)
-private val RIGHT = Point(3.0, 0.0, 9.0)
+private val LEFT = Point(3.0, 0.0, 9.0)
+private val RIGHT = Point(-3.0, 0.0, 9.0)
 
 class HidingLineTest {
     @Test

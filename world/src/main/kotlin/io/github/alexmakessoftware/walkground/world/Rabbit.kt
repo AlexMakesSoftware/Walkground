@@ -42,6 +42,7 @@ class Rabbit internal constructor(
     val coat: Coat,
     private val clockOffsetSeconds: Double,
     val shadowColours: ShadowColours,
+    private val boundsPerSecond: Double = BOUNDS_PER_SECOND,
 ) : PathAnimal {
     override val waitsAt: Point = dash.poseAt(null).footing.at
 
@@ -53,7 +54,7 @@ class Rabbit internal constructor(
         val restlessness = (1 - dashPose.running) * moment.restlessness()
         return RabbitPose(
             dashPose,
-            bound = dashPose.metresRun / (METRES_PER_SECOND / BOUNDS_PER_SECOND) % 1.0,
+            bound = dashPose.metresRun / (dash.metresPerSecond / boundsPerSecond) % 1.0,
             nibbling = restlessness * smoothStep(NIBBLES_FROM, NIBBLES_FULLY, sin(clock * NIBBLING_RATE)),
             leftEarTwitch = restlessness * twitching(clock + TWITCH_APART_SECONDS),
             rightEarTwitch = restlessness * twitching(clock - TWITCH_APART_SECONDS),
@@ -68,15 +69,25 @@ class Rabbit internal constructor(
 }
 
 /** Usually null. */
-internal fun GeneratedWorld.spawnRabbit(strip: Int, detail: Detail, trees: List<Tree>): Rabbit? {
-    val random = SeededRandom((hashNoise(strip, RABBIT_SEED_ROW, seed) * SEED_RANGE).toInt())
+internal fun World.spawnRabbit(
+    strip: Int,
+    detail: Detail,
+    trees: List<Tree>,
+    random: Randomiser = SeededRandom((hashNoise(strip, RABBIT_SEED_ROW, seed) * SEED_RANGE).toInt()),
+): Rabbit? {
     if (random.nextFraction() >= chanceOf(PathAnimalKind.RABBIT, strip)) return null
     return createRabbit(strip, detail, trees, random)
 }
 
-internal fun World.createRabbit(strip: Int, detail: Detail, trees: List<Tree>, random: Randomiser): Rabbit {
+internal fun World.createRabbit(
+    strip: Int,
+    detail: Detail,
+    trees: List<Tree>,
+    random: Randomiser,
+    metresPerSecond: Double = METRES_PER_SECOND,
+): Rabbit {
     val coat = Coat.entries[(random.nextFraction() * Coat.entries.size).toInt()]
     val clockOffset = random.nextFraction() * MOST_CLOCK_OFFSET_SECONDS
-    val dash = dashAcrossPath(strip, detail, trees, random, METRES_PER_SECOND, ZIGZAG_DEGREES)
+    val dash = dashAcrossPath(strip, detail, trees, random, metresPerSecond, ZIGZAG_DEGREES)
     return Rabbit(dash, coat, clockOffset, shadowColours(strip, dash.poseAt(null).footing.at))
 }

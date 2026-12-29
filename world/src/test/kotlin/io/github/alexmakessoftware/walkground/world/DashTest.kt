@@ -46,8 +46,8 @@ private const val CORNER_CUT_METRES = 0.02
  * A dash is the run that a rabbit or lizard makes. It waits beside the path, and when the walker comes close, it runs
  * across the path and away. The whole run is planned before the animal sets off, so that it can steer round trees.
  *
- * The world is built in strips, each 16 m of the walk. An animal's position is measured in metres: x to the right of
- * straight ahead, y upwards, and z along the walk from the start of its strip.
+ * The world is built in strips, each a short length of the walk. An animal's position is measured in metres: x to the
+ * left of straight ahead, y upwards, and z along the walk from the start of its strip.
  */
 class DashTest {
     private fun World.planRun(
@@ -117,20 +117,20 @@ class DashTest {
     fun `runs ahead and across the path, from either side`() {
         val metresRun = 10.0
         val metresAcross = metresRun * METRES_SIDEWAYS_PER_METRE_RUN
-        val fromTheRight = ScriptedWorld().planRun(waitsAtOffset = WAITS_METRES_FROM_PATH).locationAlongRun(metresRun)
-        val fromTheLeft = ScriptedWorld().planRun(waitsAtOffset = -WAITS_METRES_FROM_PATH).locationAlongRun(metresRun)
-        assertEquals(WAITS_METRES_FROM_PATH - metresAcross, fromTheRight.x, WITHIN_A_MILLIMETRE)
-        assertEquals(-WAITS_METRES_FROM_PATH + metresAcross, fromTheLeft.x, WITHIN_A_MILLIMETRE)
-        assertTrue(fromTheRight.z > WAITS_AT_METRES_ALONG)
+        val fromTheLeft = ScriptedWorld().planRun(waitsAtOffset = WAITS_METRES_FROM_PATH).locationAlongRun(metresRun)
+        val fromTheRight = ScriptedWorld().planRun(waitsAtOffset = -WAITS_METRES_FROM_PATH).locationAlongRun(metresRun)
+        assertEquals(WAITS_METRES_FROM_PATH - metresAcross, fromTheLeft.x, WITHIN_A_MILLIMETRE)
+        assertEquals(-WAITS_METRES_FROM_PATH + metresAcross, fromTheRight.x, WITHIN_A_MILLIMETRE)
         assertTrue(fromTheLeft.z > WAITS_AT_METRES_ALONG)
+        assertTrue(fromTheRight.z > WAITS_AT_METRES_ALONG)
     }
 
     @Test
     fun `turns from the way the path goes, not from straight ahead`() {
-        // The path heads right by as much as an animal on its right turns left, so the two cancel out.
-        val metresRightPerMetreAhead = tan(Math.toRadians(TURN_DEGREES))
-        val pathHeadingRight = ScriptedWorld(pathCentres = { distance -> metresRightPerMetreAhead * distance })
-        val run = pathHeadingRight.planRun(waitsAtOffset = WAITS_METRES_FROM_PATH)
+        // The path heads left by as much as an animal on its left turns right, so the two cancel out.
+        val metresLeftPerMetreAhead = tan(Math.toRadians(TURN_DEGREES))
+        val pathHeadingLeft = ScriptedWorld(pathCentres = { distance -> metresLeftPerMetreAhead * distance })
+        val run = pathHeadingLeft.planRun(waitsAtOffset = WAITS_METRES_FROM_PATH)
         assertEquals(run.poseAt(null).footing.at.x, run.poseAt(WELL_UNDER_WAY_SECONDS).footing.at.x, EXACTLY)
     }
 

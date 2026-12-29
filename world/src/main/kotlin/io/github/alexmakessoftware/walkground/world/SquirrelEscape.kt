@@ -1,6 +1,5 @@
 package io.github.alexmakessoftware.walkground.world
 
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
@@ -9,17 +8,29 @@ import kotlin.math.sin
 
 internal const val SQUIRREL_LEAVES_WITHIN_METRES = 12.0
 
+/** How far off a tree may be to hide behind, measured straight across from the path's middle to the tree's. */
 private const val FURTHEST_TREE_FROM_PATH_METRES = 6.0
+
+/** How many places to wait are tried beside one tree before moving on to another tree. */
 private const val SPOTS_TRIED_PER_TREE = 5
+
+/** How near its tree the squirrel may wait, and how far off, measured from the tree's middle to where it waits. */
 private const val LEAST_FROM_TREE_METRES = 2.5
 private const val MOST_FROM_TREE_METRES = 6.5
-private const val MOST_TURN_FROM_PATH_RADIANS = 1.0
-private const val LEAST_SIDEWAYS_METRES = 1.5
-private const val MOST_NEARER_METRES = 3.0
 
-/** How far behind a tree's clearance its rear is, so that a straight run can get there past the trunk. */
-private const val BEHIND_METRES = 0.5
-private const val RUN_PAST_METRES = 1.0
+/**
+ * How far round its tree the squirrel may wait, either way. It's the angle at the tree, between the way straight across
+ * to the path and the way to where the squirrel waits.
+ */
+private const val MOST_TURN_FROM_PATH_RADIANS = 1.0
+
+// The usual limits and distances for planEscapeBehind, which says what each one measures.
+private const val LEAST_METRES_FROM_LINE_OF_SIGHT = 1.5
+private const val MOST_METRES_BACK_TOWARDS_WALKER = 3.0
+
+/** Enough for a straight run to get to the rear past the trunk. */
+private const val METRES_BEHIND_CLEARANCE = 0.5
+private const val METRES_RUN_PAST_REAR = 1.0
 
 /** Something solid. [clearance] is how near its middle an animal may run, in metres. */
 internal class Obstacle(val position: Point, val clearance: Double)
@@ -33,33 +44,68 @@ internal fun World.squirrelEscapeFrom(
     trees: List<Obstacle>,
     otherObstacles: List<Obstacle>,
     random: Randomiser,
+    furthestTreeFromPathMetres: Double = FURTHEST_TREE_FROM_PATH_METRES,
 ): SquirrelEscape? {
     val stripStart = strip * STRIP_METRES
     fun fromPath(point: Point) = point.x - pathCentre(stripStart + point.z)
     val solid = trees + otherObstacles
-    val untried = trees.filter { abs(fromPath(it.position)) <= FURTHEST_TREE_FROM_PATH_METRES }.toMutableList()
+    val untried = trees.filter { abs(fromPath(it.position)) <= furthestTreeFromPathMetres }.toMutableList()
     while (untried.isNotEmpty()) {
         val cover = untried.takeAnyOne(random)
-        val tree = cover.position
-        val towardsPath = if (fromPath(tree) > 0) PI else 0.0
         repeat(SPOTS_TRIED_PER_TREE) {
-            val direction = towardsPath + (random.nextFraction() * 2 - 1) * MOST_TURN_FROM_PATH_RADIANS
-            val out = lerp(LEAST_FROM_TREE_METRES, MOST_FROM_TREE_METRES, random.nextFraction())
-            val start = Point(tree.x + cos(direction) * out, 0.0, tree.z + sin(direction) * out)
-            val eyeZ = start.z - SQUIRREL_LEAVES_WITHIN_METRES
-            val eye = Point(pathCentre(stripStart + eyeZ), 0.0, eyeZ)
-            val rear = behind(tree, seenFrom = eye, metres = cover.clearance + BEHIND_METRES)
-            val suits = floor(start.z / STRIP_METRES) == 0.0 &&
-                metresToOneSide(start, eye, tree) >= LEAST_SIDEWAYS_METRES &&
-                start.z - tree.z <= MOST_NEARER_METRES &&
-                solid.none { metresFromRun(it.position, start, rear) < it.clearance }
-            if (suits) {
-                val run = hypot(rear.x - start.x, rear.z - start.z)
-                return SquirrelEscape(start, rear + (rear - start) * (RUN_PAST_METRES / run), tree)
-            }
+            val turnTowardsWalkerRadians = (random.nextFraction() * 2 - 1) * MOST_TURN_FROM_PATH_RADIANS
+            val metresFromTree = lerp(LEAST_FROM_TREE_METRES, MOST_FROM_TREE_METRES, random.nextFraction())
+            planEscapeBehind(cover, strip, solid, turnTowardsWalkerRadians, metresFromTree)?.let { return it }
         }
     }
     return null
+}
+
+/**
+ * Plans the escape behind the tree [cover], from the spot where the squirrel waits to the tree's rear and a
+ * little further. The rear is the side that the walker can't see. Null when the spot doesn't suit.
+ *
+ * @param solid everything that could block the run, [cover] included.
+ * @param turnTowardsWalkerRadians which way the spot is from the tree. At 0 it's straight across towards the path. A
+ * positive angle swings it round the tree towards the walker, and a negative one swings it away, whichever side of the
+ * path the tree is on.
+ * @param metresFromTree how far the spot is from the middle of the tree.
+ * @param leastMetresFromLineOfSight the spot doesn't suit if it's nearer than this to the walker's line of sight, which
+ * goes through the middle of the tree. This keeps the squirrel clearly to one side of the tree, as the walker sees it.
+ * @param mostMetresBackTowardsWalker the spot doesn't suit if it's further along the walk than the tree by more than
+ * this, because the squirrel would have to run back towards the walker.
+ * @param metresBehindClearance how far the rear is beyond the tree's clearance, straight away from the walker.
+ * @param metresRunPastRear how far the squirrel runs on after reaching the rear, in the same straight line.
+ */
+internal fun World.planEscapeBehind(
+    cover: Obstacle,
+    strip: Int,
+    solid: List<Obstacle>,
+    turnTowardsWalkerRadians: Double,
+    metresFromTree: Double,
+    leastMetresFromLineOfSight: Double = LEAST_METRES_FROM_LINE_OF_SIGHT,
+    mostMetresBackTowardsWalker: Double = MOST_METRES_BACK_TOWARDS_WALKER,
+    metresBehindClearance: Double = METRES_BEHIND_CLEARANCE,
+    metresRunPastRear: Double = METRES_RUN_PAST_REAR,
+): SquirrelEscape? {
+    val stripStart = strip * STRIP_METRES
+    val tree = cover.position
+    val sideTowardsPath = if (tree.x > pathCentre(stripStart + tree.z)) -1 else 1
+    val start = Point(
+        tree.x + sideTowardsPath * cos(turnTowardsWalkerRadians) * metresFromTree,
+        0.0,
+        tree.z - sin(turnTowardsWalkerRadians) * metresFromTree,
+    )
+    val eyeZ = start.z - SQUIRREL_LEAVES_WITHIN_METRES
+    val eye = Point(pathCentre(stripStart + eyeZ), 0.0, eyeZ)
+    val rear = behind(tree, seenFrom = eye, metres = cover.clearance + metresBehindClearance)
+    val suits = floor(start.z / STRIP_METRES) == 0.0 &&
+        metresFromLineOfSight(start, eye, tree) >= leastMetresFromLineOfSight &&
+        start.z - tree.z <= mostMetresBackTowardsWalker &&
+        solid.none { metresFromRun(it.position, start, rear) < it.clearance }
+    if (!suits) return null
+    val run = hypot(rear.x - start.x, rear.z - start.z)
+    return SquirrelEscape(start, rear + (rear - start) * (metresRunPastRear / run), tree)
 }
 
 private fun <T> MutableList<T>.takeAnyOne(random: Randomiser): T {
@@ -76,11 +122,14 @@ private fun behind(tree: Point, seenFrom: Point, metres: Double): Point {
     )
 }
 
-/** How far [point] is from the line through [eye] and [tree], seen from above. */
-private fun metresToOneSide(point: Point, eye: Point, tree: Point): Double {
+/**
+ * How far it is from [start], where the squirrel waits, to the nearest point on the walker's line of sight, which runs
+ * from the walker's [eye] through the middle of the [tree]. Seen from above, so heights don't count.
+ */
+private fun metresFromLineOfSight(start: Point, eye: Point, tree: Point): Double {
     val dx = tree.x - eye.x
     val dz = tree.z - eye.z
-    return abs(dx * (point.z - eye.z) - dz * (point.x - eye.x)) / hypot(dx, dz)
+    return abs(dx * (start.z - eye.z) - dz * (start.x - eye.x)) / hypot(dx, dz)
 }
 
 /** How near the straight line from [from] to [to] comes to [point], seen from above. */

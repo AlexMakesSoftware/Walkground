@@ -3,18 +3,20 @@ package io.github.alexmakessoftware.walkground.world
 /** Small variations in the surface need a number, but no test should depend on which. */
 private const val ANY_SEED = 0
 
-private val NO_GROUND_COVER =
+val NO_GROUND_COVER =
     GroundCover(tufts = emptyList(), flowers = emptyList(), rocks = emptyList(), shrubs = emptyList(), log = null)
 
 /**
  * A world that holds only what it's given. The rest is plain: a path straight ahead, level ground, one biome and
- * nothing on it. Each of the [trees] is in the strip its position puts it in, at every level of detail.
+ * nothing on it. Each of the [trees] is in the strip its position puts it in. They're there at every level of detail,
+ * unless [treesOnlyAt] names one.
  */
 class ScriptedWorld(
     private val pathCentres: (distance: Double) -> Double = { 0.0 },
     private val pathHeights: (distance: Double) -> Double = { 0.0 },
     private val biome: Biome = Biome.MEADOW,
     private val trees: List<Tree> = emptyList(),
+    private val treesOnlyAt: Detail? = null,
 ) : World {
     override val seed = ANY_SEED
 
@@ -28,7 +30,10 @@ class ScriptedWorld(
 
     override fun biomesAt(distance: Double) = BiomeBlend(from = biome, to = biome, progress = 0.0)
 
-    override fun treesIn(strip: Int, detail: Detail): List<Tree> = trees.filter { stripAt(it.position.z) == strip }
+    override fun treesIn(strip: Int, detail: Detail): List<Tree> {
+        if (treesOnlyAt != null && treesOnlyAt != detail) return emptyList()
+        return trees.filter { stripAt(it.position.z) == strip }
+    }
 
     override fun groundCoverIn(strip: Int, detail: Detail): GroundCover = NO_GROUND_COVER
 

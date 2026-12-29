@@ -79,7 +79,7 @@ private const val PUFF_LENGTH = 1.25
 private const val PUFF_HEIGHT = 0.62
 private const val PUFF_ROUGHNESS = 0.12
 
-private const val LEFTMOST_CLOUD = -700
+private const val RIGHTMOST_CLOUD = -700
 private const val CLOUD_SPACING = 200
 private const val CLOUD_X_RANGE = 110
 private const val LOWEST_CLOUD = 210
@@ -89,7 +89,7 @@ private const val CLOUD_DISTANCE_RANGE = 160
 private const val SLOWEST_CLOUD = 1.2
 private const val CLOUD_SPEED_RANGE = 1.4
 
-/** Clouds that drift this far right of the middle come back in from the same distance on the left. */
+/** Clouds that drift this far left of the middle come back in from the same distance on the right. */
 private const val CLOUD_LIMIT_METRES = 800
 private const val CLOUD_WRAP_METRES = 2 * CLOUD_LIMIT_METRES
 
@@ -175,7 +175,7 @@ fun World.clouds(): List<Cloud> {
     val random = SeededRandom(seed + CLOUD_LAYOUT_SEED_OFFSET)
     return List(CLOUD_COUNT) { number ->
         val mesh = cloudMesh(number)
-        val x = LEFTMOST_CLOUD + number * CLOUD_SPACING + random.nextFraction() * CLOUD_X_RANGE
+        val x = RIGHTMOST_CLOUD + number * CLOUD_SPACING + random.nextFraction() * CLOUD_X_RANGE
         val y = LOWEST_CLOUD + random.nextFraction() * CLOUD_HEIGHT_RANGE
         val z = NEAREST_CLOUD + random.nextFraction() * CLOUD_DISTANCE_RANGE
         Cloud(mesh, Point(x, y, z), speed = SLOWEST_CLOUD + random.nextFraction() * CLOUD_SPEED_RANGE)

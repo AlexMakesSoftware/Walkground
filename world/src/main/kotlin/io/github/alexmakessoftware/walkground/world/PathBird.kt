@@ -76,6 +76,8 @@ class PathBird(
     val plumage: Plumage,
     private val flightHeading: Double,
     private val climb: Double,
+    private val metresPerSecond: Double = FLYING_METRES_PER_SECOND,
+    private val wingbeatsPerSecond: Int = WINGBEATS_PER_SECOND,
 ) : PathAnimal {
     override val leavesWithin: Double get() = LEAVES_WITHIN_METRES
 
@@ -84,7 +86,7 @@ class PathBird(
     private fun perched() = BirdPose(waitsAt, facing, PERCHED_PITCH, wingsOpen = 0.0, wingbeat = 0.0)
 
     private fun flying(seconds: Double): BirdPose {
-        val gone = FLYING_METRES_PER_SECOND *
+        val gone = metresPerSecond *
             (seconds - GATHERS_SECONDS * (1 - exp(-seconds / GATHERS_SECONDS)))
         val up = gone * sin(climb) + HOP_METRES * (1 - exp(-seconds / HOP_SECONDS))
         val flat = gone * cos(climb)
@@ -96,14 +98,17 @@ class PathBird(
             heading = facing + turn * smoothStep(0.0, TURNS_SECONDS, seconds),
             pitch = lerp(PERCHED_PITCH, climb * FLYING_PITCH_SHARE, smoothStep(0.0, TIPS_SECONDS, seconds)),
             wingsOpen = smoothStep(0.0, OPENS_WINGS_SECONDS, seconds),
-            wingbeat = seconds * TURN_RADIANS * WINGBEATS_PER_SECOND,
+            wingbeat = seconds * TURN_RADIANS * wingbeatsPerSecond,
         )
     }
 }
 
 /** Usually null. */
-internal fun GeneratedWorld.spawnBird(strip: Int, cover: GroundCover): PathBird? {
-    val random = SeededRandom((hashNoise(strip, BIRD_SEED_ROW, seed) * SEED_RANGE).toInt())
+internal fun World.spawnBird(
+    strip: Int,
+    cover: GroundCover,
+    random: Randomiser = SeededRandom((hashNoise(strip, BIRD_SEED_ROW, seed) * SEED_RANGE).toInt()),
+): PathBird? {
     if (random.nextFraction() >= chanceOf(PathAnimalKind.PATH_BIRD, strip)) return null
     return createBird(strip, cover, random)
 }

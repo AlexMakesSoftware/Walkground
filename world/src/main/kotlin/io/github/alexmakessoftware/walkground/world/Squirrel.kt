@@ -43,6 +43,7 @@ class Squirrel internal constructor(
     override val goneAfterSeconds: Double,
     private val clockOffsetSeconds: Double,
     val shadowColours: ShadowColours,
+    private val boundsPerSecond: Double = BOUNDS_PER_SECOND,
 ) : PathAnimal {
     override val waitsAt: Point = dash.poseAt(null).footing.at
     override val leavesWithin = SQUIRREL_LEAVES_WITHIN_METRES
@@ -53,7 +54,7 @@ class Squirrel internal constructor(
         val restlessness = (1 - dashPose.running) * moment.restlessness()
         return SquirrelPose(
             dashPose,
-            bound = dashPose.metresRun / (SQUIRREL_METRES_PER_SECOND / BOUNDS_PER_SECOND) % 1.0,
+            bound = dashPose.metresRun / (dash.metresPerSecond / boundsPerSecond) % 1.0,
             nibble = restlessness * nibbleAt(clock),
             flick = restlessness * flickAt(clock),
             hidingLine = if (moment.secondsSinceLeaving == null) null else HidingLine(moment.eye, tree, waitsAt),
@@ -72,8 +73,12 @@ class Squirrel internal constructor(
 }
 
 /** Usually null. */
-internal fun GeneratedWorld.spawnSquirrel(strip: Int, trees: List<Tree>, cover: GroundCover): Squirrel? {
-    val random = SeededRandom((hashNoise(strip, SQUIRREL_SEED_ROW, seed) * SEED_RANGE).toInt())
+internal fun World.spawnSquirrel(
+    strip: Int,
+    trees: List<Tree>,
+    cover: GroundCover,
+    random: Randomiser = SeededRandom((hashNoise(strip, SQUIRREL_SEED_ROW, seed) * SEED_RANGE).toInt()),
+): Squirrel? {
     if (random.nextFraction() >= chanceOf(PathAnimalKind.SQUIRREL, strip) / SHARE_WITH_AN_ESCAPE) return null
     return createSquirrel(strip, trees, cover, random)
 }

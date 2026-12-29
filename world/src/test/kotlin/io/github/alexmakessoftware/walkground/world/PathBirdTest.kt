@@ -1,155 +1,273 @@
 package io.github.alexmakessoftware.walkground.world
 
-import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.hypot
-import kotlin.math.sign
+import kotlin.math.max
+import kotlin.math.sqrt
+import kotlin.math.tan
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val STRIP_METRES = 16.0
-private const val TOLERANCE = 1e-4
+private const val STRIP = 3
+private const val STRIP_STARTS_AT_METRES = STRIP * STRIP_METRES
 
-private const val MOST_ALONG_LOG = 0.7
-private const val NEAREST_PERCH_METRES = 0.5
-private const val FURTHEST_PERCH_METRES = 3.0
+private const val LOWEST_ROLL = 0.0
+private const val MIDDLE_ROLL = 0.5
+private const val HIGHEST_ROLL = 0.999
 
-private const val SEED = 7
-private const val GONE_AFTER_SECONDS = 14.0
-private const val SECONDS_BETWEEN_CHECKS = 0.1
-private const val MOST_SLIP_NEARER_METRES = 0.05
+private const val LOG_METRES_FROM_PATH = 2.0
 private const val LOG_HEIGHT_METRES = 0.5
-private const val LOG_FROM_PATH_METRES = 2.0
+private const val LOG_METRES_INTO_STRIP = 8.0
 
-private val STRIPS = 0 until 2000
-private val LOG = FallenLog(topMiddle = Point(3.0, 1.0, 5.0), toFarEnd = Point(1.2, 0.3, -1.6))
-private val WITHOUT_A_LOG =
-    GroundCover(tufts = emptyList(), flowers = emptyList(), rocks = emptyList(), shrubs = emptyList(), log = null)
-private val WITH_A_LOG = WITHOUT_A_LOG.copy(log = LOG)
+// The flight given to a bird made by hand. It's chosen for easy sums, and needn't match the app's.
+private const val METRES_PER_SECOND = 4.0
+private const val WINGBEATS_PER_SECOND = 3
+private val CLIMB_RADIANS = Math.toRadians(30.0)
+private val FLIGHT_HEADING_RADIANS = Math.toRadians(40.0)
+private const val STRAIGHT_AHEAD_RADIANS = 0.0
+private val SOMEWHERE_OFF_THE_GROUND = Point(x = 1.0, y = 2.0, z = 3.0)
 
-private class BirdOnStrip(val strip: Int, val bird: PathBird)
+/** Long enough to be at full speed, and facing the way it's going. */
+private const val WELL_UNDER_WAY_SECONDS = 5.0
 
+/** Only allows for rounding in the sums. */
+private const val EXACTLY = 1e-6
+
+/** A bird eases up to its full speed, and never quite reaches it. */
+private const val ALMOST_EXACTLY = 0.001
+
+/**
+ * A path bird waits near the path: on the strip's fallen log if it has one, and otherwise on the ground. When the
+ * walker comes near, it flies off across the path and away. The whole flight is settled before it leaves.
+ *
+ * The world is built in strips, each a short length of the walk, and has a biome, which is a kind of landscape. A
+ * bird's position is measured in metres: x to the left of straight ahead, y upwards, and z along the walk from the
+ * start of its strip. A heading is an angle to the left of straight ahead.
+ *
+ * A bird's place, looks and flight are rolled at random when its strip is built. A roll is a number from 0 up to 1.
+ * These tests supply it, and it's the same for everything about that bird.
+ */
 class PathBirdTest {
-    private val world = GeneratedWorld(SEED)
+    private val straightPath = ScriptedWorld()
 
-    private fun birds(cover: GroundCover): List<BirdOnStrip> =
-        STRIPS.mapNotNull { strip -> world.spawnBird(strip, cover)?.let { BirdOnStrip(strip, it) } }
+    private fun World.birdOnTheGround(roll: Double) = createBird(STRIP, NO_GROUND_COVER, FixedRandomiser(roll))
 
-    private fun moment(secondsSinceLeaving: Double?) =
-        AnimalMoment(secondsSinceLeaving ?: 0.0, metresUntilItLeaves = 0.0, secondsSinceLeaving, Point(0.0, 0.0, 0.0))
+    private fun World.birdOn(log: FallenLog, roll: Double = MIDDLE_ROLL) =
+        createBird(STRIP, NO_GROUND_COVER.copy(log = log), FixedRandomiser(roll))
 
-    private fun poseOf(bird: PathBird, secondsSinceLeaving: Double?): BirdPose =
-        bird.poseAt(moment(secondsSinceLeaving))
+    /** So short that a bird can only be in one place on it. */
+    private fun stumpAt(x: Double) = FallenLog(
+        topMiddle = Point(x, LOG_HEIGHT_METRES, LOG_METRES_INTO_STRIP),
+        toFarEnd = Point(0.0, 0.0, 0.0),
+    )
+
+    private fun birdMadeByHand(
+        facing: Double = STRAIGHT_AHEAD_RADIANS,
+        flightHeading: Double = FLIGHT_HEADING_RADIANS,
+    ) = PathBird(
+        waitsAt = SOMEWHERE_OFF_THE_GROUND,
+        facing,
+        Plumage.ROBIN,
+        flightHeading,
+        CLIMB_RADIANS,
+        METRES_PER_SECOND,
+        WINGBEATS_PER_SECOND,
+    )
+
+    private fun PathBird.poseAfter(secondsSinceLeaving: Double?): BirdPose {
+        // The walk has been going on for a while, so its time can't be mixed up with the time since the bird left.
+        val walkHasLastedSeconds = 500.0
+        val eye = Point(0.0, 0.0, 0.0)
+        return poseAt(AnimalMoment(walkHasLastedSeconds, metresUntilItLeaves = 0.0, secondsSinceLeaving, eye))
+    }
+
+    private fun PathBird.perchedPose() = poseAfter(secondsSinceLeaving = null)
+
+    /** How a bird moves in one second at full speed. A heading is 0 straight ahead, and a climb is 0 on the level. */
+    private class Flight(val metres: Double, val headingRadians: Double, val climbRadians: Double)
+
+    private fun oneSecondOfFlight(bird: PathBird): Flight {
+        val before = bird.poseAfter(WELL_UNDER_WAY_SECONDS).at
+        val after = bird.poseAfter(WELL_UNDER_WAY_SECONDS + 1).at
+        val metresAlong = metresOverGround(before, after)
+        val metresUp = after.y - before.y
+        return Flight(
+            metres = hypot(metresAlong, metresUp),
+            headingRadians = atan2(after.x - before.x, after.z - before.z),
+            climbRadians = atan2(metresUp, metresAlong),
+        )
+    }
+
+    private fun metresOverGround(from: Point, to: Point) = hypot(to.x - from.x, to.z - from.z)
 
     @Test
-    fun `is the same bird every time for the same seed and strip`() {
-        for (cover in listOf(WITH_A_LOG, WITHOUT_A_LOG)) {
-            val found = birds(cover)
-            assertTrue(found.isNotEmpty())
-            for (one in found) {
-                val again = GeneratedWorld(SEED).spawnBird(one.strip, cover)!!
-                assertEquals(one.bird.waitsAt, again.waitsAt)
-                assertEquals(one.bird.plumage, again.plumage)
-                assertEquals(poseOf(one.bird, null), poseOf(again, null))
-                assertEquals(poseOf(one.bird, 2.0), poseOf(again, 2.0))
-            }
+    fun `lives everywhere but the desert, if the roll is low`() {
+        fun biomesWithBirds(roll: Double) = Biome.entries.filter { biome ->
+            ScriptedWorld(biome = biome).spawnBird(STRIP, NO_GROUND_COVER, FixedRandomiser(roll)) != null
+        }
+        assertEquals(Biome.entries.toSet() - Biome.DESERT, biomesWithBirds(LOWEST_ROLL).toSet())
+        assertEquals(emptyList<Biome>(), biomesWithBirds(MIDDLE_ROLL))
+    }
+
+    @Test
+    fun `is the same bird every time for the same rolls`() {
+        val bird = straightPath.birdOnTheGround(MIDDLE_ROLL)
+        val again = straightPath.birdOnTheGround(MIDDLE_ROLL)
+        assertEquals(bird.plumage, again.plumage)
+        assertEquals(bird.perchedPose(), again.perchedPose())
+        assertEquals(bird.poseAfter(WELL_UNDER_WAY_SECONDS), again.poseAfter(WELL_UNDER_WAY_SECONDS))
+    }
+
+    @Test
+    fun `waits on top of the log, anywhere along it but the very ends`() {
+        // The far end is to the left of the middle, a little higher, and nearer the walker.
+        val toFarEnd = Point(x = 1.2, y = 0.3, z = -1.6)
+        val topMiddle = Point(x = LOG_METRES_FROM_PATH, y = LOG_HEIGHT_METRES, z = LOG_METRES_INTO_STRIP)
+        val log = FallenLog(topMiddle, toFarEnd)
+        val towardsNearEnd = straightPath.birdOn(log, LOWEST_ROLL).waitsAt
+        val towardsFarEnd = straightPath.birdOn(log, HIGHEST_ROLL).waitsAt
+        assertEquals(topMiddle, straightPath.birdOn(log, MIDDLE_ROLL).waitsAt)
+        assertIsStraightBetween(topMiddle - toFarEnd, topMiddle, towardsNearEnd)
+        assertIsStraightBetween(topMiddle, topMiddle + toFarEnd, towardsFarEnd)
+    }
+
+    private fun assertIsStraightBetween(oneEnd: Point, otherEnd: Point, point: Point) {
+        fun metresBetween(one: Point, other: Point) = sqrt((one - other) dot (one - other))
+        val byWayOfThePoint = metresBetween(oneEnd, point) + metresBetween(point, otherEnd)
+        assertEquals("no further by way of it", metresBetween(oneEnd, otherEnd), byWayOfThePoint, EXACTLY)
+        assertTrue("not at either end", point != oneEnd && point != otherEnd)
+    }
+
+    @Test
+    fun `waits beside the path when there's no log, on either side and anywhere in the strip`() {
+        val metresLeftPerMetreAhead = 0.5
+        val world = ScriptedWorld(pathCentres = { distance -> metresLeftPerMetreAhead * distance })
+        fun metresToTheLeftOfPath(perch: Point) = perch.x - world.pathCentre(STRIP_STARTS_AT_METRES + perch.z)
+        val lowest = world.birdOnTheGround(LOWEST_ROLL).waitsAt
+        val highest = world.birdOnTheGround(HIGHEST_ROLL).waitsAt
+        assertEquals(LOWEST_ROLL * STRIP_METRES, lowest.z, EXACTLY)
+        assertEquals(HIGHEST_ROLL * STRIP_METRES, highest.z, EXACTLY)
+        val metresRightWhenLowest = -metresToTheLeftOfPath(lowest)
+        val metresLeftWhenHighest = metresToTheLeftOfPath(highest)
+        assertTrue("$metresRightWhenLowest m to the right", metresRightWhenLowest > 0)
+        assertTrue("some are further out", metresLeftWhenHighest > metresRightWhenLowest + EXACTLY)
+    }
+
+    @Test
+    fun `stands on the ground as it's drawn, in flat faces, so its feet meet it`() {
+        // The flat faces cut across the bottom of a dip, so the ground is drawn higher than it really is there.
+        val dip = ScriptedWorld(pathHeights = { distance ->
+            val fromBottom = distance - STRIP_STARTS_AT_METRES
+            fromBottom * fromBottom
+        })
+        val perch = dip.birdOnTheGround(MIDDLE_ROLL).waitsAt
+        val distance = STRIP_STARTS_AT_METRES + perch.z
+        val heightAsDrawn = dip.drawnGroundHeight(perch.x, distance)
+        assertNotEquals(dip.pathHeight(distance), heightAsDrawn, ALMOST_EXACTLY)
+        assertEquals(heightAsDrawn, perch.y, EXACTLY)
+    }
+
+    @Test
+    fun `is any of the kinds of bird, depending on the roll`() {
+        val howManyKinds = Plumage.entries.size
+        val evenlySpreadRolls = List(howManyKinds) { (it + 0.5) / howManyKinds }
+        val kinds = evenlySpreadRolls.map { straightPath.birdOnTheGround(it).plumage }
+        assertEquals(Plumage.entries.toSet(), kinds.toSet())
+    }
+
+    @Test
+    fun `faces a quarter turn further round for a roll that's a quarter higher`() {
+        val quarterTurnRadians = TURN_RADIANS / 4
+        val facing = straightPath.birdOnTheGround(MIDDLE_ROLL).perchedPose().heading
+        val facingFurtherRound = straightPath.birdOnTheGround(MIDDLE_ROLL + 0.25).perchedPose().heading
+        assertEquals(facing + quarterTurnRadians, facingFurtherRound, EXACTLY)
+    }
+
+    @Test
+    fun `leaves before the walker reaches it, and flies across the path and away, from either side`() {
+        for (startsAtX in listOf(-LOG_METRES_FROM_PATH, LOG_METRES_FROM_PATH)) {
+            val bird = straightPath.birdOn(stumpAt(startsAtX))
+            val walker = Point(0.0, 0.0, bird.waitsAt.z - bird.leavesWithin)
+            val oneSecondLater = bird.poseAfter(1.0).at
+            val wellUnderWay = bird.poseAfter(WELL_UNDER_WAY_SECONDS).at
+            assertTrue("leaves before the walker reaches it", bird.leavesWithin > 0)
+            assertTrue("away", metresOverGround(walker, oneSecondLater) > metresOverGround(walker, bird.waitsAt))
+            assertTrue("on the other side of the path", wellUnderWay.x * startsAtX < 0)
         }
     }
 
     @Test
-    fun `waits on the top of the log`() {
-        val found = birds(WITH_A_LOG)
-        assertTrue(found.isNotEmpty())
-        for (one in found) {
-            val perch = one.bird.waitsAt
-            val along = (perch.x - LOG.topMiddle.x) / LOG.toFarEnd.x
-            assertTrue("$along", abs(along) <= MOST_ALONG_LOG)
-            val expected = LOG.topMiddle + LOG.toFarEnd * along
-            assertEquals(expected.y, perch.y, TOLERANCE)
-            assertEquals(expected.z, perch.z, TOLERANCE)
+    fun `climbs and turns more for a higher roll, but never steeply`() {
+        val log = stumpAt(-LOG_METRES_FROM_PATH)
+        val low = oneSecondOfFlight(straightPath.birdOn(log, LOWEST_ROLL))
+        val high = oneSecondOfFlight(straightPath.birdOn(log, HIGHEST_ROLL))
+        val steepRadians = Math.toRadians(45.0)
+        assertTrue("climbs", low.climbRadians > 0)
+        assertTrue("climbs more", high.climbRadians > low.climbRadians)
+        assertTrue("not steeply", high.climbRadians < steepRadians)
+        assertTrue("turns more", high.headingRadians > low.headingRadians)
+    }
+
+    @Test
+    fun `turns from the way the path goes, not from straight ahead`() {
+        val bendRadians = Math.toRadians(20.0)
+        val metresLeftPerMetreAhead = tan(bendRadians)
+        val pathThatBends = ScriptedWorld(
+            pathCentres = { distance -> metresLeftPerMetreAhead * max(0.0, distance - STRIP_STARTS_AT_METRES) },
+        )
+        fun flightHeadingIn(world: World, metresLeftOfPath: Double): Double {
+            val pathAtLog = world.pathCentre(STRIP_STARTS_AT_METRES + LOG_METRES_INTO_STRIP)
+            val bird = world.birdOn(stumpAt(pathAtLog + metresLeftOfPath))
+            return oneSecondOfFlight(bird).headingRadians
+        }
+        for (metresLeftOfPath in listOf(-LOG_METRES_FROM_PATH, LOG_METRES_FROM_PATH)) {
+            val headingOnStraightPath = flightHeadingIn(straightPath, metresLeftOfPath)
+            val headingOnBend = flightHeadingIn(pathThatBends, metresLeftOfPath)
+            assertEquals(headingOnStraightPath + bendRadians, headingOnBend, EXACTLY)
         }
     }
 
     @Test
-    fun `waits on the ground beside the path without a log`() {
-        val found = birds(WITHOUT_A_LOG)
-        assertTrue(found.isNotEmpty())
-        val sides = mutableSetOf<Double>()
-        for (one in found) {
-            val perch = one.bird.waitsAt
-            assertTrue("$perch", perch.z in 0.0..STRIP_METRES)
-            val distance = one.strip * STRIP_METRES + perch.z
-            val offset = perch.x - world.pathCentre(distance)
-            assertTrue("$offset", abs(offset) in NEAREST_PERCH_METRES..FURTHEST_PERCH_METRES)
-            assertEquals(world.drawnGroundHeight(perch.x, distance), perch.y, TOLERANCE)
-            sides.add(sign(offset))
-        }
-        assertEquals(setOf(-1.0, 1.0), sides)
+    fun `waits with folded wings, and takes off from exactly how it was`() {
+        val bird = birdMadeByHand()
+        val perched = bird.perchedPose()
+        assertEquals(bird.waitsAt, perched.at)
+        assertEquals(STRAIGHT_AHEAD_RADIANS, perched.heading, EXACTLY)
+        assertEquals(0.0, perched.wingsOpen, EXACTLY)
+        assertEquals(perched, bird.poseAfter(secondsSinceLeaving = 0.0))
     }
 
     @Test
-    fun `is never in the desert`() {
-        val deserts = (0 until 40).flatMap { seed ->
-            val world = GeneratedWorld(seed)
-            (0 until 100).filter { world.biomesAt(it * STRIP_METRES).mostly == Biome.DESERT }.map { world to it }
-        }
-        assertTrue(deserts.isNotEmpty())
-        for ((world, strip) in deserts) {
-            assertNull(world.spawnBird(strip, WITH_A_LOG))
-            assertNull(world.spawnBird(strip, WITHOUT_A_LOG))
-        }
+    fun `flies the way it's told to, at the speed and climb it's given, with open wings`() {
+        val bird = birdMadeByHand()
+        val flight = oneSecondOfFlight(bird)
+        val pose = bird.poseAfter(WELL_UNDER_WAY_SECONDS)
+        assertEquals(METRES_PER_SECOND, flight.metres, ALMOST_EXACTLY)
+        assertEquals(CLIMB_RADIANS, flight.climbRadians, ALMOST_EXACTLY)
+        assertEquals(FLIGHT_HEADING_RADIANS, flight.headingRadians, EXACTLY)
+        assertEquals(FLIGHT_HEADING_RADIANS, pose.heading, EXACTLY)
+        assertEquals(1.0, pose.wingsOpen, EXACTLY)
     }
 
     @Test
-    fun `flies across the path and away from the walker, from either side`() {
-        for (side in listOf(-1.0, 1.0)) {
-            val found = birdOnALogAt(side * LOG_FROM_PATH_METRES)
-            val bird = found.bird
-            val start = found.strip * STRIP_METRES
-            fun offsetOf(point: Point) = point.x - world.pathCentre(start + point.z)
-            val walkerDistance = start + bird.waitsAt.z - bird.leavesWithin
-            val walker = Point(
-                world.pathCentre(walkerDistance),
-                world.pathHeight(walkerDistance),
-                walkerDistance - start,
-            )
-            var crossed = false
-            var furthest = 0.0
-            var seconds = 0.0
-            while (seconds < GONE_AFTER_SECONDS) {
-                val at = poseOf(bird, seconds).at
-                val apart = at - walker
-                val metres = hypot(apart.x, apart.z)
-                assertTrue("side $side, $seconds s", metres > furthest - MOST_SLIP_NEARER_METRES)
-                furthest = maxOf(furthest, metres)
-                crossed = crossed || sign(offsetOf(at)) == -side
-                seconds += SECONDS_BETWEEN_CHECKS
-            }
-            assertTrue("side $side", crossed)
-        }
-    }
-
-    /** The first bird found on a log this far to one side of the path. */
-    private fun birdOnALogAt(offset: Double): BirdOnStrip = STRIPS.firstNotNullOf { strip ->
-        val z = STRIP_METRES / 2
-        val distance = strip * STRIP_METRES + z
-        val height = world.groundHeight(offset, distance) + LOG_HEIGHT_METRES
-        val log = FallenLog(Point(world.pathCentre(distance) + offset, height, z), toFarEnd = Point(0.0, 0.0, 0.0))
-        world.spawnBird(strip, WITHOUT_A_LOG.copy(log = log))?.let { BirdOnStrip(strip, it) }
+    fun `turns the shorter way round to face where it's flying`() {
+        val nearlyFullTurn = TURN_RADIANS * 0.9
+        val slightTurn = TURN_RADIANS * 0.1
+        val turnsLeft = birdMadeByHand(facing = nearlyFullTurn, flightHeading = slightTurn)
+        val turnsRight = birdMadeByHand(facing = slightTurn, flightHeading = nearlyFullTurn)
+        val shorterWay = slightTurn + (TURN_RADIANS - nearlyFullTurn)
+        assertEquals(nearlyFullTurn + shorterWay, turnsLeft.poseAfter(WELL_UNDER_WAY_SECONDS).heading, EXACTLY)
+        assertEquals(slightTurn - shorterWay, turnsRight.poseAfter(WELL_UNDER_WAY_SECONDS).heading, EXACTLY)
     }
 
     @Test
-    fun `waits with folded wings, then opens them and turns the way it flies`() {
-        val flightHeading = 1.0
-        val bird = PathBird(Point(1.0, 2.0, 3.0), facing = 0.0, Plumage.ROBIN, flightHeading, climb = 0.4)
-        val waiting = poseOf(bird, null)
-        assertEquals(bird.waitsAt, waiting.at)
-        assertEquals(0.0, waiting.heading, 0.0)
-        assertEquals(0.0, waiting.wingsOpen, 0.0)
-        val flying = poseOf(bird, 1.0)
-        assertEquals(flightHeading, flying.heading, TOLERANCE)
-        assertEquals(1.0, flying.wingsOpen, 0.0)
-        assertTrue(flying.at.y > bird.waitsAt.y)
+    fun `beats its wings at the rate it's given`() {
+        val bird = birdMadeByHand()
+        val beforeRadians = bird.poseAfter(WELL_UNDER_WAY_SECONDS).wingbeat
+        val oneSecondLaterRadians = bird.poseAfter(WELL_UNDER_WAY_SECONDS + 1).wingbeat
+        val wingbeats = (oneSecondLaterRadians - beforeRadians) / TURN_RADIANS
+        assertEquals(WINGBEATS_PER_SECOND.toDouble(), wingbeats, EXACTLY)
     }
 }

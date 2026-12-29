@@ -6,7 +6,7 @@ interface Randomiser {
     fun nextFraction(): Double
 }
 
-/** Left or right of the path: -1 or 1. */
+/** Which side of the path: -1 for right or 1 for left, the way the walker sees it. */
 internal fun Randomiser.nextSide(): Int = if (nextFraction() < 0.5) -1 else 1
 
 /** For something that makes its own random numbers for its shape, so that they can't affect what goes where. */
