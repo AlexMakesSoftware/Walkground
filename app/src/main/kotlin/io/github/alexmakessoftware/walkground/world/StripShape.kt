@@ -59,7 +59,7 @@ private fun World.addGroundTriangle(
     val offset = (a.offset + b.offset + c.offset) / 3
     val distance = (a.distance + b.distance + c.distance) / 3
     val x = pathCentre(distance) + offset
-    val colour = groundColour(offset, x, distance, random)
+    val colour = pickGroundColour(offset, x, distance, random)
     var shade = 0.0
     for (tree in shading) {
         // Shadows fall away from the sun.
@@ -74,7 +74,7 @@ private fun World.addGroundTriangle(
 }
 
 /** Grass, or near the middle the trodden path. */
-private fun World.groundColour(offset: Double, x: Double, distance: Double, random: SeededRandom): Colour {
+private fun World.pickGroundColour(offset: Double, x: Double, distance: Double, random: SeededRandom): Colour {
     val look = lookAt(distance)
     val patch = valueNoise(x * GRASS_PATCH_SCALE, distance * GRASS_PATCH_SCALE, seed + GRASS_PATCH_SEED_OFFSET)
     val grass = lerp(look.grass[0], look.grass[1], (patch * GRASS_PATCH_CONTRAST - GRASS_PATCH_CUT).coerceIn(0.0, 1.0))

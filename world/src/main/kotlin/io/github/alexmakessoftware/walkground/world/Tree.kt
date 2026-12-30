@@ -69,7 +69,11 @@ internal fun World.spawnTrees(
         val size = LEAST_TREE_SIZE + random.nextFraction() * TREE_SIZE_RANGE
         val shapeSeed = (random.nextFraction() * TREE_SEED_RANGE).toInt()
         val biome = biomesAt(distance).pick(random)
-        if (random.nextFraction() > biome.trees || isClearing(x, distance, random, leastClearing)) return@repeat
+        if (random.nextFraction() > biome.trees ||
+            isInClearing(x, distance, random.nextFraction(), leastClearing)
+        ) {
+            return@repeat
+        }
         if (trees.any { hypot(it.position.x - x, it.position.z - distance) < LEAST_TREE_SPACING }) return@repeat
         val kind = kindFor(biome, pick, x, distance, groveStrength) ?: return@repeat
         val wide = kind == TreeKind.BROADLEAF || kind == TreeKind.ACACIA
@@ -80,9 +84,9 @@ internal fun World.spawnTrees(
     return trees
 }
 
-private fun World.isClearing(x: Double, distance: Double, random: Randomiser, leastClearing: Double): Boolean =
+private fun World.isInClearing(x: Double, distance: Double, roll: Double, leastClearing: Double): Boolean =
     valueNoise(x * CLEARING_SCALE, distance * CLEARING_SCALE, seed + CLEARING_SEED_OFFSET) <
-        leastClearing + random.nextFraction() * CLEARING_RANGE
+        leastClearing + roll * CLEARING_RANGE
 
 /** Kinds are shifted by place, so that they grow in groves of one kind. */
 private fun World.kindFor(biome: Biome, pick: Double, x: Double, distance: Double, groveStrength: Double): TreeKind? {

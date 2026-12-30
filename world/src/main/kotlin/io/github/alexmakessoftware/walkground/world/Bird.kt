@@ -95,12 +95,12 @@ class Bird(
 }
 
 internal fun World.createBird(strip: Int, cover: GroundCover, random: Randomiser): Bird {
-    val perch = cover.log?.let { it.topMiddle + it.toFarEnd * eitherWay(random, MOST_ALONG_LOG) }
-        ?: groundPerch(strip, random)
+    val perch = cover.log?.let { it.topMiddle + it.toFarEnd * nextEitherWay(random, MOST_ALONG_LOG) }
+        ?: pickGroundPerch(strip, random)
     val facing = random.nextFraction() * TURN_RADIANS
     val plumage = Plumage.entries[(random.nextFraction() * Plumage.entries.size).toInt()]
-    val turn = Math.toRadians(TURN_FROM_AHEAD_DEGREES + eitherWay(random, TURN_VARIES_DEGREES))
-    val climb = Math.toRadians(CLIMB_DEGREES + eitherWay(random, CLIMB_VARIES_DEGREES))
+    val turn = Math.toRadians(TURN_FROM_AHEAD_DEGREES + nextEitherWay(random, TURN_VARIES_DEGREES))
+    val climb = Math.toRadians(CLIMB_DEGREES + nextEitherWay(random, CLIMB_VARIES_DEGREES))
 
     val distance = strip * STRIP_METRES + perch.z
     // Turning against the side it's on takes it across the path.
@@ -109,7 +109,7 @@ internal fun World.createBird(strip: Int, cover: GroundCover, random: Randomiser
 }
 
 /** Somewhere on the ground beside the path, as in the strip's mesh. */
-private fun World.groundPerch(strip: Int, random: Randomiser): Point {
+private fun World.pickGroundPerch(strip: Int, random: Randomiser): Point {
     val along = random.nextFraction() * STRIP_METRES
     val side = random.nextSide()
     val fromPath = lerp(NEAREST_PERCH_METRES, FURTHEST_PERCH_METRES, random.nextFraction())
@@ -119,4 +119,4 @@ private fun World.groundPerch(strip: Int, random: Randomiser): Point {
 }
 
 /** A random value from -[most] to [most]. */
-private fun eitherWay(random: Randomiser, most: Double): Double = (random.nextFraction() * 2 - 1) * most
+private fun nextEitherWay(random: Randomiser, most: Double): Double = (random.nextFraction() * 2 - 1) * most
