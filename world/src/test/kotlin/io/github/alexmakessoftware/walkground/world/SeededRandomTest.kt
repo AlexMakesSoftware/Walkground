@@ -5,7 +5,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 private const val WORLD_SEED = 1234
-private const val SEED_ROW = 5
+private const val RANDOM_STREAM = 5
 
 private const val STRIPS = 10_000
 private const val BANDS = 10
@@ -16,10 +16,10 @@ private const val MOST_FROM_AN_EVEN_SHARE = 100
 private const val EXACTLY = 1e-12
 
 class SeededRandomTest {
-    private fun firstRoll(strip: Int) = SeededRandom(stripSeed(WORLD_SEED, strip, SEED_ROW)).nextFraction()
+    private fun firstRoll(strip: Int) = SeededRandom(stripSeed(WORLD_SEED, strip, RANDOM_STREAM)).nextFraction()
 
     @Test
-    fun `always starts the same world, strip and row with the same roll`() {
+    fun `always starts the same world, strip and random stream with the same roll`() {
         assertEquals(firstRoll(strip = 7), firstRoll(strip = 7), EXACTLY)
     }
 

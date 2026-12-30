@@ -5,7 +5,7 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 
-private const val GROUND_COVER_SEED_ROW = 17
+private const val GROUND_COVER_RANDOM_STREAM = 17
 
 private const val TUFTS = 170
 private const val MOST_TUFTS_AMOUNT = 1.9
@@ -101,7 +101,7 @@ data class GroundCover(
 internal fun World.spawnGroundCover(
     strip: Int,
     detail: Detail,
-    random: Randomiser = randomiserFor(strip, GROUND_COVER_SEED_ROW),
+    random: Randomiser = randomiserFor(strip, GROUND_COVER_RANDOM_STREAM),
     mostTuftsAmount: Double = MOST_TUFTS_AMOUNT,
     leastTuftShade: Double = LEAST_TUFT_SHADE,
     tuftShadeRange: Double = TUFT_SHADE_RANGE,

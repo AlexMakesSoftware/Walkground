@@ -112,7 +112,7 @@ class GeneratedWorld(
     override fun mushroomsIn(strip: Int): List<Mushroom> = spawnMushrooms(strip)
 
     override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): Animal? {
-        val random = randomiserFor(strip, ANIMAL_SEED_ROW)
+        val random = randomiserFor(strip, ANIMAL_RANDOM_STREAM)
         val kind = onlyAnimal ?: chooseAnimalKindFor(strip, random.nextFraction()) ?: return null
         return createAnimal(kind, strip, detail, trees, cover, random)
     }

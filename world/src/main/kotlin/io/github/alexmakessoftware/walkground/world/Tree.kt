@@ -10,7 +10,7 @@ enum class TreeKind { PINE, BROADLEAF, BIRCH, ACACIA, CACTUS }
 /** [position] is where its foot is, z being the distance walked. [seed] decides its shape. */
 data class Tree(val kind: TreeKind, val biome: Biome, val position: Point, val size: Double, val seed: Int)
 
-private const val TREE_SEED_ROW = 7
+private const val TREE_RANDOM_STREAM = 7
 private const val TREE_TRIES = 52
 
 private const val LEAST_TRUNK_OFFSET = 3.7
@@ -53,7 +53,7 @@ val Tree.trunkRadius: Double
 internal fun World.spawnTrees(
     strip: Int,
     detail: Detail,
-    random: Randomiser = randomiserFor(strip, TREE_SEED_ROW),
+    random: Randomiser = randomiserFor(strip, TREE_RANDOM_STREAM),
     leastClearing: Double = LEAST_CLEARING,
     groveStrength: Double = GROVE_STRENGTH,
 ): List<Tree> {

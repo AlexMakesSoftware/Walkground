@@ -1,7 +1,7 @@
 package io.github.alexmakessoftware.walkground.world
 
 /** For every animal near the path. Its own, so that animals don't affect what else goes in a strip. */
-internal const val ANIMAL_SEED_ROW = 18
+internal const val ANIMAL_RANDOM_STREAM = 18
 
 /** All the animals together. */
 private const val ANIMAL_CHANCE_PER_STRIP = 1.0 / 3

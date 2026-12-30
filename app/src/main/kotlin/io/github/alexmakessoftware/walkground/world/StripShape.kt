@@ -3,7 +3,7 @@ package io.github.alexmakessoftware.walkground.world
 import kotlin.math.abs
 import kotlin.math.max
 
-private const val GROUND_SEED_ROW = 3
+private const val GROUND_RANDOM_STREAM = 3
 
 private const val GRASS_PATCH_SCALE = 0.12
 private const val GRASS_PATCH_SEED_OFFSET = 2
@@ -45,7 +45,7 @@ internal fun World.buildStrip(
 }
 
 private fun World.addGround(strip: Int, shading: List<Tree>, into: Mesh) {
-    val random = SeededRandom((hashNoise(strip, GROUND_SEED_ROW, seed) * SEED_RANGE).toInt())
+    val random = SeededRandom((hashNoise(strip, GROUND_RANDOM_STREAM, seed) * SEED_RANGE).toInt())
     for (triangle in groundTrianglesIn(strip)) addGroundTriangle(triangle, shading, random, into)
 }
 
