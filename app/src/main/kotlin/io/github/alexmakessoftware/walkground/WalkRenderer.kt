@@ -174,14 +174,14 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
     }
 
     private fun uploadFinishedStrip() {
-        val built = stripBuilder.finishedStrip() ?: return
+        val built = stripBuilder.takeFinishedStrip() ?: return
         if (built.detail == stripDetail) {
             val buffer = spareBuffers.removeFirstOrNull() ?: MeshBuffer()
             buffer.upload(built.mesh)
             strips[built.strip] = buffer
             built.animal?.let { pathAnimals.put(built.strip, it) }
         }
-        stripBuilder.release(built)
+        stripBuilder.release()
     }
 
     private fun discardPassedStrips() {

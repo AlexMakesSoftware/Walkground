@@ -33,7 +33,7 @@ class StripBuilderTest {
     private fun waitForStrip(from: StripBuilder = builder): BuiltStrip {
         val deadline = System.currentTimeMillis() + LONGEST_WAIT_MILLIS
         while (System.currentTimeMillis() < deadline) {
-            from.finishedStrip()?.let { return it }
+            from.takeFinishedStrip()?.let { return it }
             Thread.sleep(1)
         }
         throw AssertionError("No strip was finished in time")
@@ -50,14 +50,14 @@ class StripBuilderTest {
 
     @Test
     fun `has nothing finished before it is asked`() {
-        assertNull(builder.finishedStrip())
+        assertNull(builder.takeFinishedStrip())
     }
 
     @Test
     fun `builds the same triangles as buildStrip, and hands them over once`() {
         builder.startBuilding(3, Detail.MEDIUM)
         assertBuilt(3, waitForStrip())
-        assertNull(builder.finishedStrip())
+        assertNull(builder.takeFinishedStrip())
     }
 
     @Test
@@ -66,7 +66,7 @@ class StripBuilderTest {
             builder.startBuilding(3, detail)
             val built = waitForStrip()
             assertBuilt(3, built, detail)
-            builder.release(built)
+            builder.release()
         }
     }
 
@@ -80,7 +80,7 @@ class StripBuilderTest {
         builder.startBuilding(6, Detail.MEDIUM)
         Thread.sleep(LONG_ENOUGH_TO_BUILD_MILLIS)
         assertBuilt(3, built)
-        assertNull(builder.finishedStrip())
+        assertNull(builder.takeFinishedStrip())
     }
 
     @Test
@@ -99,7 +99,7 @@ class StripBuilderTest {
     fun `reuses a released mesh`() {
         builder.startBuilding(3, Detail.MEDIUM)
         val first = waitForStrip()
-        builder.release(first)
+        builder.release()
         builder.startBuilding(4, Detail.MEDIUM)
         val second = waitForStrip()
         assertSame(first.mesh, second.mesh)
@@ -117,7 +117,7 @@ class StripBuilderTest {
                 builder.startBuilding(strip, Detail.MEDIUM)
                 val built = waitForStrip()
                 assertBuilt(strip, built)
-                builder.release(built)
+                builder.release()
                 held.add(strip)
             }
             assertEquals(stripsAround(distance).toSet(), held)

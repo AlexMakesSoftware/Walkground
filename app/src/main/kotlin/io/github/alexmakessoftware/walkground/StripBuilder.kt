@@ -24,16 +24,18 @@ class StripBuilder(private val world: World) {
         Thread(work, THREAD_NAME).apply { priority = THREAD_PRIORITY }
     }
 
-    /** Null from when a strip is asked for until it's released. */
-    private var spareMesh: Mesh? = Mesh()
+    private val mesh = Mesh()
+
+    /** From when a strip is asked for until it's released. */
+    private var meshIsInUse = false
 
     @Volatile
     private var finished: BuiltStrip? = null
 
     /** Does nothing unless the previous strip has been taken and released. */
     fun startBuilding(strip: Int, detail: Detail) {
-        val mesh = spareMesh ?: return
-        spareMesh = null
+        if (meshIsInUse) return
+        meshIsInUse = true
         builderThread.execute {
             mesh.clear()
             val trees = world.treesIn(strip, detail)
@@ -45,11 +47,15 @@ class StripBuilder(private val world: World) {
     }
 
     /** Hands a strip over once. Null when none is ready. */
-    fun finishedStrip(): BuiltStrip? = finished?.also { finished = null }
+    fun takeFinishedStrip(): BuiltStrip? {
+        val strip = finished
+        finished = null
+        return strip
+    }
 
-    /** Its mesh may be used for the next strip, so [built] must not be read afterwards. */
-    fun release(built: BuiltStrip) {
-        spareMesh = built.mesh
+    /** The mesh may be used for the next strip, so the taken strip's mesh must not be read afterwards. */
+    fun release() {
+        meshIsInUse = false
     }
 
     /** Ends the thread, after any strip it's still building. Nothing can be built afterwards. */
