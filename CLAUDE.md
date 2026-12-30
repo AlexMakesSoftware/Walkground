@@ -42,8 +42,8 @@ essential.
 
 ### Unit tests
 
-Many of the older tests generate worlds from fixed seeds and check whatever turns up. Don't copy them. They hide what's
-being tested, can miss the awkward case, and break when world generation changes. #35 will rewrite or delete them.
+Don't generate worlds from fixed seeds and check whatever turns up. It hides what's being tested, can miss the awkward
+case, and breaks when world generation changes.
 
 - Set the scene yourself: supply the slope, biome, trees or animal that the test needs. Generate a world from a seed only
   when the generated landscape is itself what's being tested, or for a one-off search for faults that you don't keep.
