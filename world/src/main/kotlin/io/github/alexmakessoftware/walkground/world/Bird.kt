@@ -85,8 +85,8 @@ data class BirdPose(
 )
 
 /**
- * A bird perched in a tree or on a log, or standing on the ground. Its flight is settled before it leaves. Headings and the climb are
- * in radians, a heading of 0 being straight along the walk.
+ * A bird perched in a tree or on a log, or standing on the ground. Its flight is settled before it leaves. Headings and
+ * the climb are in radians, a heading of 0 being straight along the walk.
  */
 class Bird(
     override val waitsAt: Point,
@@ -107,7 +107,8 @@ class Bird(
 
     fun poseAt(moment: AnimalMoment): BirdPose = moment.secondsSinceLeaving?.let(::flyingPose) ?: perchedPose()
 
-    private fun perchedPose() = BirdPose(waitsAt, facing, PERCHED_PITCH, wingsOpen = 0.0, wingbeat = 0.0, sway = sway)
+    private fun perchedPose() =
+        BirdPose(waitsAt, facing, PERCHED_PITCH, wingsOpen = 0.0, wingbeat = 0.0, sway = sway)
 
     private fun flyingPose(seconds: Double): BirdPose {
         val gone = metresCovered(seconds, metresPerSecond, GETS_UP_TO_SPEED_SECONDS)

@@ -88,6 +88,21 @@ class StripShapeTest {
             .sortedBy { it.x }
 
     @Test
+    fun `says where a bird can sit on each of its trees`() {
+        fun treeAt(x: Double) =
+            Tree(TreeKind.PINE, Biome.PINE_FOREST, Point(x, 0.0, STRIP * STRIP_METRES + 8.0), size = 1.0, seed = 0)
+        val trees = listOf(treeAt(5.0), treeAt(-5.0))
+        val world = ScriptedWorld(trees = trees)
+        val perches = world.buildStrip(STRIP, Detail.MEDIUM, Mesh())
+        assertEquals(trees.toSet(), perches.keys)
+        for (tree in trees) {
+            val alone = world.addTree(tree, STRIP * STRIP_METRES, Mesh())
+            assertTrue(alone.isNotEmpty())
+            assertEquals(alone.map { it.at }, perches.getValue(tree).map { it.at })
+        }
+    }
+
+    @Test
     fun `builds more with more detail`() {
         for (seed in SEEDS) {
             val world = GeneratedWorld(seed)

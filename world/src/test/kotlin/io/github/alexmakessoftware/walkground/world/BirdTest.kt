@@ -63,7 +63,8 @@ private const val ALMOST_EXACTLY = 0.001
 class BirdTest {
     private val straightPath = ScriptedWorld()
 
-    private fun World.birdOnTheGround(roll: Double) = createBird(STRIP, emptyList(), emptyMap(), NO_GROUND_COVER, FixedRandomiser(roll))
+    private fun World.birdOnTheGround(roll: Double) =
+        createBird(STRIP, emptyList(), emptyMap(), NO_GROUND_COVER, FixedRandomiser(roll))
 
     private fun World.birdOn(log: FallenLog, roll: Double = MIDDLE_ROLL) =
         createBird(STRIP, emptyList(), emptyMap(), NO_GROUND_COVER.copy(log = log), FixedRandomiser(roll))

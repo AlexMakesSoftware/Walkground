@@ -59,6 +59,29 @@ class TreeShapesTest {
     }
 
     @Test
+    fun `gives a tree only its own perches, in a mesh that holds other triangles`() {
+        val alone = built(TreeKind.PINE, TREE_METRES_FROM_PATH)
+        val mesh = built(TreeKind.BROADLEAF, TREE_METRES_FROM_PATH).mesh
+        val added = ScriptedWorld().addTree(alone.tree, STRIP_STARTS_AT_METRES, mesh)
+        assertEquals(alone.perches.map { it.at }, added.map { it.at })
+    }
+
+    @Test
+    fun `judges which side faces the path from where the path is beside the tree`() {
+        val metresLeftPerMetreWalked = 0.5
+        val world = ScriptedWorld(pathCentres = { distance -> metresLeftPerMetreWalked * distance })
+        // To the right of the path beside it, but to the left of where the path started.
+        val beside = STRIP_STARTS_AT_METRES + TREE_METRES_INTO_STRIP
+        val foot = Point(metresLeftPerMetreWalked * beside - TREE_METRES_FROM_PATH, 0.0, beside)
+        val mesh = Mesh()
+        val tree = Tree(TreeKind.PINE, Biome.WOODLAND, foot, size = 1.0, seed = 0)
+        val perches = world.addTree(tree, STRIP_STARTS_AT_METRES, mesh)
+        val faces = mesh.facesFrom(0)
+        assertTrue(perches.isNotEmpty())
+        for (perch in perches) assertTrue("faces left", faces.first { it.middle == perch.at }.normal.x > 0)
+    }
+
+    @Test
     fun `has no perches on the trunk`() {
         forEachTree { _, built ->
             val axisZ = built.tree.position.z - STRIP_STARTS_AT_METRES

@@ -217,6 +217,14 @@ class AnimalTest {
     }
 
     @Test
+    fun `does not mind the top of the screen on a log or the ground, but does in a tree`() {
+        val ahead = TREE_BIRD_LEAVES_WITHIN + 1
+        val y = EYE_HEIGHT + NEAR_THE_EDGE * ahead * WIDE.tanUp
+        assertTrue(hasLeft(ahead, y = y, perchKind = PerchKind.TREE))
+        assertFalse(hasLeft(ahead, y = y, perchKind = PerchKind.LOW))
+    }
+
+    @Test
     fun `does not mind the edges of the screen from beyond where a tree bird checks them`() {
         val ahead = TREE_BIRD_EDGES_CHECKED_WITHIN + 1
         assertFalse(hasLeft(ahead, x = ahead, view = NARROW))

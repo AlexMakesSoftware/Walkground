@@ -44,6 +44,35 @@ class OnlyAnimalTest {
     }
 
     @Test
+    fun `puts a bird in a tree on one of the perches given`() {
+        val perch = TreePerch(Point(4.0, 3.0, 8.0), sway = 0.5)
+        val treeRoll = FixedRandomiser(0.25)
+        val bird = ScriptedWorld().createAnimal(
+            AnimalKind.BIRD, STRIP, Detail.HIGH, mapOf(A_TREE to listOf(perch)), listOf(A_TREE), NO_GROUND_COVER,
+            treeRoll,
+        )
+        assertEquals(perch.at, bird.waitsAt)
+    }
+
+    /** The same tree and perch are given to every strip, so that the strips whose bird picks a tree have one. */
+    @Test
+    fun `passes the trees and their perches on to the only animal`() {
+        val world = GeneratedWorld(ANY_SEED, onlyAnimal = AnimalKind.BIRD)
+        val metresIntoWalk = 8.0
+        val foot = Point(world.pathCentre(metresIntoWalk) + 4.0, 0.0, metresIntoWalk)
+        val tree = A_TREE.copy(position = foot)
+        val perches = mapOf(tree to listOf(TreePerch(Point(foot.x, 3.0, foot.z), sway = 0.5)))
+        for (strip in 0 until STRIPS_WALKED) {
+            val random = world.randomiserFor(strip, RandomStream.ANIMAL)
+            val expected = world.createAnimal(
+                AnimalKind.BIRD, strip, Detail.LOW, perches, listOf(tree), NO_GROUND_COVER, random,
+            )
+            val animal = world.spawnAnimal(strip, Detail.LOW, perches, listOf(tree), NO_GROUND_COVER)
+            assertEquals("strip $strip", expected.waitsAt, animal?.waitsAt)
+        }
+    }
+
+    @Test
     fun `gives each strip's animal its own random numbers`() {
         val world = GeneratedWorld(ANY_SEED, onlyAnimal = AnimalKind.RABBIT)
         fun metresIntoStrip(strip: Int) =

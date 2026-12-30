@@ -1,9 +1,18 @@
 package io.github.alexmakessoftware.walkground
 
+import io.github.alexmakessoftware.walkground.world.Animal
+import io.github.alexmakessoftware.walkground.world.Biome
 import io.github.alexmakessoftware.walkground.world.Detail
 import io.github.alexmakessoftware.walkground.world.GeneratedWorld
+import io.github.alexmakessoftware.walkground.world.GroundCover
 import io.github.alexmakessoftware.walkground.world.Mesh
+import io.github.alexmakessoftware.walkground.world.Point
+import io.github.alexmakessoftware.walkground.world.STRIP_METRES
 import io.github.alexmakessoftware.walkground.world.ScriptedWorld
+import io.github.alexmakessoftware.walkground.world.Tree
+import io.github.alexmakessoftware.walkground.world.TreeKind
+import io.github.alexmakessoftware.walkground.world.TreePerch
+import io.github.alexmakessoftware.walkground.world.World
 import io.github.alexmakessoftware.walkground.world.buildStrip
 import io.github.alexmakessoftware.walkground.world.nearestMissingStrip
 import io.github.alexmakessoftware.walkground.world.scriptedRabbit
@@ -15,6 +24,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val SEED = 1234
@@ -22,6 +32,23 @@ private const val THREAD_NAME = "StripBuilder"
 private const val LONGEST_WAIT_MILLIS = 10_000L
 private const val LONG_ENOUGH_TO_BUILD_MILLIS = 300L
 private const val LONG_WALK_METRES = 1600
+
+/** As [world], but notes the perches it was last given for an animal. */
+private class PerchNotingWorld(private val world: World) : World by world {
+    @Volatile
+    var perchesGiven: Map<Tree, List<TreePerch>>? = null
+
+    override fun spawnAnimal(
+        strip: Int,
+        detail: Detail,
+        treePerches: Map<Tree, List<TreePerch>>,
+        trees: List<Tree>,
+        cover: GroundCover,
+    ): Animal? {
+        perchesGiven = treePerches
+        return null
+    }
+}
 
 class StripBuilderTest {
     private val world = GeneratedWorld(SEED)
@@ -92,6 +119,24 @@ class StripBuilderTest {
             assertSame(rabbit, waitForStrip(builderWithRabbit).animal)
         } finally {
             builderWithRabbit.finish()
+        }
+    }
+
+    @Test
+    fun `gives its animal the perches on the trees it built`() {
+        val position = Point(5.0, 0.0, 3 * STRIP_METRES + 8.0)
+        val tree = Tree(TreeKind.PINE, Biome.PINE_FOREST, position, size = 1.0, seed = 0)
+        val scripted = ScriptedWorld(trees = listOf(tree))
+        val noting = PerchNotingWorld(scripted)
+        val builderWithTree = StripBuilder(noting)
+        try {
+            builderWithTree.buildIfFree(3, Detail.MEDIUM)
+            waitForStrip(builderWithTree)
+            val built = scripted.buildStrip(3, Detail.MEDIUM, Mesh()).getValue(tree)
+            assertTrue(built.isNotEmpty())
+            assertEquals(built.map { it.at }, noting.perchesGiven?.get(tree)?.map { it.at })
+        } finally {
+            builderWithTree.finish()
         }
     }
 
