@@ -39,7 +39,7 @@ internal class Obstacle(val position: Point, val clearance: Double)
 internal class SquirrelEscape(val start: Point, val end: Point, val tree: Point)
 
 /** Null when nothing suitable is near. Positions are as in the mesh of the strip, and heights are left at 0. */
-internal fun World.squirrelEscapeFrom(
+internal fun World.planSquirrelEscape(
     strip: Int,
     trees: List<Obstacle>,
     otherObstacles: List<Obstacle>,

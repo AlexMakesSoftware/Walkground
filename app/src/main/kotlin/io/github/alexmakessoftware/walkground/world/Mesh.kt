@@ -54,7 +54,7 @@ class Mesh {
      * Adds a triangle, lit by the sun as it goes in. Its face points away from [outwardFrom], or upwards without one.
      * [softness] lets the light wrap round a little onto faces turned from the sun.
      */
-    fun triangle(
+    fun addTriangle(
         a: Point,
         b: Point,
         c: Point,

@@ -42,7 +42,7 @@ private val EYE_COLOUR = colourOf(0x15120F)
 internal fun Mesh.addSquirrelToMesh(squirrel: Squirrel, pose: SquirrelPose) {
     val footing = pose.dash.footing
     val frame = BodyFrame(footing, pose.dash.heading, LENGTH_METRES / SHAPE_LENGTH)
-    shadowUnder(
+    addShadowUnder(
         frame,
         SHADOW_HALF_LENGTH,
         SHADOW_HALF_WIDTH,
@@ -201,7 +201,7 @@ private class SquirrelShape(
     }
 
     private fun addBall(centre: Point, size: BallSize, colour: Colour) =
-        mesh.ball(frame, centre, size.forward, size.side, size.up, colour)
+        mesh.addBall(frame, centre, size.forward, size.side, size.up, colour)
 
     private fun addTrunk() {
         val line = TRUNK.map { ring ->
@@ -211,7 +211,7 @@ private class SquirrelShape(
         // It ends in a point inside the head, so that no gap opens as the head moves.
         val wide = TRUNK.map { it.wide } + 0.0
         val tall = TRUNK.map { it.tall } + 0.0
-        mesh.tube(frame, line + headCentre(), wide, tall, BODY_SIDES, BACK_COLOUR, BELLY_COLOUR)
+        mesh.addTube(frame, line + headCentre(), wide, tall, BODY_SIDES, BACK_COLOUR, BELLY_COLOUR)
     }
 
     private fun headCentre(): Point = fromHead(Offset(forward = 0.0, side = 0.0, up = 0.0))
@@ -232,7 +232,7 @@ private class SquirrelShape(
         for (side in listOf(-1, 1)) {
             addBall(fromHead(EYE_FROM_HEAD, side), EYE_SIZE, EYE_COLOUR)
             val ear = listOf(fromHead(EAR_ROOT, side), fromHead(EAR_TIP, side))
-            mesh.tube(frame, ear, EAR_WIDTHS, EAR_THICKNESSES, EAR_SIDES, BACK_COLOUR)
+            mesh.addTube(frame, ear, EAR_WIDTHS, EAR_THICKNESSES, EAR_SIDES, BACK_COLOUR)
         }
     }
 
@@ -244,7 +244,7 @@ private class SquirrelShape(
             body(at(forward, stretches = -1), 0.0, at(up))
         }
         val radii = TAIL.map { it.radius }
-        mesh.tube(frame, line, radii, radii, BODY_SIDES, TAIL_COLOUR)
+        mesh.addTube(frame, line, radii, radii, BODY_SIDES, TAIL_COLOUR)
     }
 
     private fun addHindLeg(side: Int) {
@@ -257,7 +257,7 @@ private class SquirrelShape(
             leg(at(Posed(HEEL_SITTING_FORWARD, paw)), side * HIND_PAW_OUT, HEEL_UP + pawLift),
             leg(at(Posed(TOE_SITTING_FORWARD, paw + toeReach)), side * HIND_PAW_OUT, TOE_UP + pawLift),
         )
-        mesh.limb(frame, line, HIND_LEG_RADII, BACK_COLOUR)
+        mesh.addLimb(frame, line, HIND_LEG_RADII, BACK_COLOUR)
     }
 
     private fun addFrontLeg(side: Int) {
@@ -272,6 +272,6 @@ private class SquirrelShape(
             sittingElbow + (runningElbow - sittingElbow) * running,
             sittingPaw + (runningPaw - sittingPaw) * running,
         )
-        mesh.limb(frame, line, FRONT_LEG_RADII, BACK_COLOUR)
+        mesh.addLimb(frame, line, FRONT_LEG_RADII, BACK_COLOUR)
     }
 }

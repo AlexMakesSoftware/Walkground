@@ -67,6 +67,6 @@ internal fun World.createLizard(
 ): Lizard {
     val skin = Skin.entries[(random.nextFraction() * Skin.entries.size).toInt()]
     val clockOffset = random.nextClockOffsetSeconds()
-    val dash = dashAcrossPath(strip, detail, trees, random, metresPerSecond, ZIGZAG_DEGREES)
+    val dash = planDashAcrossPath(strip, detail, trees, random, metresPerSecond, ZIGZAG_DEGREES)
     return Lizard(dash, skin, PUSH_UPS, clockOffset, shadowColours(strip, dash.waitsAt))
 }

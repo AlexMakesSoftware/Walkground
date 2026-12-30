@@ -92,6 +92,6 @@ internal fun World.createRabbit(
 ): Rabbit {
     val coat = Coat.entries[(random.nextFraction() * Coat.entries.size).toInt()]
     val clockOffset = random.nextClockOffsetSeconds()
-    val dash = dashAcrossPath(strip, detail, trees, random, metresPerSecond, ZIGZAG_DEGREES)
+    val dash = planDashAcrossPath(strip, detail, trees, random, metresPerSecond, ZIGZAG_DEGREES)
     return Rabbit(dash, coat, NIBBLING, EAR_TWITCH, clockOffset, shadowColours(strip, dash.waitsAt))
 }

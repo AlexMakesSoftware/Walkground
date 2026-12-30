@@ -33,7 +33,7 @@ class CameraTest {
 
     /** Where [point], measured from the camera, lands on the screen. */
     private fun Camera.placeOnScreen(point: Point, view: FieldOfView): ScreenPlace {
-        val matrix = FloatArray(MATRIX_SIZE).also { viewMatrix(view, NEAR_LIMIT, FAR_LIMIT, it) }
+        val matrix = FloatArray(MATRIX_SIZE).also { writeViewMatrix(view, NEAR_LIMIT, FAR_LIMIT, it) }
         fun row(number: Int): Double = matrix[number] * point.x +
             matrix[NUMBERS_PER_COLUMN + number] * point.y +
             matrix[2 * NUMBERS_PER_COLUMN + number] * point.z +

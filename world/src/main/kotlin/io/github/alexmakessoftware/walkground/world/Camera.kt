@@ -57,7 +57,7 @@ fun fieldOfView(width: Int, height: Int): FieldOfView {
  * Writes the 4 by 4 matrix that turns positions measured from the camera into positions on the screen, a column at a
  * time as OpenGL expects. Anything nearer than [near] or further than [far] metres is cut off.
  */
-fun Camera.viewMatrix(view: FieldOfView, near: Double, far: Double, into: FloatArray) {
+fun Camera.writeViewMatrix(view: FieldOfView, near: Double, far: Double, into: FloatArray) {
     val depthScale = (far + near) / (far - near)
     val depthOffset = -2 * far * near / (far - near)
     fun writeColumn(column: Int, x: Double, y: Double, z: Double, w: Double) {

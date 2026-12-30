@@ -54,7 +54,7 @@ private fun Mesh.addTuftToMesh(tuft: Tuft) {
         val dx = cos(angle) * BLADE_HALF_WIDTH
         val dz = sin(angle) * BLADE_HALF_WIDTH
         val lean = (random.nextFraction() - 0.5) * BLADE_LEAN_RANGE
-        triangle(
+        addTriangle(
             Point(foot.x - dx, foot.y - BLADE_SINK, foot.z - dz),
             Point(foot.x + dx, foot.y - BLADE_SINK, foot.z + dz),
             Point(foot.x + lean, foot.y + tuft.height, foot.z + dx),
@@ -69,7 +69,7 @@ private fun Mesh.addFlowerToMesh(flower: Flower) {
     val foot = flower.position
     val size = flower.headSize
     val top = foot.y + flower.height
-    triangle(
+    addTriangle(
         Point(foot.x - STEM_HALF_WIDTH, foot.y, foot.z),
         Point(foot.x + STEM_HALF_WIDTH, foot.y, foot.z),
         Point(foot.x, top, foot.z),
@@ -77,7 +77,7 @@ private fun Mesh.addFlowerToMesh(flower: Flower) {
         swayingAbove(foot.y, FLOWER_SWAY),
         below(foot),
     )
-    triangle(
+    addTriangle(
         Point(foot.x - size, top, foot.z - size),
         Point(foot.x + size, top, foot.z - size),
         Point(foot.x, top + size, foot.z + size),
@@ -85,7 +85,7 @@ private fun Mesh.addFlowerToMesh(flower: Flower) {
         { FLOWER_SWAY },
         below(foot),
     )
-    triangle(
+    addTriangle(
         Point(foot.x - size, top, foot.z + size),
         Point(foot.x + size, top, foot.z + size),
         Point(foot.x, top + size * SECOND_PETAL_HEIGHT, foot.z - size),
@@ -100,12 +100,12 @@ private fun Mesh.addRockToMesh(rock: Rock) {
     val foot = rock.position
     val size = rock.size
     val centre = Point(foot.x, foot.y + size * ROCK_RAISE, foot.z)
-    blob(centre, size * ROCK_LENGTH, size * ROCK_HEIGHT, size, rock.colour, random, roughness = ROCK_ROUGHNESS)
+    addBlob(centre, size * ROCK_LENGTH, size * ROCK_HEIGHT, size, rock.colour, random, roughness = ROCK_ROUGHNESS)
     if (rock.hasSnowCap) {
         val cap = Point(foot.x, foot.y + size * SNOW_CAP_RAISE, foot.z)
         val length = size * SNOW_CAP_LENGTH
         val height = size * SNOW_CAP_HEIGHT
-        blob(cap, length, height, size * SNOW_CAP_WIDTH, SNOW_WHITE, random, roughness = SNOW_CAP_ROUGHNESS)
+        addBlob(cap, length, height, size * SNOW_CAP_WIDTH, SNOW_WHITE, random, roughness = SNOW_CAP_ROUGHNESS)
     }
 }
 
@@ -115,7 +115,7 @@ private fun Mesh.addShrubToMesh(shrub: Shrub) {
     val centre = Point(foot.x, foot.y + size * SHRUB_RAISE, foot.z)
     val height = size * SHRUB_HEIGHT
     val random = SeededRandom(shrub.seed)
-    blob(centre, size * SHRUB_LENGTH, height, size * SHRUB_WIDTH, shrub.colour, random, { SHRUB_SWAY })
+    addBlob(centre, size * SHRUB_LENGTH, height, size * SHRUB_WIDTH, shrub.colour, random, { SHRUB_SWAY })
 }
 
 internal fun Mesh.addLogToMesh(log: FallenLog) {
@@ -134,10 +134,10 @@ internal fun Mesh.addLogToMesh(log: FallenLog) {
     val far = ringAround(farEnd)
     for (side in 0 until LOG_SIDES) {
         val next = (side + 1) % LOG_SIDES
-        triangle(near[side], near[next], far[next], LOG_BARK, outwardFrom = middle)
-        triangle(near[side], far[next], far[side], LOG_BARK, outwardFrom = middle)
-        triangle(near[side], near[next], nearEnd, LOG_WOOD, outwardFrom = middle)
-        triangle(far[side], far[next], farEnd, LOG_WOOD, outwardFrom = middle)
+        addTriangle(near[side], near[next], far[next], LOG_BARK, outwardFrom = middle)
+        addTriangle(near[side], far[next], far[side], LOG_BARK, outwardFrom = middle)
+        addTriangle(near[side], near[next], nearEnd, LOG_WOOD, outwardFrom = middle)
+        addTriangle(far[side], far[next], farEnd, LOG_WOOD, outwardFrom = middle)
     }
 }
 

@@ -93,8 +93,8 @@ private class Spot(val x: Double, val distance: Double)
 /** One swerve of a zigzag: how hard it is, and how long it lasts, each from 0 to 1. */
 internal class Zig(val strength: Double, val length: Double)
 
-/** A run across the path from somewhere random in the strip, as [dashFrom]. */
-internal fun World.dashAcrossPath(
+/** A run across the path from somewhere random in the strip, as [planDashFrom]. */
+internal fun World.planDashAcrossPath(
     strip: Int,
     detail: Detail,
     ownTrees: List<Tree>,
@@ -110,7 +110,7 @@ internal fun World.dashAcrossPath(
     val turnDegrees = turnFromAheadDegrees + (random.nextFraction() * 2 - 1) * TURN_VARIES_DEGREES
     val zigs = List(ZIGS_DRAWN) { Zig(random.nextFraction(), random.nextFraction()) }
 
-    return dashFrom(
+    return planDashFrom(
         strip,
         detail,
         ownTrees,
@@ -129,7 +129,7 @@ internal fun World.dashAcrossPath(
  * none. [ownTrees] are the strip's own. [waitsAtOffset] is metres to the side of the path, and [turnDegrees] is how far
  * the run turns across the path from straight ahead. [zigzagDegrees] is 0 for a straight run.
  */
-internal fun World.dashFrom(
+internal fun World.planDashFrom(
     strip: Int,
     detail: Detail,
     ownTrees: List<Tree>,
@@ -198,7 +198,7 @@ private fun wayFrom(start: Spot, heading: Double, metres: Double, zigs: List<Zig
 }
 
 /** Along the [route], given as in the strip's mesh, and straight on from its end. */
-internal fun World.dashAlong(route: List<Point>, strip: Int, facing: Double, metresPerSecond: Double): Dash {
+internal fun World.planDashAlong(route: List<Point>, strip: Int, facing: Double, metresPerSecond: Double): Dash {
     val stripStart = strip * STRIP_METRES
     val way = spotsAlong(route.map { Spot(it.x, stripStart + it.z) })
     return Dash(way.map { footingAt(it, stripStart) }, facing, metresPerSecond)

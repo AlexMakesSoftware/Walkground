@@ -31,7 +31,7 @@ private val EYE_COLOUR = colourOf(0x15120F)
 internal fun Mesh.addRabbitToMesh(rabbit: Rabbit, pose: RabbitPose) {
     val footing = pose.dash.footing
     val frame = BodyFrame(footing, pose.dash.heading, LENGTH_METRES / SHAPE_LENGTH)
-    shadowUnder(
+    addShadowUnder(
         frame,
         SHADOW_HALF_LENGTH,
         SHADOW_HALF_WIDTH,
@@ -183,7 +183,7 @@ private class RabbitShape(
     }
 
     private fun addBall(centre: Point, size: BallSize, colour: Colour) =
-        mesh.ball(frame, centre, size.forward, size.side, size.up, colour)
+        mesh.addBall(frame, centre, size.forward, size.side, size.up, colour)
 
     private fun addTrunk() {
         val line = TRUNK.map { ring ->
@@ -191,7 +191,7 @@ private class RabbitShape(
             val up = Posed(ring.up.sitting - ring.nibbleDrop * pose.nibbling, ring.up.running + ring.rise * stretch)
             body(at(forward), 0.0, at(up))
         }
-        mesh.tube(frame, line, TRUNK.map { it.wide }, TRUNK.map { it.tall }, BODY_SIDES, coat.back, coat.belly)
+        mesh.addTube(frame, line, TRUNK.map { it.wide }, TRUNK.map { it.tall }, BODY_SIDES, coat.back, coat.belly)
     }
 
     private fun addHead() {
@@ -219,7 +219,7 @@ private class RabbitShape(
                 ),
                 body(rootForward - lean, side * (EAR_TIP_OUT + twitch * EAR_TIP_TWITCH_SHARE), rootUp + height),
             )
-            mesh.tube(frame, ear, EAR_WIDTHS, EAR_THICKNESSES, EAR_SIDES, coat.back)
+            mesh.addTube(frame, ear, EAR_WIDTHS, EAR_THICKNESSES, EAR_SIDES, coat.back)
         }
     }
 
@@ -239,7 +239,7 @@ private class RabbitShape(
             leg(at(Posed(HEEL_SITTING_FORWARD, paw - HEEL_BEHIND_PAW)), side * HIND_PAW_OUT, HEEL_UP + pawLift),
             leg(at(Posed(TOE_SITTING_FORWARD, paw + toeReach)), side * HIND_PAW_OUT, TOE_UP + pawLift),
         )
-        mesh.limb(frame, line, HIND_LEG_RADII, coat.back)
+        mesh.addLimb(frame, line, HIND_LEG_RADII, coat.back)
     }
 
     private fun addFrontLeg(side: Int) {
@@ -250,6 +250,6 @@ private class RabbitShape(
             body(at(shoulderForward), side * FRONT_LEG_OUT, at(SHOULDER_UP)),
             leg(at(pawForward), side * FRONT_LEG_OUT, pawUp),
         )
-        mesh.limb(frame, line, FRONT_LEG_RADII, coat.back)
+        mesh.addLimb(frame, line, FRONT_LEG_RADII, coat.back)
     }
 }

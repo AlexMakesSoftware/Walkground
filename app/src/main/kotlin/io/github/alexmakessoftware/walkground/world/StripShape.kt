@@ -70,7 +70,7 @@ private fun World.addGroundTriangle(
     }
     val speckle = LEAST_GROUND_SHADE + random.nextFraction() * GROUND_SHADE_RANGE
     val brightness = speckle * (1 - MOST_SHADE * smoothStep(0.0, FULL_SHADE_AT, shade))
-    into.triangle(a.point, b.point, c.point, colour.scaled(brightness))
+    into.addTriangle(a.point, b.point, c.point, colour.scaled(brightness))
 }
 
 /** Grass, or near the middle the trodden path. */

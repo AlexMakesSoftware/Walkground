@@ -26,7 +26,7 @@ import io.github.alexmakessoftware.walkground.world.nextStripToBuild
 import io.github.alexmakessoftware.walkground.world.positionAt
 import io.github.alexmakessoftware.walkground.world.shiftedBy
 import io.github.alexmakessoftware.walkground.world.stripsAround
-import io.github.alexmakessoftware.walkground.world.viewMatrix
+import io.github.alexmakessoftware.walkground.world.writeViewMatrix
 import kotlin.math.PI
 
 /** A frame after a long gap moves the walk on by no more than this, so that it never jumps. */
@@ -116,14 +116,14 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         spareBuffers.clear()
         backgroundBirds = MeshBuffer()
         animalBuffer = MeshBuffer()
-        foothills = bufferOf(Mesh().also(world::buildFoothills))
-        mountains = bufferOf(Mesh().also(world::buildMountains))
-        clouds = world.clouds().associateWith { bufferOf(it.mesh) }
+        foothills = createBuffer(Mesh().also(world::buildFoothills))
+        mountains = createBuffer(Mesh().also(world::buildMountains))
+        clouds = world.clouds().associateWith { createBuffer(it.mesh) }
 
         startAgainBehindHaze()
     }
 
-    private fun bufferOf(mesh: Mesh) = MeshBuffer().apply { upload(mesh) }
+    private fun createBuffer(mesh: Mesh) = MeshBuffer().apply { upload(mesh) }
 
     override fun onResized(width: Int, height: Int) {
         GLES30.glViewport(0, 0, width, height)
@@ -161,7 +161,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
 
     private fun moveForward(frameSeconds: Double, chosen: WalkSettings) {
         seconds += frameSeconds
-        val speed = walkingPace.speedAfter(
+        val speed = walkingPace.nextSpeed(
             frameSeconds,
             distance,
             levelSpeed = chosen.speed.metresPerSecond,
@@ -169,7 +169,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         )
         val metresWalked = frameSeconds * speed
         distance += metresWalked
-        headShift = headMovement.shiftAfter(frameSeconds, metresWalked, on = chosen.realisticMovement)
+        headShift = headMovement.nextShift(frameSeconds, metresWalked, on = chosen.realisticMovement)
         openingHaze = (openingHaze - frameSeconds / SECONDS_TO_CLEAR_HAZE).coerceAtLeast(0.0)
     }
 
@@ -199,9 +199,9 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         if (walking) {
             GLES30.glEnable(GLES30.GL_DEPTH_TEST)
             GLES30.glDepthFunc(GLES30.GL_LESS)
-            camera.viewMatrix(view, NEAR_SCENERY_FROM_METRES, NEAR_SCENERY_TO_METRES, viewMatrix)
+            camera.writeViewMatrix(view, NEAR_SCENERY_FROM_METRES, NEAR_SCENERY_TO_METRES, viewMatrix)
             drawNearScenery(camera, look)
-            camera.viewMatrix(view, FAR_SCENERY_FROM_METRES, FAR_SCENERY_TO_METRES, viewMatrix)
+            camera.writeViewMatrix(view, FAR_SCENERY_FROM_METRES, FAR_SCENERY_TO_METRES, viewMatrix)
             drawFarHills(look)
             drawClouds(look)
         }

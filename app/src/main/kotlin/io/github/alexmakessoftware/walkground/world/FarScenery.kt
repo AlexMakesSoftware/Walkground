@@ -134,7 +134,7 @@ private fun World.buildRange(
                 val height = (first.y + second.y + third.y) / 3
                 val grey = (LEAST_GREY + hashNoise(face.face, row, seed + SHADE_SEED_OFFSET) * GREY_RANGE).toFloat()
                 val snowHeight = snowHeightOf(height, face, row)
-                into.triangle(first, second, third, Colour(grey, grey, grey), { snowHeight })
+                into.addTriangle(first, second, third, Colour(grey, grey, grey), { snowHeight })
             }
             if ((column + row) % 2 != 0) {
                 addFace(0, a, b, c)
@@ -195,7 +195,7 @@ private fun World.cloudMesh(number: Int): Mesh {
         val centre = Point(along * width * PUFF_SPREAD, size * PUFF_RAISE, depth)
         val length = size * PUFF_LENGTH
         val height = size * PUFF_HEIGHT
-        mesh.blob(centre, length, height, size, CLOUD_WHITE, random, fine = true, roughness = PUFF_ROUGHNESS)
+        mesh.addBlob(centre, length, height, size, CLOUD_WHITE, random, fine = true, roughness = PUFF_ROUGHNESS)
     }
     return mesh
 }

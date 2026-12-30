@@ -62,7 +62,7 @@ class WalkingPaceTest {
     )
 
     private fun WalkingPace.nextSpeed(changesOnHills: Boolean, framesPerSecond: Int = FRAMES_PER_SECOND) =
-        speedAfter(1.0 / framesPerSecond, WALKER_AT_METRES, LEVEL_METRES_PER_SECOND, changesOnHills)
+        nextSpeed(1.0 / framesPerSecond, WALKER_AT_METRES, LEVEL_METRES_PER_SECOND, changesOnHills)
 
     /** A new walker is already at the right speed for the slope, with nothing to build up to. */
     private fun firstSpeedIn(world: World, changesOnHills: Boolean = true) = paceIn(world).nextSpeed(changesOnHills)

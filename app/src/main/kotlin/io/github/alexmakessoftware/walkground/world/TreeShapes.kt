@@ -119,15 +119,15 @@ internal fun World.addTree(tree: Tree, stripStart: Double, into: Mesh) {
     val fine = abs(tree.position.x - pathCentre(tree.position.z)) < FINE_WITHIN_METRES
     val leaf = tree.biome.leaf ?: season.leaf
     when (tree.kind) {
-        TreeKind.PINE -> into.pine(foot, tree, fine, random)
-        TreeKind.ACACIA -> into.acacia(foot, tree, leaf, fine, random)
-        TreeKind.CACTUS -> into.cactus(foot, tree, random)
-        TreeKind.BROADLEAF -> into.broadleaf(foot, tree, leaf, fine, random)
-        TreeKind.BIRCH -> into.birch(foot, tree, leaf, random)
+        TreeKind.PINE -> into.addPine(foot, tree, fine, random)
+        TreeKind.ACACIA -> into.addAcacia(foot, tree, leaf, fine, random)
+        TreeKind.CACTUS -> into.addCactus(foot, tree, random)
+        TreeKind.BROADLEAF -> into.addBroadleaf(foot, tree, leaf, fine, random)
+        TreeKind.BIRCH -> into.addBirch(foot, tree, leaf, random)
     }
 }
 
-private fun Mesh.pine(foot: Point, tree: Tree, fine: Boolean, random: SeededRandom) {
+private fun Mesh.addPine(foot: Point, tree: Tree, fine: Boolean, random: SeededRandom) {
     val size = tree.size
     val height = PINE_HEIGHT * size + random.nextFraction() * PINE_HEIGHT_RANGE
     val trunkHeight = LEAST_PINE_TRUNK + random.nextFraction() * PINE_TRUNK_RANGE
@@ -135,7 +135,7 @@ private fun Mesh.pine(foot: Point, tree: Tree, fine: Boolean, random: SeededRand
     val sides = if (fine) FINE_PINE_SIDES else PINE_SIDES
     val colour = tree.biome.pine.scaled(LEAST_PINE_SHADE + random.nextFraction() * PINE_SHADE_RANGE)
     val trunkTop = trunkHeight + PINE_TRUNK_HIDDEN
-    cone(foot, tree.trunkRadius, PINE_TRUNK_TOP * size, trunkTop, PINE_TRUNK_SIDES, PINE_BARK, random)
+    addCone(foot, tree.trunkRadius, PINE_TRUNK_TOP * size, trunkTop, PINE_TRUNK_SIDES, PINE_BARK, random)
     for (tier in 0 until tiers) {
         val up = tier.toDouble() / tiers
         val tierHeight = (height - trunkHeight) / tiers * TIER_OVERLAP
@@ -143,21 +143,21 @@ private fun Mesh.pine(foot: Point, tree: Tree, fine: Boolean, random: SeededRand
         val bottom = foot.y + trunkHeight + up * (height - trunkHeight) * TIER_SPACING
         val sway = LOWEST_TIER_SWAY + up * TIER_SWAY_RANGE
         val shade = colour.scaled(LOWEST_TIER_SHADE + up * TIER_SHADE_RANGE)
-        cone(Point(foot.x, bottom, foot.z), radius, 0.0, tierHeight, sides, shade, random, { sway })
+        addCone(Point(foot.x, bottom, foot.z), radius, 0.0, tierHeight, sides, shade, random, { sway })
         if (tree.biome.snow != 0.0) {
             val snowBase = Point(foot.x, bottom + tierHeight * SNOW_RAISE, foot.z)
             val snowRadius = radius * SNOW_RADIUS
             val snowDepth = tierHeight * SNOW_HEIGHT
-            cone(snowBase, snowRadius, 0.0, snowDepth, sides, SNOW_WHITE, random, { sway }, capped = false)
+            addCone(snowBase, snowRadius, 0.0, snowDepth, sides, SNOW_WHITE, random, { sway }, capped = false)
         }
     }
 }
 
-private fun Mesh.acacia(foot: Point, tree: Tree, leaf: List<Colour>, fine: Boolean, random: SeededRandom) {
+private fun Mesh.addAcacia(foot: Point, tree: Tree, leaf: List<Colour>, fine: Boolean, random: SeededRandom) {
     val size = tree.size
     val height = ACACIA_HEIGHT + ACACIA_HEIGHT_PER_SIZE * size
     val colour = leaf[(random.nextFraction() * leaf.size).toInt()]
-    cone(foot, tree.trunkRadius, ACACIA_TRUNK_TOP * size, height, ACACIA_TRUNK_SIDES, ACACIA_BARK, random)
+    addCone(foot, tree.trunkRadius, ACACIA_TRUNK_TOP * size, height, ACACIA_TRUNK_SIDES, ACACIA_BARK, random)
     for (clump in 0 until ACACIA_CLUMPS) {
         val angle = random.nextFraction() * ANY_TURN_RADIANS
         val out = if (clump != 0) ACACIA_SIDE_CLUMP_OUT * size else 0.0
@@ -170,38 +170,38 @@ private fun Mesh.acacia(foot: Point, tree: Tree, leaf: List<Colour>, fine: Boole
         val radius = (if (clump != 0) ACACIA_SIDE_RADIUS else ACACIA_MIDDLE_RADIUS) * size
         val shade = colour.scaled(LEAST_ACACIA_SHADE + random.nextFraction() * ACACIA_SHADE_RANGE)
         val depth = ACACIA_CLUMP_DEPTH * size
-        blob(centre, radius, depth, radius, shade, random, { ACACIA_SWAY }, fine = fine && clump == 0)
+        addBlob(centre, radius, depth, radius, shade, random, { ACACIA_SWAY }, fine = fine && clump == 0)
     }
 }
 
-private fun Mesh.cactus(foot: Point, tree: Tree, random: SeededRandom) {
+private fun Mesh.addCactus(foot: Point, tree: Tree, random: SeededRandom) {
     val size = tree.size
     val height = (LEAST_CACTUS_HEIGHT + random.nextFraction() * CACTUS_HEIGHT_RANGE) * size
     val green = CACTUS_GREEN.scaled(LEAST_CACTUS_SHADE + random.nextFraction() * CACTUS_SHADE_RANGE)
-    fun post(base: Point, radius: Double, postHeight: Double) {
-        cone(base, radius, radius * CACTUS_TAPER, postHeight, CACTUS_SIDES, green, random)
+    fun addPost(base: Point, radius: Double, postHeight: Double) {
+        addCone(base, radius, radius * CACTUS_TAPER, postHeight, CACTUS_SIDES, green, random)
         val top = Point(base.x, base.y + postHeight, base.z)
         val tip = radius * CACTUS_TIP_HEIGHT
-        cone(top, radius * CACTUS_TAPER, 0.0, tip, CACTUS_SIDES, green, random, capped = false)
+        addCone(top, radius * CACTUS_TAPER, 0.0, tip, CACTUS_SIDES, green, random, capped = false)
     }
-    post(foot, tree.trunkRadius, height)
+    addPost(foot, tree.trunkRadius, height)
     for (side in intArrayOf(-1, 1)) {
         if (random.nextFraction() >= ARM_CHANCE) continue
         val elbowHeight = height * (LOWEST_ELBOW + random.nextFraction() * ELBOW_RANGE)
         val radius = ARM_RADIUS * size
         val elbow = Point(foot.x + side * ELBOW_OUT * size, foot.y + elbowHeight, foot.z)
-        blob(elbow, ELBOW_LENGTH * size, radius, radius, green, random, roughness = ELBOW_ROUGHNESS)
+        addBlob(elbow, ELBOW_LENGTH * size, radius, radius, green, random, roughness = ELBOW_ROUGHNESS)
         val arm = Point(foot.x + side * ARM_OUT * size, foot.y + elbowHeight - ARM_DROP, foot.z)
-        post(arm, radius, height * (SHORTEST_ARM + random.nextFraction() * ARM_RANGE))
+        addPost(arm, radius, height * (SHORTEST_ARM + random.nextFraction() * ARM_RANGE))
     }
 }
 
-private fun Mesh.broadleaf(foot: Point, tree: Tree, leaf: List<Colour>, fine: Boolean, random: SeededRandom) {
+private fun Mesh.addBroadleaf(foot: Point, tree: Tree, leaf: List<Colour>, fine: Boolean, random: SeededRandom) {
     val size = tree.size
     val height = BROADLEAF_HEIGHT + BROADLEAF_HEIGHT_PER_SIZE * size
     val colour = leaf[(random.nextFraction() * leaf.size).toInt()]
     val trunkTop = height + BROADLEAF_TRUNK_HIDDEN
-    cone(
+    addCone(
         foot,
         tree.trunkRadius,
         BROADLEAF_TRUNK_TOP * size,
@@ -212,7 +212,7 @@ private fun Mesh.broadleaf(foot: Point, tree: Tree, leaf: List<Colour>, fine: Bo
     )
     val crown = Point(foot.x, foot.y + height + CROWN_RAISE * size, foot.z)
     val crownRadius = CROWN_RADIUS * size
-    blob(crown, crownRadius, CROWN_DEPTH * size, crownRadius, colour, random, { BROADLEAF_SWAY }, fine = fine)
+    addBlob(crown, crownRadius, CROWN_DEPTH * size, crownRadius, colour, random, { BROADLEAF_SWAY }, fine = fine)
     for (clump in 0 until BROADLEAF_CLUMPS) {
         val angle = random.nextFraction() * ANY_TURN_RADIANS
         val centre = Point(
@@ -222,17 +222,17 @@ private fun Mesh.broadleaf(foot: Point, tree: Tree, leaf: List<Colour>, fine: Bo
         )
         val shade = colour.scaled(LEAST_BROADLEAF_SHADE + random.nextFraction() * BROADLEAF_SHADE_RANGE)
         val radius = CLUMP_RADIUS * size
-        blob(centre, radius, CLUMP_DEPTH * size, radius, shade, random, { BROADLEAF_SWAY })
+        addBlob(centre, radius, CLUMP_DEPTH * size, radius, shade, random, { BROADLEAF_SWAY })
     }
 }
 
-private fun Mesh.birch(foot: Point, tree: Tree, leaf: List<Colour>, random: SeededRandom) {
+private fun Mesh.addBirch(foot: Point, tree: Tree, leaf: List<Colour>, random: SeededRandom) {
     val size = tree.size
     val height = BIRCH_HEIGHT + BIRCH_HEIGHT_PER_SIZE * size
     val colour = lerp(leaf[1], BIRCH_YELLOW, BIRCH_YELLOWING)
     val trunkTop = height + BIRCH_TRUNK_HIDDEN
     val trunkSway = { corner: Point -> (corner.y - foot.y) * BIRCH_TRUNK_SWAY_PER_METRE }
-    cone(
+    addCone(
         foot,
         tree.trunkRadius,
         BIRCH_TRUNK_TOP * size,
@@ -251,6 +251,6 @@ private fun Mesh.birch(foot: Point, tree: Tree, leaf: List<Colour>, random: Seed
         val radius = (LOWEST_BIRCH_RADIUS - clump * BIRCH_RADIUS_STEP) * size
         val shade = colour.scaled(LEAST_BIRCH_SHADE + random.nextFraction() * BIRCH_SHADE_RANGE)
         val sway = LOWEST_BIRCH_SWAY + clump * BIRCH_SWAY_STEP
-        blob(centre, radius, BIRCH_CLUMP_DEPTH * size, radius, shade, random, { sway })
+        addBlob(centre, radius, BIRCH_CLUMP_DEPTH * size, radius, shade, random, { sway })
     }
 }

@@ -44,11 +44,11 @@ class WalkgroundService : WallpaperService() {
         }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-            renderThread?.surfaceReady(holder.surface, width, height)
+            renderThread?.onSurfaceReady(holder.surface, width, height)
         }
 
         override fun onSurfaceDestroyed(holder: SurfaceHolder) {
-            renderThread?.surfaceLost()
+            renderThread?.onSurfaceLost()
         }
 
         override fun onVisibilityChanged(visible: Boolean) {

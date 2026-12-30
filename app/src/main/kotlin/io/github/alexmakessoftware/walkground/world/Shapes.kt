@@ -21,7 +21,7 @@ private const val BLOB_SOFTNESS = 0.25
  * A ring of [sides] slightly uneven faces around an upright axis, from [base] up by [height]. A [topRadius] of 0
  * makes a point, closed underneath when [capped].
  */
-internal fun Mesh.cone(
+internal fun Mesh.addCone(
     base: Point,
     bottomRadius: Double,
     topRadius: Double,
@@ -53,20 +53,20 @@ internal fun Mesh.cone(
         val next = (side + 1) % sides
         val shade = colour.scaled(LEAST_CONE_SHADE + random.nextFraction() * CONE_SHADE_RANGE)
         if (topRadius != 0.0) {
-            triangle(bottom[side], bottom[next], top[next], shade, extra, outwardFrom)
-            triangle(bottom[side], top[next], top[side], shade, extra, outwardFrom)
+            addTriangle(bottom[side], bottom[next], top[next], shade, extra, outwardFrom)
+            addTriangle(bottom[side], top[next], top[side], shade, extra, outwardFrom)
         } else {
-            triangle(bottom[side], bottom[next], top[side], shade, extra, outwardFrom)
+            addTriangle(bottom[side], bottom[next], top[side], shade, extra, outwardFrom)
             if (capped) {
                 val middle = Point(base.x, base.y + height * CAP_HEIGHT, base.z)
-                triangle(bottom[side], bottom[next], middle, colour.scaled(CAP_SHADE), extra, outwardFrom)
+                addTriangle(bottom[side], bottom[next], middle, colour.scaled(CAP_SHADE), extra, outwardFrom)
             }
         }
     }
 }
 
 /** A lumpy ball with the given radii. [fine] gives it four times as many faces. */
-internal fun Mesh.blob(
+internal fun Mesh.addBlob(
     centre: Point,
     radiusX: Double,
     radiusY: Double,
@@ -91,7 +91,7 @@ internal fun Mesh.blob(
     }
     for (face in ball.faces) {
         val shade = colour.scaled(LEAST_BLOB_SHADE + random.nextFraction() * BLOB_SHADE_RANGE)
-        triangle(corners[face.a], corners[face.b], corners[face.c], shade, extra, centre, BLOB_SOFTNESS)
+        addTriangle(corners[face.a], corners[face.b], corners[face.c], shade, extra, centre, BLOB_SOFTNESS)
     }
 }
 

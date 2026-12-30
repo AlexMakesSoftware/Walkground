@@ -43,7 +43,7 @@ fun buildBackgroundBirds(seconds: Double, into: Mesh) {
         val y = LOWEST_BIRD + bird % HEIGHT_LEVELS * LEVEL_HEIGHT + sin(seconds * DRIFT_RATE + bird) * DRIFT_HEIGHT
         val z = NEAREST_BIRD + bird * BIRD_DEPTH_SPACING
         for (side in listOf(-1, 1)) {
-            into.triangle(
+            into.addTriangle(
                 Point(x, y, z - TAIL_LENGTH),
                 Point(x, y, z + BEAK_LENGTH),
                 Point(x + WINGTIP_FORWARD, y + flap * WINGTIP_LIFT, z + side * WING_LENGTH),

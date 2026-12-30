@@ -96,11 +96,11 @@ internal fun World.createSquirrel(
     // It can run through grass and flowers.
     val others = cover.rocks.map { asObstacle(it) } + cover.shrubs.map { asObstacle(it) } +
         cover.log?.let { asObstacles(it) }.orEmpty()
-    val escape = squirrelEscapeFrom(strip, treeObstacles, others, random)
+    val escape = planSquirrelEscape(strip, treeObstacles, others, random)
     val dash: Dash
     val goneAfterSeconds: Double
     if (escape == null) {
-        dash = dashAcrossPath(
+        dash = planDashAcrossPath(
             strip,
             detail,
             trees,
@@ -111,7 +111,7 @@ internal fun World.createSquirrel(
         )
         goneAfterSeconds = GONE_AFTER_SECONDS
     } else {
-        dash = dashAlong(listOf(escape.start, escape.end), strip, facing, SQUIRREL_METRES_PER_SECOND)
+        dash = planDashAlong(listOf(escape.start, escape.end), strip, facing, SQUIRREL_METRES_PER_SECOND)
         val metres = hypot(escape.end.x - escape.start.x, escape.end.z - escape.start.z)
         goneAfterSeconds = secondsToRun(metres, SQUIRREL_METRES_PER_SECOND)
     }

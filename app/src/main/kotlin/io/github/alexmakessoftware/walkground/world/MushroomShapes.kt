@@ -21,7 +21,7 @@ internal fun Mesh.addMushroomToMesh(mushroom: Mushroom) {
     val stemHeight = height * STEM_SHARE
     val stemRadius = height * STEM_RADIUS_SHARE
     val stemBase = Point(foot.x, foot.y - STEM_SINK, foot.z)
-    cone(stemBase, stemRadius, stemRadius, stemHeight + STEM_SINK, STEM_SIDES, STEM_COLOUR, random)
+    addCone(stemBase, stemRadius, stemRadius, stemHeight + STEM_SINK, STEM_SIDES, STEM_COLOUR, random)
     val capBase = Point(foot.x, foot.y + stemHeight, foot.z)
-    cone(capBase, height * CAP_RADIUS_SHARE, 0.0, height - stemHeight, CAP_SIDES, mushroom.colour, random)
+    addCone(capBase, height * CAP_RADIUS_SHARE, 0.0, height - stemHeight, CAP_SIDES, mushroom.colour, random)
 }

@@ -30,7 +30,7 @@ class MeshTest {
         for (seed in SHAPE_SEEDS) {
             for (topRadius in listOf(0.0, 1.0)) {
                 val mesh = Mesh().apply {
-                    cone(PLACE, bottomRadius, topRadius, height, sides = 8, TEST_COLOUR, SeededRandom(seed))
+                    addCone(PLACE, bottomRadius, topRadius, height, sides = 8, TEST_COLOUR, SeededRandom(seed))
                 }
                 val mostDroop = if (topRadius == 0.0) bottomRadius * MOST_CONE_DROOP else 0.0
                 assertTrue(mesh.cornerCount > 0)
@@ -54,7 +54,9 @@ class MeshTest {
                 for (fine in listOf(false, true)) {
                     val mesh = Mesh().apply {
                         val random = SeededRandom(seed)
-                        blob(PLACE, radii.x, radii.y, radii.z, TEST_COLOUR, random, fine = fine, roughness = roughness)
+                        addBlob(
+                            PLACE, radii.x, radii.y, radii.z, TEST_COLOUR, random, fine = fine, roughness = roughness,
+                        )
                     }
                     assertTrue(mesh.cornerCount > 0)
                     for (corner in mesh.corners) {
@@ -70,10 +72,10 @@ class MeshTest {
 
     @Test
     fun `keeps everything as it grows`() {
-        val one = shape { blob(Point(1.0, 2.0, 3.0), 1.0, 1.0, 1.0, TEST_COLOUR, it) }
+        val one = shape { addBlob(Point(1.0, 2.0, 3.0), 1.0, 1.0, 1.0, TEST_COLOUR, it) }
         val many = shape { random ->
-            blob(Point(1.0, 2.0, 3.0), 1.0, 1.0, 1.0, TEST_COLOUR, random)
-            repeat(MANY_ROCKS) { blob(Point(0.0, 0.0, 0.0), 1.0, 1.0, 1.0, TEST_COLOUR, random) }
+            addBlob(Point(1.0, 2.0, 3.0), 1.0, 1.0, 1.0, TEST_COLOUR, random)
+            repeat(MANY_ROCKS) { addBlob(Point(0.0, 0.0, 0.0), 1.0, 1.0, 1.0, TEST_COLOUR, random) }
         }
         assertEquals(one.floatCount * (MANY_ROCKS + 1), many.floatCount)
         assertEquals(one.usedVertices.toList(), many.usedVertices.take(one.floatCount))
@@ -82,7 +84,7 @@ class MeshTest {
     @Test
     fun `drops every triangle with a hidden corner and keeps the rest in order`() {
         fun triangleAt(x: Double): Mesh.() -> Unit =
-            { triangle(Point(x, 0.0, 0.0), Point(x + 1, 0.0, 0.0), Point(x, 0.0, 1.0), TEST_COLOUR) }
+            { addTriangle(Point(x, 0.0, 0.0), Point(x + 1, 0.0, 0.0), Point(x, 0.0, 1.0), TEST_COLOUR) }
         val mesh = Mesh().apply {
             triangleAt(0.0)()
             triangleAt(10.0)()
@@ -94,11 +96,11 @@ class MeshTest {
 
     @Test
     fun `is like new once cleared`() {
-        val fresh = shape { cone(Point(1.0, 2.0, 3.0), 0.4, 0.2, 3.0, 6, TEST_COLOUR, it) }
-        val used = shape { blob(Point(1.0, 2.0, 3.0), 1.0, 1.0, 1.0, TEST_COLOUR, it) }
+        val fresh = shape { addCone(Point(1.0, 2.0, 3.0), 0.4, 0.2, 3.0, 6, TEST_COLOUR, it) }
+        val used = shape { addBlob(Point(1.0, 2.0, 3.0), 1.0, 1.0, 1.0, TEST_COLOUR, it) }
         used.clear()
         assertEquals(0, used.floatCount)
-        used.cone(Point(1.0, 2.0, 3.0), 0.4, 0.2, 3.0, 6, TEST_COLOUR, SeededRandom(SHAPE_SEED))
+        used.addCone(Point(1.0, 2.0, 3.0), 0.4, 0.2, 3.0, 6, TEST_COLOUR, SeededRandom(SHAPE_SEED))
         assertSameMesh(fresh, used)
     }
 }

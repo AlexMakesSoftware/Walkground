@@ -113,8 +113,8 @@ private class BirdShape(private val mesh: Mesh, private val plumage: Plumage, pr
             for (side in 0 until BODY_SIDES) {
                 val next = (side + 1) % BODY_SIDES
                 val colour = if (side < BACK_SIDES) plumage.back else plumage.breast
-                triangle(rings[ring][side], rings[ring][next], rings[ring + 1][next], colour, inside)
-                triangle(rings[ring][side], rings[ring + 1][next], rings[ring + 1][side], colour, inside)
+                addTriangle(rings[ring][side], rings[ring][next], rings[ring + 1][next], colour, inside)
+                addTriangle(rings[ring][side], rings[ring + 1][next], rings[ring + 1][side], colour, inside)
             }
         }
     }
@@ -129,7 +129,7 @@ private class BirdShape(private val mesh: Mesh, private val plumage: Plumage, pr
             )
         }
         for (face in COARSE_BALL.faces) {
-            triangle(corners[face.a], corners[face.b], corners[face.c], plumage.head, middle)
+            addTriangle(corners[face.a], corners[face.b], corners[face.c], plumage.head, middle)
         }
     }
 
@@ -137,23 +137,23 @@ private class BirdShape(private val mesh: Mesh, private val plumage: Plumage, pr
         val tip = point(BEAK_TIP)
         val base = BEAK_BASE.map { point(it) }
         val inside = point(INSIDE_BEAK)
-        for (edge in base.indices) triangle(base[edge], base[(edge + 1) % base.size], tip, plumage.beak, inside)
+        for (edge in base.indices) addTriangle(base[edge], base[(edge + 1) % base.size], tip, plumage.beak, inside)
     }
 
     private fun addTail() {
         val end = TAIL_END_FORWARD - ROBIN_TAIL_LENGTH * plumage.tail
         val rightRoot = point(TAIL_ROOT_RIGHT)
         val leftEnd = point(end, TAIL_END_HALF_WIDTH, TAIL_END_UP)
-        triangle(rightRoot, point(TAIL_ROOT_LEFT), leftEnd, plumage.wing)
-        triangle(rightRoot, leftEnd, point(end, -TAIL_END_HALF_WIDTH, TAIL_END_UP), plumage.wing)
+        addTriangle(rightRoot, point(TAIL_ROOT_LEFT), leftEnd, plumage.wing)
+        addTriangle(rightRoot, leftEnd, point(end, -TAIL_END_HALF_WIDTH, TAIL_END_UP), plumage.wing)
     }
 
     private fun addFoldedWing(side: Int) {
         val inside = point(0.0, 0.0, 0.0)
         val shoulder = point(FOLDED_SHOULDER, side)
         val tip = point(FOLDED_TIP, side)
-        triangle(shoulder, point(FOLDED_LOWER_EDGE, side), tip, plumage.wing, inside)
-        triangle(shoulder, point(FOLDED_UPPER_EDGE, side), tip, plumage.wing, inside)
+        addTriangle(shoulder, point(FOLDED_LOWER_EDGE, side), tip, plumage.wing, inside)
+        addTriangle(shoulder, point(FOLDED_UPPER_EDGE, side), tip, plumage.wing, inside)
     }
 
     private fun addBeatingWing(side: Int) {
@@ -169,13 +169,13 @@ private class BirdShape(private val mesh: Mesh, private val plumage: Plumage, pr
         val jointFront = point(JOINT_FRONT_FORWARD, side * jointOut, jointUp)
         val jointBack = point(JOINT_BACK_FORWARD, side * jointOut, jointUp)
         val tip = point(WINGTIP_FORWARD, side * tipOut, tipUp)
-        triangle(rootFront, jointFront, jointBack, plumage.wing)
-        triangle(rootFront, jointBack, rootBack, plumage.wing)
-        triangle(jointFront, tip, jointBack, plumage.wing.scaled(WINGTIP_SHADE))
+        addTriangle(rootFront, jointFront, jointBack, plumage.wing)
+        addTriangle(rootFront, jointBack, rootBack, plumage.wing)
+        addTriangle(jointFront, tip, jointBack, plumage.wing.scaled(WINGTIP_SHADE))
     }
 
     private fun point(corner: Corner, side: Int = 1): Point = point(corner.forward, side * corner.out, corner.up)
 
-    private fun triangle(a: Point, b: Point, c: Point, colour: Colour, outwardFrom: Point? = null) =
-        mesh.triangle(a, b, c, colour, outwardFrom = outwardFrom)
+    private fun addTriangle(a: Point, b: Point, c: Point, colour: Colour, outwardFrom: Point? = null) =
+        mesh.addTriangle(a, b, c, colour, outwardFrom = outwardFrom)
 }

@@ -80,7 +80,7 @@ class RenderThread(
         }
     }
 
-    fun surfaceReady(surface: Surface, width: Int, height: Int) {
+    fun onSurfaceReady(surface: Surface, width: Int, height: Int) {
         handler.post {
             disconnectFromSurface()
             this.surface = surface
@@ -91,7 +91,7 @@ class RenderThread(
     }
 
     /** Waits for the drawing thread, because Android may destroy the surface as soon as this returns. */
-    fun surfaceLost() = runAndWait {
+    fun onSurfaceLost() = runAndWait {
         stopDrawing()
         disconnectFromSurface()
         surface = null

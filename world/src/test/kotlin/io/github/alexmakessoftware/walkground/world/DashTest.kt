@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// The run given to dashFrom. It's chosen for easy sums, and needn't match a real animal's.
+// The run given to planDashFrom. It's chosen for easy sums, and needn't match a real animal's.
 private const val STRIP = 0
 private const val WAITS_AT_METRES_ALONG = 8.0
 private const val WAITS_METRES_FROM_PATH = 1.0
@@ -55,7 +55,7 @@ class DashTest {
         facing: Double = STRAIGHT_AHEAD_RADIANS,
         zigzagDegrees: Double = 0.0,
         ownTrees: List<Tree> = emptyList(),
-    ) = dashFrom(
+    ) = planDashFrom(
         STRIP,
         Detail.LOW,
         ownTrees,
@@ -231,7 +231,7 @@ class DashTest {
     @Test
     fun `crosses the path without coming nearer the walker, whatever the rolls`() {
         for (roll in listOf(LOWEST_ROLL, MIDDLE_ROLL, HIGHEST_ROLL)) {
-            val run = ScriptedWorld().dashAcrossPath(
+            val run = ScriptedWorld().planDashAcrossPath(
                 STRIP,
                 Detail.LOW,
                 ownTrees = emptyList(),
@@ -250,7 +250,7 @@ class DashTest {
 
     @Test
     fun `starts on either side of the path, anywhere in its strip, depending on the rolls`() {
-        fun startFor(roll: Double) = ScriptedWorld().dashAcrossPath(
+        fun startFor(roll: Double) = ScriptedWorld().planDashAcrossPath(
             STRIP, Detail.LOW, ownTrees = emptyList(), FixedRandomiser(roll), METRES_PER_SECOND, ZIGZAG_DEGREES,
         ).poseAt(null).footing.at
         val lowest = startFor(LOWEST_ROLL)
@@ -267,7 +267,7 @@ class DashTest {
         val end = Point(4.0, 0.0, 6.0)
         val metresToTheCorner = metresBetween(start, corner)
         val metresToTheEnd = metresToTheCorner + metresBetween(corner, end)
-        val run = ScriptedWorld().dashAlong(
+        val run = ScriptedWorld().planDashAlong(
             listOf(start, corner, end), STRIP, STRAIGHT_AHEAD_RADIANS, METRES_PER_SECOND,
         )
         assertEquals(0.0, metresBetween(corner, run.locationAlongRun(metresToTheCorner)), WITHIN_A_MILLIMETRE)

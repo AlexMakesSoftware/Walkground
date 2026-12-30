@@ -26,7 +26,7 @@ class WalkingPace(
     private var started = false
 
     /** In metres a second. [levelSpeed] is the speed on level ground. */
-    fun speedAfter(frameSeconds: Double, distance: Double, levelSpeed: Double, changesOnHills: Boolean): Double {
+    fun nextSpeed(frameSeconds: Double, distance: Double, levelSpeed: Double, changesOnHills: Boolean): Double {
         val wanted = if (changesOnHills) speedOnSlope(distance, levelSpeed) else levelSpeed
         if (!started) {
             started = true

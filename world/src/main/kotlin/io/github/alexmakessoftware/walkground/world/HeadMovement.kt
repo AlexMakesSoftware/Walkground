@@ -23,7 +23,7 @@ class HeadMovement {
     private var bob = 0.0
 
     /** [metresWalked] is the distance covered in this frame. */
-    fun shiftAfter(frameSeconds: Double, metresWalked: Double, on: Boolean): HeadShift {
+    fun nextShift(frameSeconds: Double, metresWalked: Double, on: Boolean): HeadShift {
         stepsTaken += metresWalked / STEP_METRES
         sway = eased(sway, if (on) SWAY_METRES else 0.0, frameSeconds, FADE_SECONDS)
         bob = eased(bob, if (on) BOB_METRES else 0.0, frameSeconds, FADE_SECONDS)

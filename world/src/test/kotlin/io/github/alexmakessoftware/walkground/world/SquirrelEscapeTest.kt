@@ -233,7 +233,7 @@ class SquirrelEscapeTest {
     fun `waits nearer the tree or further off, and to either side of it, depending on the rolls`() {
         val tree = obstacleBeside(straightPath, SUITABLE_METRES_FROM_PATH)
         fun startFor(roll: Double) =
-            straightPath.squirrelEscapeFrom(STRIP, listOf(tree), emptyList(), FixedRandomiser(roll))!!.start
+            straightPath.planSquirrelEscape(STRIP, listOf(tree), emptyList(), FixedRandomiser(roll))!!.start
         val low = startFor(LOW_ROLL)
         val high = startFor(HIGH_ROLL)
         assertTrue(metresBetween(low, tree.position) < metresBetween(high, tree.position))
@@ -244,7 +244,7 @@ class SquirrelEscapeTest {
     @Test
     fun `hides only behind trees near the path`() {
         val furthestMetres = 5.0
-        fun escapeBehindTreeAt(metresToTheLeft: Double) = slantingPath.squirrelEscapeFrom(
+        fun escapeBehindTreeAt(metresToTheLeft: Double) = slantingPath.planSquirrelEscape(
             STRIP,
             trees = listOf(obstacleBeside(slantingPath, metresToTheLeft)),
             otherObstacles = emptyList(),
@@ -261,7 +261,7 @@ class SquirrelEscapeTest {
     fun `has nowhere to go without a tree, even if there's a rock`() {
         val rock = obstacleBeside(straightPath, SUITABLE_METRES_FROM_PATH)
         val escape =
-            straightPath.squirrelEscapeFrom(STRIP, trees = emptyList(), listOf(rock), FixedRandomiser(MIDDLE_ROLL))
+            straightPath.planSquirrelEscape(STRIP, trees = emptyList(), listOf(rock), FixedRandomiser(MIDDLE_ROLL))
         assertNull(escape)
     }
 
@@ -269,7 +269,7 @@ class SquirrelEscapeTest {
     fun `hides behind another tree when that one is in the way of the first`() {
         val further = obstacleBeside(straightPath, SUITABLE_METRES_FROM_PATH)
         fun escapeAmong(trees: List<Obstacle>) =
-            straightPath.squirrelEscapeFrom(STRIP, trees, otherObstacles = emptyList(), FixedRandomiser(MIDDLE_ROLL))!!
+            straightPath.planSquirrelEscape(STRIP, trees, otherObstacles = emptyList(), FixedRandomiser(MIDDLE_ROLL))!!
         val unblocked = escapeAmong(listOf(further))
         val halfWay = (unblocked.start + unblocked.end) * 0.5
         val treeInTheWay = Obstacle(halfWay, TREE_CLEARANCE_METRES)
@@ -284,7 +284,7 @@ class SquirrelEscapeTest {
         // Low rolls put the spot further along the walk than the tree, which here is past the end of the strip.
         val atEndOfStrip = obstacleBeside(straightPath, SUITABLE_METRES_FROM_PATH, NEAR_THE_END_METRES)
         fun escapeWith(random: Randomiser) =
-            straightPath.squirrelEscapeFrom(STRIP, listOf(atEndOfStrip), emptyList(), random)
+            straightPath.planSquirrelEscape(STRIP, listOf(atEndOfStrip), emptyList(), random)
         assertNull(escapeWith(FixedRandomiser(LOWEST_ROLL)))
         assertNotNull(escapeWith(RisingRandomiser()))
     }

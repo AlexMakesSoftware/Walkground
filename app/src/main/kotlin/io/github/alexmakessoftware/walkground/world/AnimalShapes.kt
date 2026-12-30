@@ -48,7 +48,7 @@ internal class BodyFrame(footing: Footing, heading: Double, private val scale: D
  * A tube of flat faces through the points of [line], with a ring of [sides] around each: [wide] to the sides and [tall]
  * up and down. A radius of 0 ends it in a point.
  */
-internal fun Mesh.tube(
+internal fun Mesh.addTube(
     frame: BodyFrame,
     line: List<Point>,
     wide: List<Double>,
@@ -74,17 +74,17 @@ internal fun Mesh.tube(
             val isUnderneath = sin((side + 1.0) / sides * TURN_RADIANS) < BELLY_BELOW
             val face = if (isUnderneath) belly else colour
             if (wide[ring] > 0) {
-                triangle(rings[ring][side], rings[ring][next], rings[ring + 1][next], face, outwardFrom = inside)
+                addTriangle(rings[ring][side], rings[ring][next], rings[ring + 1][next], face, outwardFrom = inside)
             }
             if (wide[ring + 1] > 0) {
-                triangle(rings[ring][side], rings[ring + 1][next], rings[ring + 1][side], face, outwardFrom = inside)
+                addTriangle(rings[ring][side], rings[ring + 1][next], rings[ring + 1][side], face, outwardFrom = inside)
             }
         }
     }
 }
 
 /** A ball around [centre] with the radius given each way. */
-internal fun Mesh.ball(
+internal fun Mesh.addBall(
     frame: BodyFrame,
     centre: Point,
     forwardRadius: Double,
@@ -98,16 +98,16 @@ internal fun Mesh.ball(
             frame.up * frame.metres(it.y * upRadius)
     }
     for (face in COARSE_BALL.faces) {
-        triangle(corners[face.a], corners[face.b], corners[face.c], colour, outwardFrom = centre)
+        addTriangle(corners[face.a], corners[face.b], corners[face.c], colour, outwardFrom = centre)
     }
 }
 
 /** A thin four-sided tube, as thick as [radii] at each point of [line]. */
-internal fun Mesh.limb(frame: BodyFrame, line: List<Point>, radii: List<Double>, colour: Colour) =
-    tube(frame, line, radii, radii, LIMB_SIDES, colour)
+internal fun Mesh.addLimb(frame: BodyFrame, line: List<Point>, radii: List<Double>, colour: Colour) =
+    addTube(frame, line, radii, radii, LIMB_SIDES, colour)
 
 /** A flat patch lying along the ground, its middle [forwardOfFeet] of the feet. */
-internal fun Mesh.shadowUnder(
+internal fun Mesh.addShadowUnder(
     frame: BodyFrame,
     halfLength: Double,
     halfWidth: Double,
@@ -123,6 +123,6 @@ internal fun Mesh.shadowUnder(
     }
     val below = Point(middle.x, middle.y - SHADOW_REFERENCE_DEPTH, middle.z)
     for (side in 0 until SHADOW_SIDES) {
-        triangle(middle, rim[side], rim[(side + 1) % SHADOW_SIDES], colour, outwardFrom = below)
+        addTriangle(middle, rim[side], rim[(side + 1) % SHADOW_SIDES], colour, outwardFrom = below)
     }
 }

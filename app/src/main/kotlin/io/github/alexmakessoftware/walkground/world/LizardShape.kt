@@ -113,7 +113,7 @@ private const val TOE_LENGTH = 0.016
 internal fun Mesh.addLizardToMesh(lizard: Lizard, pose: LizardPose) {
     val footing = pose.dash.footing
     val frame = BodyFrame(footing, pose.dash.heading, LENGTH_METRES / SHAPE_LENGTH)
-    shadowUnder(
+    addShadowUnder(
         frame,
         SHADOW_HALF_LENGTH,
         SHADOW_HALF_WIDTH,
@@ -168,12 +168,12 @@ private class LizardShape(
         addLength(SLICES.subList(TAIL_SLICE, SLICES.size), skin.tail)
         for (side in listOf(-1, 1)) {
             val eye = frame.point(EYE_FORWARD, side * EYE_OUT + sway(EYE_FORWARD), EYE_UP + pushUp)
-            mesh.ball(frame, eye, EYE_LENGTH_RADIUS, EYE_SIDE_RADIUS, EYE_UP_RADIUS, EYE_COLOUR)
+            mesh.addBall(frame, eye, EYE_LENGTH_RADIUS, EYE_SIDE_RADIUS, EYE_UP_RADIUS, EYE_COLOUR)
             for (pair in LEG_PAIRS) addLeg(side, pair)
         }
     }
 
-    private fun addLength(slices: List<Slice>, colour: Colour) = mesh.tube(
+    private fun addLength(slices: List<Slice>, colour: Colour) = mesh.addTube(
         frame,
         slices.map(::middle),
         slices.map { it.wide },
@@ -201,6 +201,6 @@ private class LizardShape(
             joint(FOOT, footForward, FOOT.up + footUp),
             joint(TOE, footForward + TOE_LENGTH, TOE.up + footUp),
         )
-        mesh.limb(frame, line, LEG_RADII, skin.back)
+        mesh.addLimb(frame, line, LEG_RADII, skin.back)
     }
 }
