@@ -10,8 +10,8 @@ private const val MIDDLE_ROLL = 0.5
 private const val ANY_SEED = 1234
 private const val STRIPS_WALKED = 30
 
-/** Low enough that any kind turns up where it lives, and high enough that none does. */
-private const val TURNS_UP_ROLL = 0.1
+/** The lowest roll turns a kind up where it lives, whatever its chance. The other is above any kind's chance. */
+private const val TURNS_UP_ROLL = 0.0
 private const val STAYS_AWAY_ROLL = 0.99
 
 private val A_TREE = Tree(TreeKind.BROADLEAF, Biome.WOODLAND, Point(4.0, 0.0, 8.0), size = 1.0, seed = 0)
