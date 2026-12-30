@@ -1,232 +1,310 @@
 package io.github.alexmakessoftware.walkground.world
 
 import kotlin.math.abs
-import kotlin.math.hypot
-import kotlin.math.min
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
-private const val STRIP_METRES = 16.0
-private const val TOLERANCE = 1e-9
+private const val STRIP = 3
+private const val STRIP_STARTS_AT_METRES = STRIP * STRIP_METRES
 
-private const val TUFT_TRIES = 170
-private const val MOST_TUFTS_AMOUNT = 1.9
-private const val SHRUB_TRIES = 8
-private const val MOST_SHRUBS_AMOUNT = 1.1
-private const val ROCKS = 5
-private const val LOG_CHANCE = 0.22
-private const val AMOUNT_TOLERANCE_SHARE = 0.06
-private const val LOG_CHANCE_TOLERANCE = 0.03
+private const val LOWEST_ROLL = 0.0
+private const val HIGHEST_ROLL = 0.999
+private const val LOW_ROLL_FOR_THE_RIGHT = 0.25
+private const val HIGH_ROLL_FOR_THE_LEFT = 0.75
 
-/** A meadow has six times the flowers of a woodland. */
-private const val WOODLAND_FLOWERS_SHARE = 0.5 / 3
-private const val FLOWERS_SHARE_TOLERANCE = 0.03
+private const val ALWAYS = 1.0
+private const val UNSHADED = 1.0
+private const val HALF_SHADE = 0.5
 
-private val TUFT_OFFSETS = 1.05..14.05
-private val TUFT_HEIGHTS = 0.22..0.62
-private val FLOWER_OFFSETS = 1.3..12.3
-private val FLOWER_HEIGHTS = 0.22..0.5
-private val FLOWER_HEAD_SIZES = 0.06..0.12
-private val ROCK_OFFSETS_BESIDES_SIZE = 2.2..16.2
-private val ROCK_SIZES = 0.18..1.48
-private val SHRUB_OFFSETS_BESIDES_SIZE = 2.6..18.6
-private val SHRUB_SIZES = 0.35..0.85
-private val LOG_OFFSETS = 2.9..4.9
-private val LOG_HALF_LENGTHS = 1.3..2.5
-private val TUFT_SHADES = 0.9..1.2
-private const val STEM_SHADE = 0.85
-private const val SHRUB_SHADE = 0.9
-private const val COLOUR_TOLERANCE = 1e-5
-private val SNOWY_GRASS = Colour(0.72f, 0.68f, 0.52f)
+/** How likely a plant is to grow is its biome's amount as a share of the most. With this, it's certain. */
+private const val EVERYTHING_GROWS = 0.0
 
-private const val SHARE_OF_SLOPE_FOLLOWED = 0.8
-private const val SLOPE_ACROSS = 0.3
-private const val SLOPE_ALONG = -0.5
-private const val TOP_ABOVE_FOOT = 0.408
+/** The noise that decides where flowers grow is always between these. */
+private const val FLOWERS_IN_ANY_PATCH = 0.0
+private const val FLOWERS_IN_NO_PATCH = 1.0
 
-private val FOOT = Point(4.0, 2.0, 7.0)
-private val LOG_SEEDS = 0 until 20
+/** The noise changes completely every metre, so a strip has plenty of patches. */
+private const val METRE_WIDE_PATCHES = 1.0
 
-private val SEEDS = 0 until 40
-private val STRIPS = 0 until 60
+/** Half the width of the path as it's drawn. */
+private const val PATH_EDGE_METRES = 0.8
 
-private class CoveredStrip(val world: World, val strip: Int) {
-    val cover = world.groundCoverIn(strip, Detail.MEDIUM)
-    val biomes = listOf(strip * STRIP_METRES, (strip + 1) * STRIP_METRES)
-        .map { world.biomesAt(it) }
-        .flatMap { listOf(it.from, it.to) }
-        .toSet()
+private val SNOWY_GRASS = colourOf(0xABCDEF)
 
-    /** How far to the side of the path. */
-    fun metresOut(position: Point): Double =
-        abs(position.x - world.pathCentre(strip * STRIP_METRES + position.z))
+/** Only allows for rounding in the sums. */
+private const val EXACTLY = 1e-6
 
-    fun assertOnTheGround(position: Point) {
-        assertTrue(position.z in 0.0..STRIP_METRES)
-        val distance = strip * STRIP_METRES + position.z
-        val ground = world.groundHeight(position.x - world.pathCentre(distance), distance)
-        assertEquals(ground, position.y, TOLERANCE)
-    }
-}
-
+/**
+ * Ground cover is what grows or lies on a strip, a short length of the walk, apart from its trees and mushrooms: tufts
+ * of grass, flowers, rocks, shrubs and sometimes a fallen log. How much grows depends on the biome, which is a kind of
+ * landscape, and on the level of detail.
+ *
+ * Positions are measured in metres: x to the left of straight ahead, y upwards, and z along the walk from the start of
+ * the strip. Everything is decided by rolls, which are random numbers from 0 up to 1. These tests supply the same roll
+ * for everything on a strip, so all its tufts are alike, and so are its flowers, rocks and shrubs.
+ */
 class GroundCoverTest {
-    private fun stripsOf(biome: Biome): List<CoveredStrip> =
-        COVERED_STRIPS.filter { it.biomes == setOf(biome) }.also { assertTrue("$biome", it.isNotEmpty()) }
+    /** Every plant grows, flowers in any patch, and logs always turn up, unless a test says otherwise. */
+    private fun World.coverFor(
+        roll: Double,
+        detail: Detail = Detail.MEDIUM,
+        mostAmount: Double = EVERYTHING_GROWS,
+        leastFlowerPatch: Double = FLOWERS_IN_ANY_PATCH,
+        logChance: Double = ALWAYS,
+        logSlopeShare: Double = 1.0,
+    ): GroundCover = spawnGroundCover(
+        STRIP,
+        detail,
+        FixedRandomiser(roll),
+        mostTuftsAmount = mostAmount,
+        leastTuftShade = UNSHADED,
+        tuftShadeRange = 0.0,
+        snowyGrass = SNOWY_GRASS,
+        mostFlowerAmount = mostAmount,
+        flowerPatchScale = METRE_WIDE_PATCHES,
+        leastFlowerPatch = leastFlowerPatch,
+        stemShade = HALF_SHADE,
+        mostShrubsAmount = mostAmount,
+        shrubShade = HALF_SHADE,
+        logChance = logChance,
+        logSlopeShare = logSlopeShare,
+    )
 
-    private fun assertWithin(range: ClosedFloatingPointRange<Double>, value: Double) {
-        if (value < range.start - TOLERANCE || value > range.endInclusive + TOLERANCE) fail("$value isn't in $range")
-    }
+    private fun evenlySpreadRolls(count: Int): List<Double> = List(count) { (it + 0.5) / count }
 
-    private fun isShadeOf(plain: Colour, shades: ClosedFloatingPointRange<Double>, colour: Colour): Boolean {
-        val shade = (colour.red / plain.red).toDouble()
-        return shade in shades.start - COLOUR_TOLERANCE..shades.endInclusive + COLOUR_TOLERANCE &&
-            abs(colour.green - plain.green * shade) < COLOUR_TOLERANCE &&
-            abs(colour.blue - plain.blue * shade) < COLOUR_TOLERANCE
-    }
+    private fun coversIn(biome: Biome): List<GroundCover> =
+        evenlySpreadRolls(100).map { ScriptedWorld(biome = biome).coverFor(it) }
 
-    @Test
-    fun `has as many tufts, shrubs and rocks as its biome should`() {
+    /** Where the first of each kind of thing is, though a log's is the middle of its top. */
+    private fun GroundCover.placeOfEachKind(): Map<String, Point> = mapOf(
+        "tuft" to tufts.first().position,
+        "flower" to flowers.first().position,
+        "rock" to rocks.first().position,
+        "shrub" to shrubs.first().position,
+        "log" to checkNotNull(log).topMiddle,
+    )
+
+    private fun assertGrowsInProportion(amountIn: (Biome) -> Double, plantsIn: (GroundCover) -> List<Any>) {
+        val mostAmount = 5.0
+        val rolls = evenlySpreadRolls(1000)
         for (biome in Biome.entries) {
-            val covers = stripsOf(biome).map { it.cover }
-            val tufts = TUFT_TRIES * min(1.0, biome.tufts / MOST_TUFTS_AMOUNT)
-            val shrubs = SHRUB_TRIES * min(1.0, biome.shrubs / MOST_SHRUBS_AMOUNT)
-            assertEquals("$biome", tufts, covers.map { it.tufts.size }.average(), TUFT_TRIES * AMOUNT_TOLERANCE_SHARE)
-            val shrubTolerance = SHRUB_TRIES * AMOUNT_TOLERANCE_SHARE
-            assertEquals("$biome", shrubs, covers.map { it.shrubs.size }.average(), shrubTolerance)
-            assertTrue(covers.all { it.rocks.size == ROCKS })
+            val world = ScriptedWorld(biome = biome)
+            val rollsThatGrow = rolls.count { plantsIn(world.coverFor(it, mostAmount = mostAmount)).isNotEmpty() }
+            val expected = rolls.size * amountIn(biome) / mostAmount
+            val withinOneRoll = if (amountIn(biome) == 0.0) 0.0 else 1.0
+            assertEquals("$biome", expected, rollsThatGrow.toDouble(), withinOneRoll)
         }
     }
 
     @Test
-    fun `has flowers only where they grow, and most in a meadow`() {
-        fun flowersIn(biome: Biome): Double = stripsOf(biome).map { it.cover.flowers.size }.average()
-        for (biome in Biome.entries) assertEquals("$biome", biome.flowerAmount > 0, flowersIn(biome) > 0)
-        val share = flowersIn(Biome.WOODLAND) / flowersIn(Biome.MEADOW)
-        assertEquals(WOODLAND_FLOWERS_SHARE, share, FLOWERS_SHARE_TOLERANCE)
-    }
+    fun `grows tufts in proportion to the biome's amount`() = assertGrowsInProportion({ it.tufts }, { it.tufts })
 
     @Test
-    fun `has a log on about 1 strip in 5, but never in the desert`() {
-        assertTrue(stripsOf(Biome.DESERT).all { it.cover.log == null })
-        val elsewhere = COVERED_STRIPS.filter { Biome.DESERT !in it.biomes }
-        val share = elsewhere.count { it.cover.log != null }.toDouble() / elsewhere.size
-        assertEquals(LOG_CHANCE, share, LOG_CHANCE_TOLERANCE)
-    }
+    fun `grows flowers in proportion to the biome's amount, and none where it's 0`() =
+        assertGrowsInProportion({ it.flowerAmount }, { it.flowers })
+
+    @Test
+    fun `grows shrubs in proportion to the biome's amount`() = assertGrowsInProportion({ it.shrubs }, { it.shrubs })
 
     @Test
     fun `has more tufts, flowers and shrubs with more detail, but as many rocks`() {
-        val covers = Detail.entries.map { detail -> SEEDS.map { GeneratedWorld(it).groundCoverIn(strip = 3, detail) } }
-        fun amounts(count: (GroundCover) -> Int): List<Int> = covers.map { it.sumOf(count) }
-        for (amounts in listOf(amounts { it.tufts.size }, amounts { it.flowers.size }, amounts { it.shrubs.size })) {
-            assertEquals(amounts.distinct().sorted(), amounts)
+        val covers = listOf(Detail.LOW, Detail.MEDIUM, Detail.HIGH).map { ScriptedWorld().coverFor(LOWEST_ROLL, it) }
+        val (low, medium, high) = covers
+        for (plants in listOf(GroundCover::tufts, GroundCover::flowers, GroundCover::shrubs)) {
+            assertTrue("${plants.name}: low < medium", plants(low).size < plants(medium).size)
+            assertTrue("${plants.name}: medium < high", plants(medium).size < plants(high).size)
         }
-        assertEquals(1, amounts { it.rocks.size }.distinct().size)
+        assertTrue("has rocks", low.rocks.isNotEmpty())
+        assertEquals(low.rocks.size, medium.rocks.size)
+        assertEquals(low.rocks.size, high.rocks.size)
     }
 
     @Test
-    fun `stands on the ground, as far from the path as it should`() {
-        for (one in COVERED_STRIPS) {
-            for (tuft in one.cover.tufts) {
-                one.assertOnTheGround(tuft.position)
-                assertWithin(TUFT_OFFSETS, one.metresOut(tuft.position))
-            }
-            for (flower in one.cover.flowers) {
-                one.assertOnTheGround(flower.position)
-                assertWithin(FLOWER_OFFSETS, one.metresOut(flower.position))
-            }
-            for (rock in one.cover.rocks) {
-                one.assertOnTheGround(rock.position)
-                assertWithin(ROCK_OFFSETS_BESIDES_SIZE, one.metresOut(rock.position) - rock.size)
-            }
-            for (shrub in one.cover.shrubs) {
-                one.assertOnTheGround(shrub.position)
-                assertWithin(SHRUB_OFFSETS_BESIDES_SIZE, one.metresOut(shrub.position) - shrub.size)
-            }
-            one.cover.log?.let { log ->
-                one.assertOnTheGround(log.topMiddle - Point(0.0, TOP_ABOVE_FOOT, 0.0))
-                assertWithin(LOG_OFFSETS, one.metresOut(log.topMiddle))
+    fun `grows flowers only where the patch noise is high enough`() {
+        val rolls = evenlySpreadRolls(100)
+        fun placesWithFlowers(leastFlowerPatch: Double) =
+            rolls.count { ScriptedWorld().coverFor(it, leastFlowerPatch = leastFlowerPatch).flowers.isNotEmpty() }
+        val inSomePatches = placesWithFlowers(leastFlowerPatch = 0.5)
+        assertEquals(rolls.size, placesWithFlowers(FLOWERS_IN_ANY_PATCH))
+        assertEquals(0, placesWithFlowers(FLOWERS_IN_NO_PATCH))
+        assertTrue("$inSomePatches of ${rolls.size}", inSomePatches in 1 until rolls.size)
+    }
+
+    @Test
+    fun `has a log at the chance given`() {
+        val oneInFour = 0.25
+        val rolls = evenlySpreadRolls(100)
+        val logs = rolls.count { ScriptedWorld().coverFor(it, logChance = oneInFour).log != null }
+        assertEquals(rolls.size / 4, logs)
+    }
+
+    @Test
+    fun `has logs in every biome but the desert, and none where most of the strip's start is desert`() {
+        fun turningToDesert(progress: Double) = ScriptedWorld(
+            biomes = { BiomeBlend(from = Biome.SAVANNA, to = Biome.DESERT, progress = progress) },
+        )
+        val biomesWithLogs = Biome.entries.filter { ScriptedWorld(biome = it).coverFor(LOWEST_ROLL).log != null }
+        assertEquals(Biome.entries - Biome.DESERT, biomesWithLogs)
+        assertNull(turningToDesert(progress = 0.75).coverFor(LOWEST_ROLL).log)
+        assertNotNull(turningToDesert(progress = 0.25).coverFor(LOWEST_ROLL).log)
+    }
+
+    @Test
+    fun `is anywhere along the strip, and off the path on either side`() {
+        for (roll in listOf(LOWEST_ROLL, LOW_ROLL_FOR_THE_RIGHT, HIGH_ROLL_FOR_THE_LEFT, HIGHEST_ROLL)) {
+            val side = if (roll < 0.5) -1 else 1
+            for ((kind, place) in ScriptedWorld().coverFor(roll).placeOfEachKind()) {
+                assertEquals("$kind along the strip", roll * STRIP_METRES, place.z, EXACTLY)
+                assertTrue("$kind at ${place.x} m is off the path", side * place.x > PATH_EDGE_METRES)
             }
         }
     }
 
     @Test
-    fun `comes in the right sizes`() {
-        for (cover in COVERED_STRIPS.map { it.cover }) {
-            for (tuft in cover.tufts) assertWithin(TUFT_HEIGHTS, tuft.height)
-            for (flower in cover.flowers) {
-                assertWithin(FLOWER_HEIGHTS, flower.height)
-                assertWithin(FLOWER_HEAD_SIZES, flower.headSize)
+    fun `keeps bigger rocks and shrubs further out, so that their near edge is no nearer the path`() {
+        val smallMetres = 0.5
+        val bigMetres = 5.0
+        fun coverOfSize(metres: Double) = ScriptedWorld().spawnGroundCover(
+            STRIP,
+            Detail.MEDIUM,
+            FixedRandomiser(LOWEST_ROLL),
+            leastRockSize = metres,
+            leastShrubSize = metres,
+        )
+        val small = coverOfSize(smallMetres)
+        val big = coverOfSize(bigMetres)
+        fun nearEdge(rock: Rock) = abs(rock.position.x) - rock.size
+        fun nearEdge(shrub: Shrub) = abs(shrub.position.x) - shrub.size
+        assertEquals(bigMetres, big.rocks.first().size, EXACTLY)
+        assertEquals(bigMetres, big.shrubs.first().size, EXACTLY)
+        assertEquals(nearEdge(small.rocks.first()), nearEdge(big.rocks.first()), EXACTLY)
+        assertEquals(nearEdge(small.shrubs.first()), nearEdge(big.shrubs.first()), EXACTLY)
+        assertTrue(nearEdge(big.rocks.first()) > PATH_EDGE_METRES)
+        assertTrue(nearEdge(big.shrubs.first()) > PATH_EDGE_METRES)
+    }
+
+    @Test
+    fun `follows a path that bends, each thing standing on the ground where it is`() {
+        val metresLeftPerMetreAhead = 0.5
+        val slopeToTheLeft = 0.3
+        val slopeAhead = -0.2
+        val bendingAndSloping = ScriptedWorld(
+            pathCentres = { distance -> metresLeftPerMetreAhead * distance },
+            groundHeights = { offset, distance -> slopeToTheLeft * offset + slopeAhead * distance },
+        )
+        for (roll in listOf(LOW_ROLL_FOR_THE_RIGHT, HIGH_ROLL_FOR_THE_LEFT)) {
+            val onBend = bendingAndSloping.coverFor(roll).placeOfEachKind()
+            for ((kind, onStraight) in ScriptedWorld().coverFor(roll).placeOfEachKind()) {
+                val metresFromPath = onStraight.x
+                val distance = STRIP_STARTS_AT_METRES + onStraight.z
+                val metresAboveGround = onStraight.y
+                val groundMetres = slopeToTheLeft * metresFromPath + slopeAhead * distance
+                val after = onBend.getValue(kind)
+                assertEquals(kind, metresLeftPerMetreAhead * distance + metresFromPath, after.x, EXACTLY)
+                assertEquals(kind, groundMetres + metresAboveGround, after.y, EXACTLY)
+                if (kind != "log") assertEquals(kind, 0.0, metresAboveGround, EXACTLY)
             }
-            for (rock in cover.rocks) assertWithin(ROCK_SIZES, rock.size)
-            for (shrub in cover.shrubs) assertWithin(SHRUB_SIZES, shrub.size)
-            cover.log?.let { assertWithin(LOG_HALF_LENGTHS, hypot(it.toFarEnd.x, it.toFarEnd.z)) }
         }
     }
 
     @Test
-    fun `takes its colours from its biome, or the season`() {
+    fun `lays a log level on level ground, touching it and no more than half buried`() {
+        val groundMetres = 7.0
+        val levelGround = ScriptedWorld(pathHeights = { groundMetres })
+        for (roll in listOf(LOWEST_ROLL, LOW_ROLL_FOR_THE_RIGHT, HIGH_ROLL_FOR_THE_LEFT, HIGHEST_ROLL)) {
+            val log = checkNotNull(levelGround.coverFor(roll).log)
+            val topAboveGround = log.topMiddle.y - groundMetres
+            assertEquals(0.0, log.toFarEnd.y, EXACTLY)
+            assertTrue("top is $topAboveGround m up", topAboveGround in LOG_RADIUS..2 * LOG_RADIUS)
+        }
+    }
+
+    @Test
+    fun `tilts a log by the share it's given of the slope between its ends, whichever way it points`() {
+        val halfTheSlope = 0.5
+        val slopeToTheLeft = 0.3
+        val metresLeftPerMetreAhead = 0.5
+        fun pathCentre(distance: Double) = metresLeftPerMetreAhead * distance
+
+        // It rises to the left, and gets steeper along the strip.
+        fun groundHeight(x: Double, z: Double) = slopeToTheLeft * x + z * z
+        val hillside = ScriptedWorld(
+            pathCentres = ::pathCentre,
+            groundHeights = { offset, distance ->
+                groundHeight(x = pathCentre(distance) + offset, z = distance - STRIP_STARTS_AT_METRES)
+            },
+        )
+        for (roll in listOf(LOWEST_ROLL, LOW_ROLL_FOR_THE_RIGHT, HIGH_ROLL_FOR_THE_LEFT)) {
+            val log = checkNotNull(hillside.coverFor(roll, logSlopeShare = halfTheSlope).log)
+            val farEnd = log.topMiddle + log.toFarEnd
+            val nearEnd = log.topMiddle - log.toFarEnd
+            val groundRise = groundHeight(farEnd.x, farEnd.z) - groundHeight(nearEnd.x, nearEnd.z)
+            assertEquals(halfTheSlope * groundRise, farEnd.y - nearEnd.y, EXACTLY)
+        }
+    }
+
+    private fun assertColoursIn(biome: Biome, grass: List<Colour>, flowers: List<Colour>, leaf: List<Colour>) {
+        val covers = coversIn(biome)
+        val stem = grass.last().scaled(HALF_SHADE)
+        val shrub = leaf.first().scaled(HALF_SHADE)
+        assertEquals(grass.toSet(), covers.flatMap { it.tufts }.map { it.colour }.toSet())
+        assertEquals(flowers.toSet(), covers.flatMap { it.flowers }.map { it.colour }.toSet())
+        assertEquals(setOf(stem), covers.flatMap { it.flowers }.map { it.stemColour }.toSet())
+        assertEquals(setOf(shrub), covers.flatMap { it.shrubs }.map { it.colour }.toSet())
+    }
+
+    @Test
+    fun `takes the season's colours in a biome with none of its own`() {
+        val season = ScriptedWorld().season
+        assertColoursIn(Biome.MEADOW, season.grass, season.flowers, season.leaf)
+    }
+
+    @Test
+    fun `takes the biome's own colours where it has them`() {
+        val desert = Biome.DESERT
+        assertColoursIn(
+            desert,
+            grass = checkNotNull(desert.grass),
+            flowers = checkNotNull(desert.flowers),
+            leaf = checkNotNull(desert.leaf),
+        )
+    }
+
+    @Test
+    fun `has pale tufts and snow-capped rocks only in snowy biomes`() {
         for (biome in Biome.entries) {
-            for (one in stripsOf(biome)) {
-                val season = one.world.season
-                val grass = biome.grass ?: season.grass
-                val tuftColours = if (biome.snow > 0) listOf(SNOWY_GRASS) else grass
-                for (tuft in one.cover.tufts) {
-                    if (tuftColours.none { isShadeOf(it, TUFT_SHADES, tuft.colour) }) fail("$biome $tuft")
-                }
-                for (flower in one.cover.flowers) {
-                    assertTrue(flower.colour in (biome.flowers ?: season.flowers))
-                    assertEquals(grass[1].scaled(STEM_SHADE), flower.stemColour)
-                }
-                for (rock in one.cover.rocks) {
-                    assertEquals(biome.rock, rock.colour)
-                    assertEquals(biome.snow > 0, rock.hasSnowCap)
-                }
-                val leaf = (biome.leaf ?: season.leaf)[0].scaled(SHRUB_SHADE)
-                for (shrub in one.cover.shrubs) assertEquals(leaf, shrub.colour)
+            val cover = ScriptedWorld(biome = biome).coverFor(LOWEST_ROLL)
+            val isSnowy = biome == Biome.SNOWY_PINES
+            assertEquals("$biome", isSnowy, cover.tufts.first().colour == SNOWY_GRASS)
+            assertEquals("$biome", isSnowy, cover.rocks.first().hasSnowCap)
+        }
+    }
+
+    @Test
+    fun `takes its biome from where it is, and some from each where two meet`() {
+        val middleOfStrip = STRIP_STARTS_AT_METRES + STRIP_METRES / 2
+        val world = ScriptedWorld(biomes = { distance ->
+            if (distance < middleOfStrip) {
+                BiomeBlend(from = Biome.MEADOW, to = Biome.PINE_FOREST, progress = 0.5)
+            } else {
+                BiomeBlend(from = Biome.SAVANNA, to = Biome.DESERT, progress = 0.5)
             }
-        }
+        })
+        // The same roll says how far along the strip a thing is, and which of the two biomes there it belongs to.
+        assertAllHasColoursOf(Biome.PINE_FOREST, world.coverFor(LOW_ROLL_FOR_THE_RIGHT))
+        assertAllHasColoursOf(Biome.SAVANNA, world.coverFor(HIGH_ROLL_FOR_THE_LEFT))
     }
 
-    @Test
-    fun `is always the same for the same seed, strip and detail`() {
-        for (detail in Detail.entries) {
-            for (strip in listOf(-3, 0, 9)) {
-                assertEquals(
-                    GeneratedWorld(7).groundCoverIn(strip, detail),
-                    GeneratedWorld(7).groundCoverIn(strip, detail),
-                )
-            }
-        }
-    }
-
-    private fun evenSlope(x: Double, z: Double): Double =
-        FOOT.y + SLOPE_ACROSS * (x - FOOT.x) + SLOPE_ALONG * (z - FOOT.z)
-
-    @Test
-    fun `lays a log level on level ground`() {
-        for (seed in LOG_SEEDS) {
-            assertEquals(0.0, logOrientation(FOOT, SeededRandom(seed)) { _, _ -> FOOT.y }.toFarEnd.y, TOLERANCE)
-        }
-    }
-
-    @Test
-    fun `lays a log along 80 percent of an even slope`() {
-        for (seed in LOG_SEEDS) {
-            val level = logOrientation(FOOT, SeededRandom(seed)) { _, _ -> FOOT.y }
-            val sloped = logOrientation(FOOT, SeededRandom(seed), ::evenSlope)
-            val (x, y, z) = sloped.toFarEnd
-            assertEquals(SHARE_OF_SLOPE_FOLLOWED * (SLOPE_ACROSS * x + SLOPE_ALONG * z), y, TOLERANCE)
-            assertEquals(level.toFarEnd, Point(x, 0.0, z))
-            assertEquals(level.topMiddle, sloped.topMiddle)
-            assertEquals(FOOT.y + TOP_ABOVE_FOOT, sloped.topMiddle.y, TOLERANCE)
-        }
-    }
-
-    private companion object {
-        val COVERED_STRIPS by lazy {
-            SEEDS.flatMap { seed -> GeneratedWorld(seed).let { world -> STRIPS.map { CoveredStrip(world, it) } } }
-        }
+    /** For a [biome] with its own grass and leaves. A flower takes its stem's colour from the grass. */
+    private fun assertAllHasColoursOf(biome: Biome, cover: GroundCover) {
+        val grass = checkNotNull(biome.grass)
+        val leaf = checkNotNull(biome.leaf)
+        assertTrue("tufts of $biome", cover.tufts.first().colour in grass)
+        assertEquals("flowers of $biome", grass.last().scaled(HALF_SHADE), cover.flowers.first().stemColour)
+        assertEquals("rocks of $biome", biome.rock, cover.rocks.first().colour)
+        assertEquals("shrubs of $biome", leaf.first().scaled(HALF_SHADE), cover.shrubs.first().colour)
     }
 }

@@ -10,7 +10,7 @@ private const val GROUND_COVER_SEED_ROW = 17
 private const val TUFTS = 170
 private const val MOST_TUFTS_AMOUNT = 1.9
 private const val FLOWER_PATCHES = 70
-private const val MOST_FLOWER_AMOUNT = 3
+private const val MOST_FLOWER_AMOUNT = 3.0
 private const val FLOWER_PATCH_SCALE = 0.12
 private const val FLOWER_PATCH_SEED_OFFSET = 30
 private const val LEAST_FLOWER_PATCH = 0.42
@@ -98,16 +98,37 @@ data class GroundCover(
 )
 
 /** They share one run of random numbers. */
-internal fun GeneratedWorld.spawnGroundCover(strip: Int, detail: Detail): GroundCover {
-    val random = SeededRandom((hashNoise(strip, GROUND_COVER_SEED_ROW, seed) * SEED_RANGE).toInt())
+internal fun World.spawnGroundCover(
+    strip: Int,
+    detail: Detail,
+    random: Randomiser = randomiserFor(strip, GROUND_COVER_SEED_ROW),
+    mostTuftsAmount: Double = MOST_TUFTS_AMOUNT,
+    leastTuftShade: Double = LEAST_TUFT_SHADE,
+    tuftShadeRange: Double = TUFT_SHADE_RANGE,
+    snowyGrass: Colour = SNOWY_GRASS,
+    mostFlowerAmount: Double = MOST_FLOWER_AMOUNT,
+    flowerPatchScale: Double = FLOWER_PATCH_SCALE,
+    leastFlowerPatch: Double = LEAST_FLOWER_PATCH,
+    stemShade: Double = STEM_SHADE,
+    leastRockSize: Double = LEAST_ROCK_SIZE,
+    mostShrubsAmount: Double = MOST_SHRUBS_AMOUNT,
+    leastShrubSize: Double = LEAST_SHRUB_SIZE,
+    shrubShade: Double = SHRUB_SHADE,
+    logChance: Double = LOG_CHANCE,
+    logSlopeShare: Double = LOG_SLOPE_SHARE,
+): GroundCover {
     val ground = Ground(this, strip * STRIP_METRES, random)
     // The order of these decides what each one gets.
     return GroundCover(
-        tufts = upTo(detail.countOf(TUFTS)) { ground.spawnTuft() },
-        flowers = upTo(detail.countOf(FLOWER_PATCHES)) { ground.spawnFlower() },
-        rocks = List(ROCKS) { ground.spawnRock() },
-        shrubs = upTo(detail.countOf(SHRUBS)) { ground.spawnShrub() },
-        log = ground.spawnFallenLog(),
+        tufts = upTo(detail.countOf(TUFTS)) {
+            ground.spawnTuft(mostTuftsAmount, leastTuftShade, tuftShadeRange, snowyGrass)
+        },
+        flowers = upTo(detail.countOf(FLOWER_PATCHES)) {
+            ground.spawnFlower(mostFlowerAmount, flowerPatchScale, leastFlowerPatch, stemShade)
+        },
+        rocks = List(ROCKS) { ground.spawnRock(leastRockSize) },
+        shrubs = upTo(detail.countOf(SHRUBS)) { ground.spawnShrub(mostShrubsAmount, leastShrubSize, shrubShade) },
+        log = ground.spawnFallenLog(logChance, logSlopeShare),
     )
 }
 
@@ -132,76 +153,87 @@ private class Ground(private val world: World, private val stripStart: Double, p
     }
 
     /** Null means the tuft didn't spawn. */
-    fun spawnTuft(): Tuft? {
+    fun spawnTuft(
+        mostTuftsAmount: Double,
+        leastTuftShade: Double,
+        tuftShadeRange: Double,
+        snowyGrass: Colour,
+    ): Tuft? {
         val distance = distanceAlong()
         val side = random.nextSide()
         val offset = side * (NEAREST_TUFT + random.nextFraction().pow(TUFT_TOWARDS_PATH_POWER) * TUFT_REACH)
         val height = LEAST_TUFT_HEIGHT + random.nextFraction() * TUFT_HEIGHT_RANGE
         val biome = biomeAt(distance)
-        if (random.nextFraction() * MOST_TUFTS_AMOUNT > biome.tufts) return null
+        if (random.nextFraction() * mostTuftsAmount > biome.tufts) return null
         val grass = if (biome.snow != 0.0) {
-            SNOWY_GRASS
+            snowyGrass
         } else {
             (biome.grass ?: world.season.grass)[if (random.nextFraction() < 0.5) 0 else 1]
         }
-        val colour = grass.scaled(LEAST_TUFT_SHADE + random.nextFraction() * TUFT_SHADE_RANGE)
+        val colour = grass.scaled(leastTuftShade + random.nextFraction() * tuftShadeRange)
         return Tuft(at(offset, distance), height, colour, random.nextShapeSeed())
     }
 
     /** Null means the flower didn't spawn. */
-    fun spawnFlower(): Flower? {
+    fun spawnFlower(
+        mostFlowerAmount: Double,
+        flowerPatchScale: Double,
+        leastFlowerPatch: Double,
+        stemShade: Double,
+    ): Flower? {
         val distance = distanceAlong()
         val side = random.nextSide()
         val offset = side * (NEAREST_FLOWER + random.nextFraction().pow(FLOWER_TOWARDS_PATH_POWER) * FLOWER_REACH)
         val biome = biomeAt(distance)
-        if (random.nextFraction() * MOST_FLOWER_AMOUNT > biome.flowerAmount) return null
+        if (random.nextFraction() * mostFlowerAmount > biome.flowerAmount) return null
         val patch = valueNoise(
-            (world.pathCentre(distance) + offset) * FLOWER_PATCH_SCALE,
-            distance * FLOWER_PATCH_SCALE,
+            (world.pathCentre(distance) + offset) * flowerPatchScale,
+            distance * flowerPatchScale,
             world.seed + FLOWER_PATCH_SEED_OFFSET,
         )
-        if (patch < LEAST_FLOWER_PATCH) return null
+        if (patch < leastFlowerPatch) return null
         val height = LEAST_FLOWER_HEIGHT + random.nextFraction() * FLOWER_HEIGHT_RANGE
         val flowers = biome.flowers ?: world.season.flowers
         val colour = flowers[(random.nextFraction() * flowers.size).toInt()]
         val headSize = LEAST_HEAD_SIZE + random.nextFraction() * HEAD_SIZE_RANGE
-        val stemColour = (biome.grass ?: world.season.grass)[1].scaled(STEM_SHADE)
+        val stemColour = (biome.grass ?: world.season.grass)[1].scaled(stemShade)
         return Flower(at(offset, distance), height, headSize, colour, stemColour)
     }
 
-    fun spawnRock(): Rock {
+    fun spawnRock(leastRockSize: Double): Rock {
         val distance = distanceAlong()
-        val size = LEAST_ROCK_SIZE + random.nextFraction().pow(SMALL_ROCKS_POWER) * ROCK_SIZE_RANGE
+        val size = leastRockSize + random.nextFraction().pow(SMALL_ROCKS_POWER) * ROCK_SIZE_RANGE
         val offset = random.nextSide() * (NEAREST_ROCK + size + random.nextFraction() * ROCK_REACH)
         val biome = biomeAt(distance)
         return Rock(at(offset, distance), size, biome.rock, hasSnowCap = biome.snow != 0.0, random.nextShapeSeed())
     }
 
     /** Null means the shrub didn't spawn. */
-    fun spawnShrub(): Shrub? {
+    fun spawnShrub(mostShrubsAmount: Double, leastShrubSize: Double, shrubShade: Double): Shrub? {
         val distance = distanceAlong()
-        val size = LEAST_SHRUB_SIZE + random.nextFraction() * SHRUB_SIZE_RANGE
+        val size = leastShrubSize + random.nextFraction() * SHRUB_SIZE_RANGE
         val biome = biomeAt(distance)
-        if (random.nextFraction() * MOST_SHRUBS_AMOUNT > biome.shrubs) return null
+        if (random.nextFraction() * mostShrubsAmount > biome.shrubs) return null
         val offset = random.nextSide() * (NEAREST_SHRUB + size + random.nextFraction() * SHRUB_REACH)
-        val colour = (biome.leaf ?: world.season.leaf)[0].scaled(SHRUB_SHADE)
+        val colour = (biome.leaf ?: world.season.leaf)[0].scaled(shrubShade)
         return Shrub(at(offset, distance), size, colour, random.nextShapeSeed())
     }
 
     /** Null means the log didn't spawn. */
-    fun spawnFallenLog(): FallenLog? {
-        if (random.nextFraction() >= LOG_CHANCE) return null
+    fun spawnFallenLog(logChance: Double, logSlopeShare: Double): FallenLog? {
+        if (random.nextFraction() >= logChance) return null
         if (world.biomesAt(stripStart).mostly == Biome.DESERT) return null
         val distance = distanceAlong()
         val foot = at(random.nextSide() * (NEAREST_LOG + random.nextFraction() * LOG_REACH), distance)
-        return logOrientation(foot, random, ::heightAt)
+        return logOrientation(foot, random, logSlopeShare, ::heightAt)
     }
 }
 
 /** A fallen trunk lying on [foot], pointing any way and tilted with the ground under its ends. */
-internal fun logOrientation(
+private fun logOrientation(
     foot: Point,
     random: Randomiser,
+    logSlopeShare: Double,
     groundHeightAt: (x: Double, z: Double) -> Double,
 ): FallenLog {
     val heading = random.nextFraction() * RANDOM_HALF_TURN_RADIANS
@@ -211,6 +243,6 @@ internal fun logOrientation(
     val groundRise = groundHeightAt(foot.x + dx, foot.z + dz) - groundHeightAt(foot.x - dx, foot.z - dz)
     return FallenLog(
         topMiddle = Point(foot.x, foot.y + LOG_RADIUS * LOG_RAISE + LOG_RADIUS, foot.z),
-        toFarEnd = Point(dx, groundRise / 2 * LOG_SLOPE_SHARE, dz),
+        toFarEnd = Point(dx, groundRise / 2 * logSlopeShare, dz),
     )
 }

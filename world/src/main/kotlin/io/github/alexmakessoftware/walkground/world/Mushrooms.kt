@@ -23,22 +23,32 @@ private val CAP_COLOURS = listOf(colourOf(0xC23B2A), colourOf(0x8A5A36), colourO
 /** [position] is where its foot is, as in its strip's mesh. [colour] is its cap's. [seed] decides its shape. */
 data class Mushroom(val position: Point, val height: Double, val colour: Colour, val seed: Int)
 
-internal fun GeneratedWorld.spawnMushrooms(strip: Int): List<Mushroom> {
-    val random = SeededRandom((hashNoise(strip, MUSHROOM_SEED_ROW, seed) * SEED_RANGE).toInt())
-    if (random.nextFraction() >= CLUSTER_CHANCE) return emptyList()
+/** One cluster, or usually none. */
+internal fun World.spawnMushrooms(
+    strip: Int,
+    random: Randomiser = randomiserFor(strip, MUSHROOM_SEED_ROW),
+    clusterChance: Double = CLUSTER_CHANCE,
+    fewestInCluster: Int = FEWEST_IN_CLUSTER,
+    mostInCluster: Int = MOST_IN_CLUSTER,
+    clusterRadius: Double = CLUSTER_RADIUS,
+    nearestToPath: Double = NEAREST_TO_PATH,
+    furthestFromPath: Double = FURTHEST_FROM_PATH,
+    capColours: List<Colour> = CAP_COLOURS,
+): List<Mushroom> {
+    if (random.nextFraction() >= clusterChance) return emptyList()
     val stripStart = strip * STRIP_METRES
     // Far enough from both ends of the strip and both limits from the path for the whole cluster to fit.
-    val middleAlong = CLUSTER_RADIUS + random.nextFraction() * (STRIP_METRES - 2 * CLUSTER_RADIUS)
+    val middleAlong = clusterRadius + random.nextFraction() * (STRIP_METRES - 2 * clusterRadius)
     val side = random.nextSide()
-    val middleOut = NEAREST_TO_PATH + CLUSTER_RADIUS +
-        random.nextFraction() * (FURTHEST_FROM_PATH - NEAREST_TO_PATH - 2 * CLUSTER_RADIUS)
+    val middleOut = nearestToPath + clusterRadius +
+        random.nextFraction() * (furthestFromPath - nearestToPath - 2 * clusterRadius)
     if (!biomesAt(stripStart + middleAlong).pick(random).mushrooms) return emptyList()
-    val cap = CAP_COLOURS[(random.nextFraction() * CAP_COLOURS.size).toInt()]
-    val count = FEWEST_IN_CLUSTER + (random.nextFraction() * (MOST_IN_CLUSTER - FEWEST_IN_CLUSTER + 1)).toInt()
+    val cap = capColours[(random.nextFraction() * capColours.size).toInt()]
+    val count = fewestInCluster + (random.nextFraction() * (mostInCluster - fewestInCluster + 1)).toInt()
     return List(count) {
         val angle = random.nextFraction() * ANY_TURN_RADIANS
         // The square root spreads them evenly over the circle instead of crowding the middle.
-        val reach = sqrt(random.nextFraction()) * CLUSTER_RADIUS
+        val reach = sqrt(random.nextFraction()) * clusterRadius
         val offset = side * middleOut + cos(angle) * reach
         val distance = stripStart + middleAlong + sin(angle) * reach
         val foot = Point(pathCentre(distance) + offset, groundHeight(offset, distance), distance - stripStart)

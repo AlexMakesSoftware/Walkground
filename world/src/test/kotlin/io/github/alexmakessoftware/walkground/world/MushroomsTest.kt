@@ -6,126 +6,174 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val STRIP_METRES = 16.0
-private const val TOLERANCE = 1e-5
+private const val STRIP = 3
+private const val STRIP_STARTS_AT_METRES = STRIP * STRIP_METRES
 
-private const val FEWEST_IN_CLUSTER = 3
-private const val MOST_IN_CLUSTER = 6
-private const val SHORTEST_METRES = 0.12
-private const val TALLEST_METRES = 0.27
-private const val NEAREST_TO_PATH_METRES = 1.2
-private const val FURTHEST_FROM_PATH_METRES = 2.2
-private const val MOST_APART_METRES = 0.7
+private const val LOWEST_ROLL = 0.0
+private const val HIGHEST_ROLL = 0.999999
 
-private const val SHARE_WITH_CLUSTER = 1.0 / 3
-private const val SHARE_TOLERANCE = 0.005
+/** More than enough for everything about a cluster and its first mushroom. */
+private val ROLLS_TO_VARY = 0 until 15
 
-private val SEEDS = 0 until 200
-private val STRIPS = -2 until 198
+// The clusters asked for. They're chosen for easy sums, and needn't match the app's.
+private const val ALWAYS = 1.0
+private const val FEWEST = 2
+private const val MOST = 5
+private const val RADIUS_METRES = 0.5
+private const val NEAREST_TO_PATH_METRES = 2.0
+private const val FURTHEST_FROM_PATH_METRES = 4.0
+private val CAP_COLOURS = listOf(colourOf(0xFF0000), colourOf(0x00FF00), colourOf(0x0000FF))
 
-private val RED = colourOf(0xC23B2A)
-private val BROWN = colourOf(0x8A5A36)
-private val CREAM = colourOf(0xE6D3A8)
+/** Only allows for rounding in the sums. */
+private const val EXACTLY = 1e-6
 
+/** The highest roll is just short of 1, so what it gives is just short of the limit. */
+private const val ALMOST_EXACTLY = 0.001
+
+/**
+ * Mushrooms grow beside the path in small clusters, all with the same colour of cap. A strip, which is a short length
+ * of the walk, has one cluster or none.
+ *
+ * A mushroom's position is measured in metres: x to the left of straight ahead, y upwards, and z along the walk from
+ * the start of its strip. Everything about it is decided by rolls, which are random numbers from 0 up to 1. These tests
+ * supply them.
+ */
 class MushroomsTest {
-    /** Metres to the side of the path. */
-    private fun offsetOf(mushroom: Mushroom, world: World, strip: Int): Double =
-        mushroom.position.x - world.pathCentre(strip * STRIP_METRES + mushroom.position.z)
+    private fun World.clusterFor(random: Randomiser, chance: Double = ALWAYS): List<Mushroom> = spawnMushrooms(
+        STRIP,
+        random,
+        clusterChance = chance,
+        fewestInCluster = FEWEST,
+        mostInCluster = MOST,
+        clusterRadius = RADIUS_METRES,
+        nearestToPath = NEAREST_TO_PATH_METRES,
+        furthestFromPath = FURTHEST_FROM_PATH_METRES,
+        capColours = CAP_COLOURS,
+    )
 
-    private fun biomesAlong(world: World, strip: Int): List<Biome> =
-        listOf(strip * STRIP_METRES, (strip + 1) * STRIP_METRES)
-            .map { world.biomesAt(it) }
-            .flatMap { listOf(it.from, it.to) }
+    private fun evenlySpreadRolls(count: Int): List<Double> = List(count) { (it + 0.5) / count }
+
+    /** Gives the highest roll every time, except where [exceptions] has another. The first roll is number 0. */
+    private class HighestRollExcept(private val exceptions: Map<Int, Double>) : Randomiser {
+        private var given = 0
+
+        override fun nextFraction(): Double = exceptions[given++] ?: HIGHEST_ROLL
+    }
+
+    /**
+     * Puts clusters at the limits, with mushrooms at their front, back and both sides. That takes the highest roll for
+     * everything but one or two things, such as where the cluster is and which way a mushroom is from its middle. So
+     * every two rolls are tried, whatever they decide. The quarters matter because one roll is a direction.
+     */
+    private fun World.clustersForEveryMixOfExtremeRolls(): List<List<Mushroom>> {
+        val otherExtremes = listOf(LOWEST_ROLL, 0.25, 0.5, 0.75)
+        val exceptions = ROLLS_TO_VARY.flatMap { number -> otherExtremes.map { roll -> number to roll } }
+        return exceptions.flatMap { one ->
+            exceptions.map { other -> clusterFor(HighestRollExcept(mapOf(one, other))) }
+        }
+    }
 
     @Test
-    fun `grow in the pine forest, birch wood, woodland and meadow`() {
-        assertEquals(
-            listOf(Biome.PINE_FOREST, Biome.BIRCH_WOOD, Biome.WOODLAND, Biome.MEADOW),
-            Biome.entries.filter { it.mushrooms },
+    fun `grow only in the biomes that have them`() {
+        val biomesWithClusters = Biome.entries.filter { biome ->
+            ScriptedWorld(biome = biome).clusterFor(FixedRandomiser(LOWEST_ROLL)).isNotEmpty()
+        }
+        assertEquals(Biome.entries.filter { it.mushrooms }, biomesWithClusters)
+    }
+
+    @Test
+    fun `depend on the biome where the cluster is, not elsewhere in the strip`() {
+        val middleOfStrip = STRIP_STARTS_AT_METRES + STRIP_METRES / 2
+        val meadowThenDesert = ScriptedWorld(biomes = { distance ->
+            val biome = if (distance < middleOfStrip) Biome.MEADOW else Biome.DESERT
+            BiomeBlend(from = biome, to = biome, progress = 0.0)
+        })
+        val inFirstHalf = FixedRandomiser(0.25)
+        val inSecondHalf = FixedRandomiser(0.75)
+        assertTrue(meadowThenDesert.clusterFor(inFirstHalf).isNotEmpty())
+        assertTrue(meadowThenDesert.clusterFor(inSecondHalf).isEmpty())
+    }
+
+    @Test
+    fun `grow in part of the places where a biome that has them meets one that doesn't`() {
+        val halfDesertHalfMeadow = ScriptedWorld(
+            biomes = { BiomeBlend(from = Biome.DESERT, to = Biome.MEADOW, progress = 0.5) },
         )
+        val rolls = evenlySpreadRolls(100)
+        val clusters = rolls.count { halfDesertHalfMeadow.clusterFor(FixedRandomiser(it)).isNotEmpty() }
+        assertEquals(rolls.size / 2, clusters)
     }
 
     @Test
-    fun `turn up in about 1 strip in 3 where they can grow`() {
-        var strips = 0
-        var clusters = 0
-        for (seed in SEEDS) {
-            val world = GeneratedWorld(seed)
-            for (strip in STRIPS) {
-                if (!biomesAlong(world, strip).all { it.mushrooms }) continue
-                strips++
-                if (world.mushroomsIn(strip).isNotEmpty()) clusters++
-            }
+    fun `turn up at the chance given, and otherwise there are none`() {
+        val oneInFour = 0.25
+        val rolls = evenlySpreadRolls(100)
+        val clusters = rolls.count { ScriptedWorld().clusterFor(FixedRandomiser(it), oneInFour).isNotEmpty() }
+        assertEquals(rolls.size / 4, clusters)
+    }
+
+    @Test
+    fun `have every size of cluster from the fewest to the most, equally often`() {
+        val sizes = (FEWEST..MOST).toList()
+        val clusters = evenlySpreadRolls(sizes.size).map { ScriptedWorld().clusterFor(FixedRandomiser(it)) }
+        assertEquals(sizes, clusters.map { it.size })
+    }
+
+    @Test
+    fun `grow on either side of the path, right up to the limits but never past them`() {
+        val straightPath = ScriptedWorld()
+        val mushrooms = straightPath.clustersForEveryMixOfExtremeRolls().flatten()
+        val metresOut = mushrooms.map { abs(it.position.x) }
+        assertTrue("some on the left", mushrooms.any { it.position.x > 0 })
+        assertTrue("some on the right", mushrooms.any { it.position.x < 0 })
+        assertEquals(NEAREST_TO_PATH_METRES, metresOut.min(), ALMOST_EXACTLY)
+        assertEquals(FURTHEST_FROM_PATH_METRES, metresOut.max(), ALMOST_EXACTLY)
+    }
+
+    @Test
+    fun `grow from one end of the strip to the other, but never outside it`() {
+        val metresIntoStrip = ScriptedWorld().clustersForEveryMixOfExtremeRolls().flatten().map { it.position.z }
+        assertEquals(0.0, metresIntoStrip.min(), ALMOST_EXACTLY)
+        assertEquals(STRIP_METRES, metresIntoStrip.max(), ALMOST_EXACTLY)
+    }
+
+    @Test
+    fun `stand close together, within the size of a cluster`() {
+        fun metresApart(one: Mushroom, other: Mushroom) =
+            hypot(one.position.x - other.position.x, one.position.z - other.position.z)
+        val widths = ScriptedWorld().clustersForEveryMixOfExtremeRolls().map { cluster ->
+            cluster.maxOf { one -> cluster.maxOf { other -> metresApart(one, other) } }
         }
-        assertEquals(SHARE_WITH_CLUSTER, clusters.toDouble() / strips, SHARE_TOLERANCE)
+        assertEquals(2 * RADIUS_METRES, widths.max(), ALMOST_EXACTLY)
     }
 
     @Test
-    fun `never turn up in the other biomes`() {
-        var strips = 0
-        for (seed in SEEDS) {
-            val world = GeneratedWorld(seed)
-            for (strip in STRIPS) {
-                if (biomesAlong(world, strip).any { it.mushrooms }) continue
-                strips++
-                assertEquals(emptyList<Mushroom>(), world.mushroomsIn(strip))
-            }
+    fun `follow a path that bends, each standing on the ground where it is`() {
+        val metresLeftPerMetreAhead = 0.5
+        val slopeToTheLeft = 0.3
+        val slopeAhead = -0.2
+        val straight = ScriptedWorld()
+        val bendingAndSloping = ScriptedWorld(
+            pathCentres = { distance -> metresLeftPerMetreAhead * distance },
+            groundHeights = { offset, distance -> slopeToTheLeft * offset + slopeAhead * distance },
+        )
+        val onStraight = straight.clustersForEveryMixOfExtremeRolls().flatten()
+        val onBend = bendingAndSloping.clustersForEveryMixOfExtremeRolls().flatten()
+        assertEquals(onStraight.size, onBend.size)
+        for ((before, after) in onStraight.zip(onBend)) {
+            val metresFromPath = before.position.x
+            val distance = STRIP_STARTS_AT_METRES + before.position.z
+            assertEquals(metresLeftPerMetreAhead * distance + metresFromPath, after.position.x, EXACTLY)
+            assertEquals(slopeToTheLeft * metresFromPath + slopeAhead * distance, after.position.y, EXACTLY)
+            assertEquals(before.position.z, after.position.z, EXACTLY)
         }
-        assertTrue(strips > 0)
     }
 
     @Test
-    fun `stand in small clusters beside the path, on the ground`() {
-        val sizes = mutableSetOf<Int>()
-        val sides = mutableSetOf<Boolean>()
-        for (seed in SEEDS) {
-            val world = GeneratedWorld(seed)
-            for (strip in STRIPS) {
-                val cluster = world.mushroomsIn(strip)
-                if (cluster.isEmpty()) continue
-                sizes.add(cluster.size)
-                sides.add(offsetOf(cluster.first(), world, strip) > 0)
-                for (mushroom in cluster) {
-                    val offset = offsetOf(mushroom, world, strip)
-                    val along = mushroom.position.z
-                    val out = abs(offset)
-                    assertTrue(
-                        "$mushroom",
-                        out in NEAREST_TO_PATH_METRES - TOLERANCE..FURTHEST_FROM_PATH_METRES + TOLERANCE,
-                    )
-                    assertTrue("$mushroom", mushroom.height in SHORTEST_METRES..TALLEST_METRES)
-                    assertTrue("$mushroom", along in 0.0..STRIP_METRES)
-                    val ground = world.groundHeight(offset, strip * STRIP_METRES + along)
-                    assertEquals(ground, mushroom.position.y, TOLERANCE)
-                    for (other in cluster) {
-                        val apart = hypot(offset - offsetOf(other, world, strip), along - other.position.z)
-                        assertTrue("$apart m apart", apart <= MOST_APART_METRES + TOLERANCE)
-                    }
-                }
-            }
-        }
-        assertEquals((FEWEST_IN_CLUSTER..MOST_IN_CLUSTER).toSet(), sizes)
-        assertEquals(setOf(true, false), sides)
-    }
-
-    @Test
-    fun `have one cap colour to a cluster`() {
-        val seen = mutableSetOf<Colour>()
-        for (seed in SEEDS) {
-            val world = GeneratedWorld(seed)
-            for (strip in STRIPS) {
-                val colours = world.mushroomsIn(strip).map { it.colour }.toSet()
-                assertTrue("seed $seed, strip $strip: $colours", colours.size <= 1)
-                seen.addAll(colours)
-            }
-        }
-        assertEquals(setOf(RED, BROWN, CREAM), seen)
-    }
-
-    @Test
-    fun `are always the same for the same seed and strip`() {
-        val clusters = STRIPS.map { GeneratedWorld(7).mushroomsIn(it) }
-        assertTrue(clusters.any { it.isNotEmpty() })
-        assertEquals(clusters, STRIPS.map { GeneratedWorld(7).mushroomsIn(it) })
+    fun `have one cap colour to a cluster, and every colour turns up`() {
+        val coloursOfClusters =
+            ScriptedWorld().clustersForEveryMixOfExtremeRolls().map { cluster -> cluster.map { it.colour }.toSet() }
+        for (colours in coloursOfClusters) assertEquals("one colour in $colours", 1, colours.size)
+        assertEquals(CAP_COLOURS.toSet(), coloursOfClusters.flatten().toSet())
     }
 }
