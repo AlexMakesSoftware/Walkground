@@ -48,7 +48,8 @@ class StripBuilder(private val world: World) {
 
     /** Hands a strip over once. Null when none is ready. */
     fun takeFinishedStrip(): BuiltStrip? {
-        val strip = finished
+        // Clearing it when there's none could lose a strip that's finished at that moment.
+        val strip = finished ?: return null
         finished = null
         return strip
     }
