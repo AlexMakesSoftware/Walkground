@@ -1,7 +1,5 @@
 package io.github.alexmakessoftware.walkground.world
 
-internal const val LIZARD_SEED_ROW = 16
-
 private const val METRES_PER_SECOND = 2.5
 private const val STRIDES_PER_SECOND = 4.5
 private const val ZIGZAG_DEGREES = 0.0
@@ -58,17 +56,6 @@ class Lizard internal constructor(
             pushUp = restlessness * pushUps.amount(moment.seconds + clockOffsetSeconds),
         )
     }
-}
-
-/** Usually null. */
-internal fun World.spawnLizard(
-    strip: Int,
-    detail: Detail,
-    trees: List<Tree>,
-    random: Randomiser = randomiserFor(strip, LIZARD_SEED_ROW),
-): Lizard? {
-    if (random.nextFraction() >= chanceOf(PathAnimalKind.LIZARD, strip)) return null
-    return createLizard(strip, detail, trees, random)
 }
 
 internal fun World.createLizard(

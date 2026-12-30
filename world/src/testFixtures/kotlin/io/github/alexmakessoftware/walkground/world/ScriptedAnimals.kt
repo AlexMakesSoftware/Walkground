@@ -18,5 +18,5 @@ fun scriptedLizard(world: World = ScriptedWorld()): Lizard =
 fun scriptedSquirrel(world: World = ScriptedWorld()): Squirrel {
     val position = Point(TREE_METRES_FROM_PATH, 0.0, TREE_METRES_INTO_STRIP)
     val tree = Tree(TreeKind.BROADLEAF, Biome.WOODLAND, position, USUAL_TREE_SIZE, seed = 0)
-    return world.createSquirrel(STRIP, listOf(tree), NO_GROUND_COVER, FixedRandomiser(MIDDLE_ROLL))!!
+    return world.createSquirrel(STRIP, Detail.HIGH, listOf(tree), NO_GROUND_COVER, FixedRandomiser(MIDDLE_ROLL))
 }

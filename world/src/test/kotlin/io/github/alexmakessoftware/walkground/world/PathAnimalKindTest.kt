@@ -1,12 +1,19 @@
 package io.github.alexmakessoftware.walkground.world
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val ANIMAL_CHANCE = 1.0 / 3
-private const val TOLERANCE = 1e-12
-private const val STRIP = 3
+
+/** Divides into thirds, and then among 1, 2 or 3 kinds, with none left over. */
+private const val ROLLS = 18
+
+private val EVENLY_SPREAD_ROLLS = List(ROLLS) { (it + 0.5) / ROLLS }
+
+/** Easy to halve and quarter. */
+private const val EVEN_CHANCE = 0.5
 
 private val EXPECTED_KINDS = mapOf(
     Biome.SNOWY_PINES to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.SQUIRREL),
@@ -20,19 +27,22 @@ private val EXPECTED_KINDS = mapOf(
 
 class PathAnimalKindTest {
     @Test
-    fun `shares 1 chance in 3 among the kinds that live in the strip's biome`() {
+    fun `gives an animal 1 time in 3, shared equally among the kinds that live in the biome`() {
         for (biome in Biome.entries) {
-            val elsewhere = if (biome == Biome.DESERT) Biome.MEADOW else Biome.DESERT
-            val world = ScriptedWorld(biomes = { distance ->
-                val here = if (stripAt(distance) == STRIP) biome else elsewhere
-                BiomeBlend(from = here, to = here, progress = 0.0)
-            })
+            val chosen = EVENLY_SPREAD_ROLLS.mapNotNull { chooseAnimalKindFor(biome, it) }
             val kinds = EXPECTED_KINDS.getValue(biome)
-            for (kind in PathAnimalKind.entries) {
-                val expected = if (kind in kinds) ANIMAL_CHANCE / kinds.size else 0.0
-                assertEquals("$kind in $biome", expected, world.chanceOf(kind, STRIP), TOLERANCE)
-            }
+            val eachKindsShare = (ROLLS * ANIMAL_CHANCE / kinds.size).toInt()
+            assertEquals("$biome", kinds.associateWith { eachKindsShare }, chosen.groupingBy { it }.eachCount())
         }
+    }
+
+    @Test
+    fun `shares the low rolls among the kinds in the order they're listed, and gives the rest none`() {
+        fun kindFor(roll: Double) = chooseAnimalKindFor(Biome.MEADOW, roll, EVEN_CHANCE)
+        val eachKindsShare = EVEN_CHANCE / 2
+        assertEquals(PathAnimalKind.PATH_BIRD, kindFor(0.0))
+        assertEquals(PathAnimalKind.RABBIT, kindFor(eachKindsShare))
+        assertNull(kindFor(EVEN_CHANCE))
     }
 
     @Test

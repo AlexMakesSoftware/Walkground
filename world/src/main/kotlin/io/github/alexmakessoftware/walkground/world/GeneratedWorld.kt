@@ -42,7 +42,7 @@ private const val VERGE_RISE_METRES = 0.18
 
 /**
  * A world made up from its [seed]: the same seed always gives the same one. Its walk keeps to [biomes]. With
- * [onlyAnimal], that kind waits in every strip that has room for it, and no other kind turns up.
+ * [onlyAnimal], that kind waits in every strip, and no other kind turns up.
  */
 class GeneratedWorld(
     override val seed: Int,
@@ -111,8 +111,13 @@ class GeneratedWorld(
 
     override fun mushroomsIn(strip: Int): List<Mushroom> = spawnMushrooms(strip)
 
-    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): PathAnimal? =
-        spawnOnlyOrUsualAnimal(onlyAnimal, strip, detail, trees, cover)
+    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): PathAnimal? {
+        val random = randomiserFor(strip, ANIMAL_SEED_ROW)
+        val kind = onlyAnimal
+            ?: chooseAnimalKindFor(biomesAt(strip * STRIP_METRES).mostly, random.nextFraction())
+            ?: return null
+        return createAnimal(kind, strip, detail, trees, cover, random)
+    }
 
     private fun reliefAt(distance: Double): Double {
         val blend = biomesAt(distance)

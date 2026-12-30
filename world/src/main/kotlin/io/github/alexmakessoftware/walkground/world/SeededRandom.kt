@@ -17,6 +17,9 @@ class SeededRandom(seed: Int) : Randomiser {
     }
 }
 
-/** The random numbers for one kind of thing in one strip. Each kind has its own [seedRow]. */
-internal fun World.randomiserFor(strip: Int, seedRow: Int): Randomiser =
-    SeededRandom((hashNoise(strip, seedRow, seed) * SEED_RANGE).toInt())
+/** Where the random numbers for one kind of thing in one strip start. Each kind has its own [seedRow]. */
+internal fun stripSeed(worldSeed: Int, strip: Int, seedRow: Int): Int =
+    (hashNoise(strip, seedRow, worldSeed) * SEED_RANGE).toInt()
+
+/** The random numbers for one kind of thing in one strip. */
+internal fun World.randomiserFor(strip: Int, seedRow: Int): Randomiser = SeededRandom(stripSeed(seed, strip, seedRow))

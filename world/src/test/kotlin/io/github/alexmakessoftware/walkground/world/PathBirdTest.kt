@@ -103,15 +103,6 @@ class PathBirdTest {
     private fun metresOverGround(from: Point, to: Point) = hypot(to.x - from.x, to.z - from.z)
 
     @Test
-    fun `lives everywhere but the desert, if the roll is low`() {
-        fun biomesWithBirds(roll: Double) = Biome.entries.filter { biome ->
-            ScriptedWorld(biome = biome).spawnBird(STRIP, NO_GROUND_COVER, FixedRandomiser(roll)) != null
-        }
-        assertEquals(Biome.entries.toSet() - Biome.DESERT, biomesWithBirds(LOWEST_ROLL).toSet())
-        assertEquals(emptyList<Biome>(), biomesWithBirds(MIDDLE_ROLL))
-    }
-
-    @Test
     fun `is the same bird every time for the same rolls`() {
         val bird = straightPath.birdOnTheGround(MIDDLE_ROLL)
         val again = straightPath.birdOnTheGround(MIDDLE_ROLL)

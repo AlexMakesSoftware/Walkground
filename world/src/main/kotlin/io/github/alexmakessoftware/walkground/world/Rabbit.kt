@@ -1,7 +1,5 @@
 package io.github.alexmakessoftware.walkground.world
 
-internal const val RABBIT_SEED_ROW = 15
-
 private const val METRES_PER_SECOND = 6.0
 private const val BOUNDS_PER_SECOND = 4.5
 private const val ZIGZAG_DEGREES = 25.0
@@ -83,17 +81,6 @@ class Rabbit internal constructor(
             rightEarTwitch = restlessness * earTwitch.amount(clockSeconds - TWITCH_APART_SECONDS),
         )
     }
-}
-
-/** Usually null. */
-internal fun World.spawnRabbit(
-    strip: Int,
-    detail: Detail,
-    trees: List<Tree>,
-    random: Randomiser = randomiserFor(strip, RABBIT_SEED_ROW),
-): Rabbit? {
-    if (random.nextFraction() >= chanceOf(PathAnimalKind.RABBIT, strip)) return null
-    return createRabbit(strip, detail, trees, random)
 }
 
 internal fun World.createRabbit(

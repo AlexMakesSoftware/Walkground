@@ -101,12 +101,13 @@ internal fun World.dashAcrossPath(
     random: Randomiser,
     metresPerSecond: Double,
     zigzagDegrees: Double,
+    turnFromAheadDegrees: Double = TURN_FROM_AHEAD_DEGREES,
 ): Dash {
     val distance = (strip + random.nextFraction()) * STRIP_METRES
     val side = random.nextSide()
     val out = lerp(NEAREST_WAIT_METRES, FURTHEST_WAIT_METRES, random.nextFraction())
     val facing = random.nextFraction() * TURN_RADIANS
-    val turnDegrees = TURN_FROM_AHEAD_DEGREES + (random.nextFraction() * 2 - 1) * TURN_VARIES_DEGREES
+    val turnDegrees = turnFromAheadDegrees + (random.nextFraction() * 2 - 1) * TURN_VARIES_DEGREES
     val zigs = List(ZIGS_DRAWN) { Zig(random.nextFraction(), random.nextFraction()) }
 
     return dashFrom(

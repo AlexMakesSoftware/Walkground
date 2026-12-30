@@ -1,9 +1,9 @@
 package io.github.alexmakessoftware.walkground.world
 
+import kotlin.math.abs
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,8 +26,19 @@ private const val BIG_ENOUGH_TO_BLOCK_THE_RUN_METRES = BESIDE_THE_RUN_METRES * 1
 
 private const val LOG_HALF_LENGTH_METRES = 2.5
 
+private const val LOWEST_ROLL = 0.0
 private const val MIDDLE_ROLL = 0.5
-private const val HIGH_ROLL = 0.75
+private const val HIGHEST_ROLL = 0.999
+
+/** How far a squirrel with nowhere to hide turns from straight ahead, for a middle roll. */
+private const val TURN_IN_THE_OPEN_DEGREES = 70.0
+
+/** A phone's screen, in pixels. */
+private const val SHORTER_SIDE_PIXELS = 1080
+private const val LONGER_SIDE_PIXELS = 2400
+
+/** Long enough to be at a full run, and facing the way it's going. */
+private const val WELL_UNDER_WAY_SECONDS = 2.0
 
 private const val FAR_OFF_METRES = 40.0
 private const val ABOUT_TO_LEAVE_METRES = 0.0
@@ -60,7 +71,8 @@ private val ANY_COLOUR = colourOf(0x808080)
 
 /**
  * A squirrel waits in the open near a tree, fidgeting a little: it nods as it nibbles, and flicks its tail. It keeps
- * still as the walker comes near, then runs behind the tree and is gone.
+ * still as the walker comes near, then runs behind the tree and is gone. With nowhere to hide, it waits beside the
+ * path instead, and runs across it and away.
  *
  * It disappears at the hiding line, which goes from the walker's eye through the middle of the tree. Whatever part of
  * the squirrel is past the line isn't drawn, so it never comes out of the other side.
@@ -82,18 +94,23 @@ class SquirrelTest {
         return Tree(TreeKind.BROADLEAF, Biome.WOODLAND, position, size, seed = 0)
     }
 
-    /** Null if something is in the way of its run to the tree. */
-    private fun squirrelAmong(cover: GroundCover): Squirrel? {
+    private fun squirrelAmong(cover: GroundCover): Squirrel {
         val world = ScriptedWorld()
-        return world.createSquirrel(STRIP, listOf(treeBeside(world)), cover, FixedRandomiser(MIDDLE_ROLL))
+        val trees = listOf(treeBeside(world))
+        return world.createSquirrel(STRIP, Detail.HIGH, trees, cover, FixedRandomiser(MIDDLE_ROLL))
     }
+
+    private fun squirrelWithNoTree(roll: Double = MIDDLE_ROLL, world: World = ScriptedWorld()): Squirrel =
+        world.createSquirrel(STRIP, Detail.HIGH, emptyList(), NO_GROUND_COVER, FixedRandomiser(roll))
 
     private fun squirrel(
         roll: Double = MIDDLE_ROLL,
         world: World = ScriptedWorld(),
         treeSize: Double = USUAL_TREE_SIZE,
-    ): Squirrel =
-        world.createSquirrel(STRIP, listOf(treeBeside(world, treeSize)), NO_GROUND_COVER, FixedRandomiser(roll))!!
+    ): Squirrel {
+        val trees = listOf(treeBeside(world, treeSize))
+        return world.createSquirrel(STRIP, Detail.HIGH, trees, NO_GROUND_COVER, FixedRandomiser(roll))
+    }
 
     private fun eyeOfWalkerWhoStartles(squirrel: Squirrel) =
         Point(0.0, 0.0, squirrel.waitsAt.z - squirrel.leavesWithin)
@@ -117,19 +134,6 @@ class SquirrelTest {
     private fun halfWayAlongRun(): Point {
         val squirrel = squirrel()
         return runningPose(squirrel, squirrel.goneAfterSeconds / 2).dash.footing.at
-    }
-
-    @Test
-    fun `lives in snowy pines, pine forest, birch woods and woodland, if the roll is low`() {
-        fun biomesWithSquirrels(firstRoll: Double) = Biome.entries.filter { biome ->
-            val world = ScriptedWorld(biome = biome)
-            // The first roll decides whether there's a squirrel. The rest rise from there, to give it a good spot.
-            val rolls = RisingRandomiser(firstRoll)
-            world.spawnSquirrel(STRIP, listOf(treeBeside(world)), NO_GROUND_COVER, rolls) != null
-        }
-        val homes = setOf(Biome.SNOWY_PINES, Biome.PINE_FOREST, Biome.BIRCH_WOOD, Biome.WOODLAND)
-        assertEquals(homes, biomesWithSquirrels(firstRoll = 0.0).toSet())
-        assertEquals(emptySet<Biome>(), biomesWithSquirrels(firstRoll = HIGH_ROLL).toSet())
     }
 
     @Test
@@ -175,6 +179,7 @@ class SquirrelTest {
         val behindTheTree = HidingLine(eyeOfWalkerWhoStartles(squirrel), treeInStrip, comesFrom = squirrel.waitsAt)
         assertNull(waitingPose(squirrel).hidingLine)
         assertEquals(behindTheTree, runningPose(squirrel, secondsSinceLeaving = 1.0).hidingLine)
+        assertEquals(treeInStrip, squirrel.tree)
     }
 
     @Test
@@ -198,27 +203,27 @@ class SquirrelTest {
     }
 
     @Test
-    fun `isn't there if a rock beside its run is big enough to block it`() {
+    fun `runs in the open if a rock beside its way to the tree is big enough to block it`() {
         val beside = halfWayAlongRun() + Point(0.0, 0.0, BESIDE_THE_RUN_METRES)
         fun rock(size: Double) = Rock(beside, size, ANY_COLOUR, hasSnowCap = false, seed = 0)
         val smallRock = NO_GROUND_COVER.copy(rocks = listOf(rock(TOO_SMALL_TO_REACH_THE_RUN_METRES)))
         val bigRock = NO_GROUND_COVER.copy(rocks = listOf(rock(BIG_ENOUGH_TO_BLOCK_THE_RUN_METRES)))
-        assertNotNull(squirrelAmong(smallRock))
-        assertNull(squirrelAmong(bigRock))
+        assertEquals(treeInStrip, squirrelAmong(smallRock).tree)
+        assertRunsAcrossInTheOpen(squirrelAmong(bigRock))
     }
 
     @Test
-    fun `isn't there if a shrub beside its run is big enough to block it`() {
+    fun `runs in the open if a shrub beside its way to the tree is big enough to block it`() {
         val beside = halfWayAlongRun() + Point(0.0, 0.0, BESIDE_THE_RUN_METRES)
         fun shrub(size: Double) = Shrub(beside, size, ANY_COLOUR, seed = 0)
         val smallShrub = NO_GROUND_COVER.copy(shrubs = listOf(shrub(TOO_SMALL_TO_REACH_THE_RUN_METRES)))
         val bigShrub = NO_GROUND_COVER.copy(shrubs = listOf(shrub(BIG_ENOUGH_TO_BLOCK_THE_RUN_METRES)))
-        assertNotNull(squirrelAmong(smallShrub))
-        assertNull(squirrelAmong(bigShrub))
+        assertEquals(treeInStrip, squirrelAmong(smallShrub).tree)
+        assertRunsAcrossInTheOpen(squirrelAmong(bigShrub))
     }
 
     @Test
-    fun `isn't there if any part of a fallen log lies across its run`() {
+    fun `runs in the open if any part of a fallen log lies across its way to the tree`() {
         // 0 is the log's middle, and -1 and 1 are its ends.
         for (partAcrossTheRun in listOf(-0.9, -0.25, 0.0, 0.25, 0.9)) {
             val fromMiddleToRun = Point(0.0, 0.0, partAcrossTheRun * LOG_HALF_LENGTH_METRES)
@@ -226,7 +231,59 @@ class SquirrelTest {
                 topMiddle = halfWayAlongRun() - fromMiddleToRun,
                 toFarEnd = Point(0.0, 0.0, LOG_HALF_LENGTH_METRES),
             )
-            assertNull("$partAcrossTheRun", squirrelAmong(NO_GROUND_COVER.copy(log = log)))
+            assertRunsAcrossInTheOpen(squirrelAmong(NO_GROUND_COVER.copy(log = log)))
+        }
+    }
+
+    private fun assertRunsAcrossInTheOpen(squirrel: Squirrel) {
+        val halfWay = runningPose(squirrel, squirrel.goneAfterSeconds / 2)
+        assertNull(squirrel.tree)
+        assertNull(halfWay.hidingLine)
+        // The path runs along x = 0, so the two sides of it have opposite signs.
+        assertTrue("crosses the path", halfWay.dash.footing.at.x * squirrel.waitsAt.x < 0)
+    }
+
+    @Test
+    fun `still appears with no tree to hide behind, and runs across the path`() {
+        assertRunsAcrossInTheOpen(squirrelWithNoTree())
+    }
+
+    @Test
+    fun `runs straight, well across the path, at its usual speed, with nowhere to hide`() {
+        val squirrel = squirrelWithNoTree()
+        val early = runningPose(squirrel, WELL_UNDER_WAY_SECONDS).dash
+        val late = runningPose(squirrel, squirrel.goneAfterSeconds - 1).dash
+        val gone = runningPose(squirrel, squirrel.goneAfterSeconds).dash
+        // A middle roll puts it on the left of the path, so it turns right.
+        val heading = -Math.toRadians(TURN_IN_THE_OPEN_DEGREES)
+        assertEquals(0.0, shortestTurn(heading, early.heading), EXACTLY)
+        assertEquals(0.0, shortestTurn(heading, late.heading), EXACTLY)
+        val lastSecondMetres = hypot(gone.footing.at.x - late.footing.at.x, gone.footing.at.z - late.footing.at.z)
+        assertEquals(SQUIRREL_METRES_PER_SECOND, lastSecondMetres, EXACTLY)
+        assertEquals(GONE_AFTER_SECONDS, squirrel.goneAfterSeconds, EXACTLY)
+        assertEquals(SQUIRREL_LEAVES_WITHIN_METRES, squirrel.leavesWithin, EXACTLY)
+    }
+
+    @Test
+    fun `runs off the side of the view with nowhere to hide, with the phone upright or on its side`() {
+        val upright = fieldOfView(SHORTER_SIDE_PIXELS, LONGER_SIDE_PIXELS)
+        val onItsSide = fieldOfView(LONGER_SIDE_PIXELS, SHORTER_SIDE_PIXELS)
+        val world = ScriptedWorld()
+        for (roll in listOf(LOWEST_ROLL, MIDDLE_ROLL, HIGHEST_ROLL)) {
+            val squirrel = squirrelWithNoTree(roll, world)
+            // The walker stops where it startles the squirrel. Walking on would only narrow the view beside it.
+            val walksTo = STRIP_STARTS_AT_METRES + squirrel.waitsAt.z - squirrel.leavesWithin
+            val camera = world.cameraAt(walksTo)
+            val eye = camera.position - Point(0.0, 0.0, STRIP_STARTS_AT_METRES)
+            val locations = (0 until squirrel.goneAfterSeconds.toInt() * CHECKS_PER_SECOND)
+                .map { runningPose(squirrel, it.toDouble() / CHECKS_PER_SECOND).dash.footing.at }
+            for (view in listOf(upright, onItsSide)) {
+                val leavesTheView = locations.any {
+                    val fromEye = it - eye
+                    abs(fromEye dot camera.right) > (fromEye dot camera.forward) * view.tanAcross
+                }
+                assertTrue("roll $roll, ${view.tanAcross} across", leavesTheView)
+            }
         }
     }
 
@@ -234,7 +291,8 @@ class SquirrelTest {
     fun `runs through grass and flowers`() {
         val tuft = Tuft(halfWayAlongRun(), height = 0.5, ANY_COLOUR, seed = 0)
         val flower = Flower(halfWayAlongRun(), height = 0.5, headSize = 0.1, ANY_COLOUR, stemColour = ANY_COLOUR)
-        assertNotNull(squirrelAmong(NO_GROUND_COVER.copy(tufts = listOf(tuft), flowers = listOf(flower))))
+        val plants = NO_GROUND_COVER.copy(tufts = listOf(tuft), flowers = listOf(flower))
+        assertEquals(treeInStrip, squirrelAmong(plants).tree)
     }
 
     @Test

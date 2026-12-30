@@ -85,26 +85,6 @@ class DashingAnimalTest {
     private fun momentAfterRunning(metres: Double) = runningMoment(secondsToRun(metres, METRES_PER_SECOND))
 
     @Test
-    fun `rabbits live in birch woods, woodland and meadows, if the roll is low`() {
-        fun biomesWithRabbits(roll: Double) = Biome.entries.filter { biome ->
-            val world = ScriptedWorld(biome = biome)
-            world.spawnRabbit(STRIP, Detail.HIGH, emptyList(), FixedRandomiser(roll)) != null
-        }
-        assertEquals(setOf(Biome.BIRCH_WOOD, Biome.WOODLAND, Biome.MEADOW), biomesWithRabbits(LOWEST_ROLL).toSet())
-        assertEquals(emptySet<Biome>(), biomesWithRabbits(HIGHEST_ROLL).toSet())
-    }
-
-    @Test
-    fun `lizards live in the desert, if the roll is low`() {
-        fun biomesWithLizards(roll: Double) = Biome.entries.filter { biome ->
-            val world = ScriptedWorld(biome = biome)
-            world.spawnLizard(STRIP, Detail.HIGH, emptyList(), FixedRandomiser(roll)) != null
-        }
-        assertEquals(setOf(Biome.DESERT), biomesWithLizards(LOWEST_ROLL).toSet())
-        assertEquals(emptySet<Biome>(), biomesWithLizards(HIGHEST_ROLL).toSet())
-    }
-
-    @Test
     fun `comes in every one of its kind's colours, depending on the roll`() {
         val coats = setOf(rabbit(LOWEST_ROLL).coat, rabbit(HIGHEST_ROLL).coat)
         val skins = setOf(lizard(LOWEST_ROLL).skin, lizard(MIDDLE_ROLL).skin, lizard(HIGHEST_ROLL).skin)

@@ -2,13 +2,11 @@ package io.github.alexmakessoftware.walkground.world
 
 import kotlin.math.hypot
 
-internal const val SQUIRREL_SEED_ROW = 14
-
-/** How many strips have somewhere to escape to, as a plain fraction. The chance is raised to make up for the rest. */
-private const val SHARE_WITH_AN_ESCAPE = 0.8
-
 internal const val SQUIRREL_METRES_PER_SECOND = 4.5
 private const val BOUNDS_PER_SECOND = 5.0
+
+/** With nowhere to hide. Sharp enough that it runs off the side of the screen, even with the phone on its side. */
+private const val TURN_WITH_NOWHERE_TO_HIDE_DEGREES = 70.0
 
 // Amounts of each movement, from 0 at rest to 1 at its furthest.
 private const val HEAD_LEVEL = 0.0
@@ -51,11 +49,14 @@ data class SquirrelPose(
     val hidingLine: HidingLine?,
 )
 
-/** A red squirrel that waits near a tree, then runs and hides behind it. */
+/**
+ * A red squirrel that waits near a tree, then runs and hides behind it. With nowhere to hide, it runs across the path
+ * and away.
+ */
 class Squirrel internal constructor(
     internal val dash: Dash,
-    /** The middle of the tree it hides behind. */
-    val tree: Point,
+    /** The middle of the tree it hides behind, or null if it has nowhere to hide. */
+    val tree: Point?,
     override val goneAfterSeconds: Double,
     private val nibbling: AnimationCycle,
     private val tailFlick: AnimationCycle,
@@ -74,29 +75,20 @@ class Squirrel internal constructor(
             bound = dash.stridePhase(dashPose.metresRun, BOUNDS_PER_SECOND),
             nibble = restlessness * nibbling.amount(clockSeconds),
             flick = restlessness * tailFlick.amount(clockSeconds),
-            hidingLine = if (moment.secondsSinceLeaving == null) null else HidingLine(moment.eye, tree, waitsAt),
+            hidingLine = tree
+                ?.takeIf { moment.secondsSinceLeaving != null }
+                ?.let { HidingLine(moment.eye, it, waitsAt) },
         )
     }
 }
 
-/** Usually null. */
-internal fun World.spawnSquirrel(
-    strip: Int,
-    trees: List<Tree>,
-    cover: GroundCover,
-    random: Randomiser = randomiserFor(strip, SQUIRREL_SEED_ROW),
-): Squirrel? {
-    if (random.nextFraction() >= chanceOf(PathAnimalKind.SQUIRREL, strip) / SHARE_WITH_AN_ESCAPE) return null
-    return createSquirrel(strip, trees, cover, random)
-}
-
-/** Null when there's nowhere for it to escape to. */
 internal fun World.createSquirrel(
     strip: Int,
+    detail: Detail,
     trees: List<Tree>,
     cover: GroundCover,
     random: Randomiser,
-): Squirrel? {
+): Squirrel {
     val facing = random.nextFraction() * TURN_RADIANS
     val clockOffset = random.nextClockOffsetSeconds()
     val stripStart = strip * STRIP_METRES
@@ -104,13 +96,29 @@ internal fun World.createSquirrel(
     // It can run through grass and flowers.
     val others = cover.rocks.map { asObstacle(it) } + cover.shrubs.map { asObstacle(it) } +
         cover.log?.let { asObstacles(it) }.orEmpty()
-    val escape = squirrelEscapeFrom(strip, treeObstacles, others, random) ?: return null
-    val dash = dashAlong(listOf(escape.start, escape.end), strip, facing, SQUIRREL_METRES_PER_SECOND)
-    val metres = hypot(escape.end.x - escape.start.x, escape.end.z - escape.start.z)
+    val escape = squirrelEscapeFrom(strip, treeObstacles, others, random)
+    val dash: Dash
+    val goneAfterSeconds: Double
+    if (escape == null) {
+        dash = dashAcrossPath(
+            strip,
+            detail,
+            trees,
+            random,
+            SQUIRREL_METRES_PER_SECOND,
+            zigzagDegrees = 0.0,
+            TURN_WITH_NOWHERE_TO_HIDE_DEGREES,
+        )
+        goneAfterSeconds = GONE_AFTER_SECONDS
+    } else {
+        dash = dashAlong(listOf(escape.start, escape.end), strip, facing, SQUIRREL_METRES_PER_SECOND)
+        val metres = hypot(escape.end.x - escape.start.x, escape.end.z - escape.start.z)
+        goneAfterSeconds = secondsToRun(metres, SQUIRREL_METRES_PER_SECOND)
+    }
     return Squirrel(
         dash,
-        escape.tree,
-        goneAfterSeconds = secondsToRun(metres, SQUIRREL_METRES_PER_SECOND),
+        escape?.tree,
+        goneAfterSeconds,
         NIBBLING,
         TAIL_FLICK,
         clockOffset,

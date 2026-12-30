@@ -5,8 +5,6 @@ import kotlin.math.exp
 import kotlin.math.sign
 import kotlin.math.sin
 
-internal const val BIRD_SEED_ROW = 13
-
 /** Of the way from the middle of the log to either end. */
 private const val MOST_ALONG_LOG = 0.7
 
@@ -94,16 +92,6 @@ class PathBird(
             wingbeat = seconds * TURN_RADIANS * wingbeatsPerSecond,
         )
     }
-}
-
-/** Usually null. */
-internal fun World.spawnBird(
-    strip: Int,
-    cover: GroundCover,
-    random: Randomiser = randomiserFor(strip, BIRD_SEED_ROW),
-): PathBird? {
-    if (random.nextFraction() >= chanceOf(PathAnimalKind.PATH_BIRD, strip)) return null
-    return createBird(strip, cover, random)
 }
 
 internal fun World.createBird(strip: Int, cover: GroundCover, random: Randomiser): PathBird {
