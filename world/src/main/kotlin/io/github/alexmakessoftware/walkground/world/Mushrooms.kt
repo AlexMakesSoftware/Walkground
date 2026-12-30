@@ -4,8 +4,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-private const val MUSHROOM_RANDOM_STREAM = 11
-
 /** For each strip: about one every 40 seconds at the default speed, often enough to notice in short looks. */
 private const val CLUSTER_CHANCE = 1.0 / 3
 private const val FEWEST_IN_CLUSTER = 3
@@ -26,7 +24,7 @@ data class Mushroom(val position: Point, val height: Double, val colour: Colour,
 /** One cluster, or usually none. */
 internal fun World.spawnMushrooms(
     strip: Int,
-    random: Randomiser = randomiserFor(strip, MUSHROOM_RANDOM_STREAM),
+    random: Randomiser = randomiserFor(strip, RandomStream.MUSHROOMS),
     clusterChance: Double = CLUSTER_CHANCE,
     fewestInCluster: Int = FEWEST_IN_CLUSTER,
     mostInCluster: Int = MOST_IN_CLUSTER,

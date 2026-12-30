@@ -5,7 +5,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 private const val WORLD_SEED = 1234
-private const val RANDOM_STREAM = 5
+private val RANDOM_STREAM = RandomStream.TREES
 
 private const val STRIPS = 10_000
 private const val BANDS = 10
@@ -21,6 +21,12 @@ class SeededRandomTest {
     @Test
     fun `always starts the same world, strip and random stream with the same roll`() {
         assertEquals(firstRoll(strip = 7), firstRoll(strip = 7), EXACTLY)
+    }
+
+    @Test
+    fun `gives every random stream a different number, so that no two sorts of thing share their random numbers`() {
+        val numbers = RandomStream.entries.map { it.number }
+        assertEquals(numbers.distinct(), numbers)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.alexmakessoftware.walkground.world
 
+import kotlin.math.sin
 import kotlin.math.tan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,6 +21,18 @@ private val PORTRAIT = fieldOfView(1000, 2000)
 private val LANDSCAPE = fieldOfView(2000, 1000)
 
 private val LONGER_SIDE = tan(Math.toRadians(34.0))
+
+private const val BEND_METRES = 8.0
+private const val CLIMB_METRES = 3.0
+
+/** How far to walk for the path's bends and climbs to move on by one radian. */
+private const val METRES_PER_RADIAN = 30.0
+
+/** So that the camera has to turn and tilt. */
+private val BENDING_AND_CLIMBING = ScriptedWorld(
+    pathCentres = { distance -> BEND_METRES * sin(distance / METRES_PER_RADIAN) },
+    pathHeights = { distance -> CLIMB_METRES * sin(distance / METRES_PER_RADIAN) },
+)
 
 /** Both run from -1 to 1 across the visible screen: [across] from left to right, [up] from bottom to top. */
 private data class ScreenPlace(val across: Double, val up: Double)
@@ -47,7 +60,7 @@ class CameraTest {
     fun `puts a point straight ahead in the middle, one to the right on the right and one above in the upper half`() {
         for (view in listOf(PORTRAIT, LANDSCAPE)) {
             for (distance in listOf(-16.0, 0.0, 100.0, 500.0)) {
-                val camera = GeneratedWorld(1).cameraAt(distance)
+                val camera = BENDING_AND_CLIMBING.cameraAt(distance)
                 val ahead = camera.forward * METRES_AHEAD
                 // Worked out from the way the camera faces, so that a mirrored Camera.right is caught.
                 val toTheRight = Point(-camera.forward.z, 0.0, camera.forward.x)
@@ -76,7 +89,7 @@ class CameraTest {
 
     @Test
     fun `moves the head across and up without turning it`() {
-        val camera = GeneratedWorld(1).cameraAt(100.0)
+        val camera = BENDING_AND_CLIMBING.cameraAt(100.0)
         val shifted = camera.shiftedBy(HeadShift(across = 0.3, up = 0.2))
         val position = camera.position
         val right = camera.right

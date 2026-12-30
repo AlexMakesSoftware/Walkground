@@ -14,4 +14,4 @@ Why we do this:
 - **Changing one sort of thing leaves the others alone.** If they shared one generator, a single extra number used by
   the trees would alter every mushroom after them.
 
-In code, the fixed number is `randomStream`, with constants such as `TREE_RANDOM_STREAM`.
+In code, each sort of thing is a `RandomStream`, such as `RandomStream.TREES`, and the fixed number is its `number`.

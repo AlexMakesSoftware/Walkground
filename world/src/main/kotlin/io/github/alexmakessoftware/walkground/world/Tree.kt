@@ -10,7 +10,6 @@ enum class TreeKind { PINE, BROADLEAF, BIRCH, ACACIA, CACTUS }
 /** [position] is where its foot is, z being the distance walked. [seed] decides its shape. */
 data class Tree(val kind: TreeKind, val biome: Biome, val position: Point, val size: Double, val seed: Int)
 
-private const val TREE_RANDOM_STREAM = 7
 private const val TREE_TRIES = 52
 
 private const val LEAST_TRUNK_OFFSET = 3.7
@@ -53,8 +52,9 @@ val Tree.trunkRadius: Double
 internal fun World.spawnTrees(
     strip: Int,
     detail: Detail,
-    random: Randomiser = randomiserFor(strip, TREE_RANDOM_STREAM),
+    random: Randomiser = randomiserFor(strip, RandomStream.TREES),
     leastClearing: Double = LEAST_CLEARING,
+    clearingRange: Double = CLEARING_RANGE,
     groveStrength: Double = GROVE_STRENGTH,
 ): List<Tree> {
     val trees = mutableListOf<Tree>()
@@ -70,7 +70,7 @@ internal fun World.spawnTrees(
         val shapeSeed = (random.nextFraction() * TREE_SEED_RANGE).toInt()
         val biome = biomesAt(distance).pick(random)
         if (random.nextFraction() > biome.trees ||
-            isInClearing(x, distance, random.nextFraction(), leastClearing)
+            isInClearing(x, distance, random.nextFraction(), leastClearing, clearingRange)
         ) {
             return@repeat
         }
@@ -84,9 +84,16 @@ internal fun World.spawnTrees(
     return trees
 }
 
-private fun World.isInClearing(x: Double, distance: Double, roll: Double, leastClearing: Double): Boolean =
+/** The [roll] raises the cut-off by up to [clearingRange], so that clearings have ragged edges. */
+private fun World.isInClearing(
+    x: Double,
+    distance: Double,
+    roll: Double,
+    leastClearing: Double,
+    clearingRange: Double,
+): Boolean =
     valueNoise(x * CLEARING_SCALE, distance * CLEARING_SCALE, seed + CLEARING_SEED_OFFSET) <
-        leastClearing + roll * CLEARING_RANGE
+        leastClearing + roll * clearingRange
 
 /** Kinds are shifted by place, so that they grow in groves of one kind. */
 private fun World.kindFor(biome: Biome, pick: Double, x: Double, distance: Double, groveStrength: Double): TreeKind? {

@@ -41,12 +41,12 @@ class WorldTest {
 
     @Test
     fun `gives each kind of thing in each strip of each world its own random numbers, the same every time`() {
-        fun firstRoll(seed: Int = 1, strip: Int = 2, randomStream: Int = 3) =
+        fun firstRoll(seed: Int = 1, strip: Int = 2, randomStream: RandomStream = RandomStream.GROUND) =
             GeneratedWorld(seed).randomiserFor(strip, randomStream).nextFraction()
         assertEquals(firstRoll(), firstRoll(), 0.0)
         assertNotEquals("another world", firstRoll(), firstRoll(seed = 4))
         assertNotEquals("another strip", firstRoll(), firstRoll(strip = 4))
-        assertNotEquals("another kind", firstRoll(), firstRoll(randomStream = 4))
+        assertNotEquals("another kind", firstRoll(), firstRoll(randomStream = RandomStream.TREES))
     }
 
     @Test

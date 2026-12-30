@@ -56,7 +56,7 @@ class OnlyAnimalTest {
     fun `has the usual animals when no only animal is asked for`() {
         val world = GeneratedWorld(ANY_SEED, biomes = setOf(Biome.DESERT))
         for (strip in 0 until STRIPS_WALKED) {
-            val random = world.randomiserFor(strip, ANIMAL_RANDOM_STREAM)
+            val random = world.randomiserFor(strip, RandomStream.ANIMAL)
             val usual = chooseAnimalKindFor(Biome.DESERT, random.nextFraction())
                 ?.let { world.createAnimal(it, strip, Detail.LOW, emptyList(), NO_GROUND_COVER, random) }
             val animal = world.spawnAnimal(strip, Detail.LOW, emptyList(), NO_GROUND_COVER)

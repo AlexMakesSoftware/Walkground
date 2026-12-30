@@ -50,6 +50,7 @@ case, and breaks when world generation changes.
 - Give code its random numbers from outside, so that a test can supply predictable ones.
 - Use `ScriptedWorld` and `FixedRandomiser` for this, in `world/src/testFixtures`. When a test needs to script something
   that `ScriptedWorld` doesn't take yet, add it there, but only as a value it's given.
+- `check.sh` fails if a test file uses a seed and isn't on the list in `check-test-seeds.sh`.
 - To judge a test, break the code it covers in a scratch copy, and see whether the test fails.
 
 ### Checking how things look

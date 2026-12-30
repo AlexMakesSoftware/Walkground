@@ -15,6 +15,16 @@ private const val LOWEST_ROLL = 0.0
 /** No noise is this low, so trees can grow anywhere. */
 private const val NO_CLEARINGS = -1.0
 
+/** No noise is this high. */
+private const val ABOVE_ANY_NOISE = 2.0
+
+/**
+ * Added to [NO_CLEARINGS] in proportion to the clearing roll. The lowest roll then leaves no clearing, and
+ * [HIGH_CLEARING_ROLL] makes one, whatever the noise.
+ */
+private const val CLEARING_RANGE_THE_ROLL_DECIDES = 2 * (ABOVE_ANY_NOISE - NO_CLEARINGS)
+private const val HIGH_CLEARING_ROLL = 0.75
+
 /** The kind of tree then depends only on its roll. */
 private const val NO_GROVES = 0.0
 
@@ -34,8 +44,9 @@ class TreeTest {
     /**
      * Gives the rolls for one try after another, in the order the code asks for them. [out] is how far from the path,
      * [along] how far through the strip, [kind] which kind, [amount] whether the biome grows a tree there at all, and
-     * [biome] which of two biomes it belongs to where they meet. Size, shape and clearing get the lowest roll. A try that's turned down for its [amount] roll doesn't ask
-     * about clearings, so [asksAboutClearing] must then be false, to keep the rolls in step.
+     * [biome] which of two biomes it belongs to where they meet, and [clearing] how ragged the edge of a clearing is.
+     * Size and shape get the lowest roll. A try that's turned down for its [amount] roll doesn't ask about clearings,
+     * so [asksAboutClearing] must then be false, to keep the rolls in step.
      */
     private class TreeRolls(
         private val side: Double,
@@ -45,13 +56,14 @@ class TreeTest {
         private val amount: Double,
         private val asksAboutClearing: Boolean = true,
         private val biome: Double = LOWEST_ROLL,
+        private val clearing: Double = LOWEST_ROLL,
     ) : Randomiser {
         private var given = 0
 
         override fun nextFraction(): Double {
             val beforeClearing =
                 listOf(side, out, along(given / rollsPerTry), kind, LOWEST_ROLL, LOWEST_ROLL, biome, amount)
-            val rolls = if (asksAboutClearing) beforeClearing + LOWEST_ROLL else beforeClearing
+            val rolls = if (asksAboutClearing) beforeClearing + clearing else beforeClearing
             return rolls[given++ % rolls.size]
         }
 
@@ -59,7 +71,14 @@ class TreeTest {
     }
 
     private fun World.treesFor(random: Randomiser): List<Tree> =
-        spawnTrees(STRIP, Detail.HIGH, random, leastClearing = NO_CLEARINGS, groveStrength = NO_GROVES)
+        spawnTrees(
+            STRIP,
+            Detail.HIGH,
+            random,
+            leastClearing = NO_CLEARINGS,
+            clearingRange = CLEARING_RANGE_THE_ROLL_DECIDES,
+            groveStrength = NO_GROVES,
+        )
 
     /** Every try is at the same spot, so there's room for only one tree, or none. */
     private fun World.treesAt(
@@ -70,7 +89,8 @@ class TreeTest {
         along: Double = 0.5,
         asksAboutClearing: Boolean = true,
         biome: Double = LOWEST_ROLL,
-    ): List<Tree> = treesFor(TreeRolls(side, out, { along }, kind, amount, asksAboutClearing, biome))
+        clearing: Double = LOWEST_ROLL,
+    ): List<Tree> = treesFor(TreeRolls(side, out, { along }, kind, amount, asksAboutClearing, biome, clearing))
 
     private fun evenlySpreadRolls(count: Int): List<Double> = List(count) { (it + 0.5) / count }
 
@@ -138,6 +158,13 @@ class TreeTest {
             val grown = rolls.count { world.treesAt(amount = it, asksAboutClearing = it <= biome.trees).isNotEmpty() }
             assertEquals("$biome", (biome.trees * rolls.size).roundToInt(), grown)
         }
+    }
+
+    @Test
+    fun `leave a clearing or not according to the roll, which gives clearings ragged edges`() {
+        val world = ScriptedWorld()
+        assertEquals(1, world.treesAt(clearing = LOWEST_ROLL).size)
+        assertEquals(0, world.treesAt(clearing = HIGH_CLEARING_ROLL).size)
     }
 
     @Test

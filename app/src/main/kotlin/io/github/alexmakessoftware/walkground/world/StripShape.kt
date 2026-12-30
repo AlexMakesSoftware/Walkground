@@ -3,8 +3,6 @@ package io.github.alexmakessoftware.walkground.world
 import kotlin.math.abs
 import kotlin.math.max
 
-private const val GROUND_RANDOM_STREAM = 3
-
 private const val GRASS_PATCH_SCALE = 0.12
 private const val GRASS_PATCH_SEED_OFFSET = 2
 private const val PATH_EDGE_METRES = 0.8
@@ -45,14 +43,14 @@ internal fun World.buildStrip(
 }
 
 private fun World.addGround(strip: Int, shading: List<Tree>, into: Mesh) {
-    val random = SeededRandom((hashNoise(strip, GROUND_RANDOM_STREAM, seed) * SEED_RANGE).toInt())
+    val random = randomiserFor(strip, RandomStream.GROUND)
     for (triangle in groundTrianglesIn(strip)) addGroundTriangle(triangle, shading, random, into)
 }
 
 private fun World.addGroundTriangle(
     triangle: GroundTriangle,
     shading: List<Tree>,
-    random: SeededRandom,
+    random: Randomiser,
     into: Mesh,
 ) {
     val (a, b, c) = triangle
@@ -74,7 +72,7 @@ private fun World.addGroundTriangle(
 }
 
 /** Grass, or near the middle the trodden path. */
-private fun World.pickGroundColour(offset: Double, x: Double, distance: Double, random: SeededRandom): Colour {
+private fun World.pickGroundColour(offset: Double, x: Double, distance: Double, random: Randomiser): Colour {
     val theme = themeAt(distance)
     val patch = valueNoise(x * GRASS_PATCH_SCALE, distance * GRASS_PATCH_SCALE, seed + GRASS_PATCH_SEED_OFFSET)
     val grass =

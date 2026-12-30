@@ -17,10 +17,16 @@ class SeededRandom(seed: Int) : Randomiser {
     }
 }
 
-/** Where the random numbers for one kind of thing in one strip start. Each kind has its own [randomStream]. */
-internal fun stripSeed(worldSeed: Int, strip: Int, randomStream: Int): Int =
-    (hashNoise(strip, randomStream, worldSeed) * SEED_RANGE).toInt()
+/**
+ * One for each kind of thing that has random numbers of its own in every strip. The [number] only tells them apart, so
+ * no two may share one. Changing one changes the world a seed gives.
+ */
+enum class RandomStream(val number: Int) { GROUND(3), TREES(7), MUSHROOMS(11), GROUND_COVER(17), ANIMAL(18) }
+
+/** Where the random numbers for one kind of thing in one strip start. */
+internal fun stripSeed(worldSeed: Int, strip: Int, randomStream: RandomStream): Int =
+    (hashNoise(strip, randomStream.number, worldSeed) * SEED_RANGE).toInt()
 
 /** The random numbers for one kind of thing in one strip. */
-internal fun World.randomiserFor(strip: Int, randomStream: Int): Randomiser =
+fun World.randomiserFor(strip: Int, randomStream: RandomStream): Randomiser =
     SeededRandom(stripSeed(seed, strip, randomStream))
