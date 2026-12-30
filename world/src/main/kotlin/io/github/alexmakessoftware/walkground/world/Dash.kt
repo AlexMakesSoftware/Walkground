@@ -65,11 +65,11 @@ internal class Dash(private val steps: List<Footing>, private val facing: Double
         val along = min(metresRun / STEP_METRES, steps.size - 1.01)
         val before = along.toInt()
         val share = along - before
-        val from = steps[before]
-        val to = steps[before + 1]
+        val previousStep = steps[before]
+        val nextStep = steps[before + 1]
         val footing = Footing(
-            at = from.at + (to.at - from.at) * share,
-            groundUp = (from.groundUp + (to.groundUp - from.groundUp) * share).normalised(),
+            at = previousStep.at + (nextStep.at - previousStep.at) * share,
+            groundUp = (previousStep.groundUp + (nextStep.groundUp - previousStep.groundUp) * share).normalised(),
         )
         val behind = steps[(before - 1).coerceAtLeast(0)].at
         val ahead = steps[(before + 2).coerceAtMost(steps.size - 1)].at
@@ -208,11 +208,16 @@ internal fun World.planDashAlong(route: List<Point>, strip: Int, facing: Double,
 private fun evenlySpacedWaypoints(route: List<Waypoint>): List<Waypoint> {
     val way = mutableListOf(route.first())
     var untilNext = STEP_METRES
-    for ((from, to) in route.zipWithNext()) {
-        val metres = hypot(to.x - from.x, to.distance - from.distance)
+    for ((waypoint, nextWaypoint) in route.zipWithNext()) {
+        val metres = hypot(nextWaypoint.x - waypoint.x, nextWaypoint.distance - waypoint.distance)
         var along = untilNext
         while (along <= metres) {
-            way.add(Waypoint(lerp(from.x, to.x, along / metres), lerp(from.distance, to.distance, along / metres)))
+            way.add(
+                Waypoint(
+                    lerp(waypoint.x, nextWaypoint.x, along / metres),
+                    lerp(waypoint.distance, nextWaypoint.distance, along / metres),
+                ),
+            )
             along += STEP_METRES
         }
         untilNext = along - metres

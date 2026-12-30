@@ -92,16 +92,16 @@ class GeneratedWorld(
         val halfBlend = BLEND_METRES / 2
         return when {
             into > SECTION_METRES - halfBlend -> BiomeBlend(
-                from = route.biomeAt(section),
-                to = route.biomeAt(section + 1),
+                biomeBehind = route.biomeAt(section),
+                biomeAhead = route.biomeAt(section + 1),
                 progress = smoothStep(SECTION_METRES - halfBlend, SECTION_METRES + halfBlend, into),
             )
             section > 0 && into < halfBlend -> BiomeBlend(
-                from = route.biomeAt(section - 1),
-                to = route.biomeAt(section),
+                biomeBehind = route.biomeAt(section - 1),
+                biomeAhead = route.biomeAt(section),
                 progress = smoothStep(-halfBlend, halfBlend, into),
             )
-            else -> route.biomeAt(section).let { BiomeBlend(from = it, to = it, progress = 0.0) }
+            else -> route.biomeAt(section).let { BiomeBlend(biomeBehind = it, biomeAhead = it, progress = 0.0) }
         }
     }
 
@@ -119,6 +119,6 @@ class GeneratedWorld(
 
     private fun reliefAt(distance: Double): Double {
         val blend = biomesAt(distance)
-        return lerp(blend.from.relief, blend.to.relief, blend.progress)
+        return lerp(blend.biomeBehind.relief, blend.biomeAhead.relief, blend.progress)
     }
 }

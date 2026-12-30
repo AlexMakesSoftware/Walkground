@@ -18,7 +18,9 @@ class ScriptedWorld(
     private val pathHeights: (distance: Double) -> Double = { 0.0 },
     private val groundHeights: (offset: Double, distance: Double) -> Double = { _, distance -> pathHeights(distance) },
     private val biome: Biome = Biome.MEADOW,
-    private val biomes: (distance: Double) -> BiomeBlend = { BiomeBlend(from = biome, to = biome, progress = 0.0) },
+    private val biomes: (distance: Double) -> BiomeBlend = {
+        BiomeBlend(biomeBehind = biome, biomeAhead = biome, progress = 0.0)
+    },
     private val trees: List<Tree> = emptyList(),
     private val treesOnlyAt: Detail? = null,
     private val mushrooms: List<Mushroom> = emptyList(),

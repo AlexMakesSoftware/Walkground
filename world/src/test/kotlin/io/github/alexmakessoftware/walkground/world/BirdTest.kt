@@ -100,7 +100,7 @@ class BirdTest {
         )
     }
 
-    private fun metresOverGround(from: Point, to: Point) = hypot(to.x - from.x, to.z - from.z)
+    private fun metresOverGround(one: Point, other: Point) = hypot(other.x - one.x, other.z - one.z)
 
     @Test
     fun `is the same bird every time for the same rolls`() {

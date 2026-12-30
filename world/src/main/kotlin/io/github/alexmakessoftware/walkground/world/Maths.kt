@@ -8,11 +8,11 @@ const val TURN_RADIANS = 6.283
 /** A whole turn, rounded further, for turning things to face any way. */
 const val ANY_TURN_RADIANS = 6.28
 
-fun lerp(from: Double, to: Double, progress: Double): Double = from + (to - from) * progress
+fun lerp(start: Double, end: Double, progress: Double): Double = start + (end - start) * progress
 
 /** Moves gently from one value towards another, covering about two thirds of the way in [easeSeconds]. */
-internal fun eased(from: Double, to: Double, frameSeconds: Double, easeSeconds: Double): Double =
-    lerp(from, to, 1 - exp(-frameSeconds.coerceAtLeast(0.0) / easeSeconds))
+internal fun eased(current: Double, target: Double, frameSeconds: Double, easeSeconds: Double): Double =
+    lerp(current, target, 1 - exp(-frameSeconds.coerceAtLeast(0.0) / easeSeconds))
 
 /** 0 at [start] and below, 1 at [end] and above, easing in and out between them. */
 fun smoothStep(start: Double, end: Double, value: Double): Double {

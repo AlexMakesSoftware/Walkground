@@ -86,7 +86,7 @@ class MushroomsTest {
         val middleOfStrip = STRIP_STARTS_AT_METRES + STRIP_METRES / 2
         val meadowThenDesert = ScriptedWorld(biomes = { distance ->
             val biome = if (distance < middleOfStrip) Biome.MEADOW else Biome.DESERT
-            BiomeBlend(from = biome, to = biome, progress = 0.0)
+            BiomeBlend(biomeBehind = biome, biomeAhead = biome, progress = 0.0)
         })
         val inFirstHalf = FixedRandomiser(0.25)
         val inSecondHalf = FixedRandomiser(0.75)
@@ -97,7 +97,7 @@ class MushroomsTest {
     @Test
     fun `grow in part of the places where a biome that has them meets one that doesn't`() {
         val halfDesertHalfMeadow = ScriptedWorld(
-            biomes = { BiomeBlend(from = Biome.DESERT, to = Biome.MEADOW, progress = 0.5) },
+            biomes = { BiomeBlend(biomeBehind = Biome.DESERT, biomeAhead = Biome.MEADOW, progress = 0.5) },
         )
         val rolls = evenlySpreadRolls(100)
         val clusters = rolls.count { halfDesertHalfMeadow.clusterFor(FixedRandomiser(it)).isNotEmpty() }

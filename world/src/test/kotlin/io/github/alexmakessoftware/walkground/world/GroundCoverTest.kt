@@ -144,7 +144,7 @@ class GroundCoverTest {
     @Test
     fun `has logs in every biome but the desert, and none where most of the strip's start is desert`() {
         fun turningToDesert(progress: Double) = ScriptedWorld(
-            biomes = { BiomeBlend(from = Biome.SAVANNA, to = Biome.DESERT, progress = progress) },
+            biomes = { BiomeBlend(biomeBehind = Biome.SAVANNA, biomeAhead = Biome.DESERT, progress = progress) },
         )
         val biomesWithLogs = Biome.entries.filter { ScriptedWorld(biome = it).coverFor(LOWEST_ROLL).log != null }
         assertEquals(Biome.entries - Biome.DESERT, biomesWithLogs)
@@ -288,9 +288,9 @@ class GroundCoverTest {
         val middleOfStrip = STRIP_STARTS_AT_METRES + STRIP_METRES / 2
         val world = ScriptedWorld(biomes = { distance ->
             if (distance < middleOfStrip) {
-                BiomeBlend(from = Biome.MEADOW, to = Biome.PINE_FOREST, progress = 0.5)
+                BiomeBlend(biomeBehind = Biome.MEADOW, biomeAhead = Biome.PINE_FOREST, progress = 0.5)
             } else {
-                BiomeBlend(from = Biome.SAVANNA, to = Biome.DESERT, progress = 0.5)
+                BiomeBlend(biomeBehind = Biome.SAVANNA, biomeAhead = Biome.DESERT, progress = 0.5)
             }
         })
         // The same roll says how far along the strip a thing is, and which of the two biomes there it belongs to.

@@ -51,7 +51,7 @@ class AnimalKindTest {
     fun `chooses from the kinds that live where the strip is`() {
         val oneStripOfDesert = ScriptedWorld(biomes = { distance ->
             val here = if (stripAt(distance) == STRIP) Biome.DESERT else Biome.MEADOW
-            BiomeBlend(from = here, to = here, progress = 0.0)
+            BiomeBlend(biomeBehind = here, biomeAhead = here, progress = 0.0)
         })
         assertEquals(AnimalKind.LIZARD, oneStripOfDesert.chooseAnimalKindFor(STRIP, LOWEST_ROLL))
         assertEquals(AnimalKind.BIRD, oneStripOfDesert.chooseAnimalKindFor(STRIP - 1, LOWEST_ROLL))

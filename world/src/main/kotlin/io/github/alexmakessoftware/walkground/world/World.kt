@@ -59,14 +59,14 @@ internal fun World.pathDirection(distance: Double): Double = atan2(
 /** 0 is grass, 1 is bare earth. */
 fun World.pathBareness(distance: Double): Double {
     val blend = biomesAt(distance)
-    val lean = lerp(blend.from.bare, blend.to.bare, blend.progress)
+    val lean = lerp(blend.biomeBehind.bare, blend.biomeAhead.bare, blend.progress)
     val patches = valueNoise(distance * BARENESS_SCALE, BARENESS_NOISE_ROW, seed + BARENESS_SEED_OFFSET)
     return smoothStep(GRASSY_BELOW, BARE_ABOVE, patches + lean * BIOME_BARENESS_WEIGHT)
 }
 
 fun World.themeAt(distance: Double): Theme {
-    val (from, to, progress) = biomesAt(distance)
-    fun blended(colourOf: (Biome) -> Colour) = lerp(colourOf(from), colourOf(to), progress)
+    val (biomeBehind, biomeAhead, progress) = biomesAt(distance)
+    fun blended(colourOf: (Biome) -> Colour) = lerp(colourOf(biomeBehind), colourOf(biomeAhead), progress)
     return Theme(
         zenith = blended { it.zenith ?: season.zenith },
         horizon = blended { it.horizon ?: season.horizon },
@@ -74,7 +74,7 @@ fun World.themeAt(distance: Double): Theme {
         earth = blended { it.earth },
         mount = blended { it.mount },
         hill = blended { it.hill },
-        snowline = lerp(from.snowline, to.snowline, progress),
-        snow = lerp(from.snow, to.snow, progress),
+        snowline = lerp(biomeBehind.snowline, biomeAhead.snowline, progress),
+        snow = lerp(biomeBehind.snow, biomeAhead.snow, progress),
     )
 }

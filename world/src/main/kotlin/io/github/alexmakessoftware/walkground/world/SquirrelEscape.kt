@@ -132,10 +132,10 @@ private fun metresFromLineOfSight(start: Point, eye: Point, tree: Point): Double
     return abs(dx * (start.z - eye.z) - dz * (start.x - eye.x)) / hypot(dx, dz)
 }
 
-/** How near the straight line from [from] to [to] comes to [point], seen from above. */
-private fun metresFromRun(point: Point, from: Point, to: Point): Double {
-    val dx = to.x - from.x
-    val dz = to.z - from.z
-    val share = (((point.x - from.x) * dx + (point.z - from.z) * dz) / (dx * dx + dz * dz)).coerceIn(0.0, 1.0)
-    return hypot(from.x + dx * share - point.x, from.z + dz * share - point.z)
+/** How near the straight line from [runStart] to [runEnd] comes to [point], seen from above. */
+private fun metresFromRun(point: Point, runStart: Point, runEnd: Point): Double {
+    val dx = runEnd.x - runStart.x
+    val dz = runEnd.z - runStart.z
+    val share = (((point.x - runStart.x) * dx + (point.z - runStart.z) * dz) / (dx * dx + dz * dz)).coerceIn(0.0, 1.0)
+    return hypot(runStart.x + dx * share - point.x, runStart.z + dz * share - point.z)
 }

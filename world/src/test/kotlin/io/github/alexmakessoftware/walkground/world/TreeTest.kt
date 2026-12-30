@@ -114,7 +114,7 @@ class TreeTest {
         val middleOfStrip = (STRIP + 0.5) * STRIP_METRES
         val pinesThenSavanna = ScriptedWorld(biomes = { distance ->
             val biome = if (distance < middleOfStrip) Biome.PINE_FOREST else Biome.SAVANNA
-            BiomeBlend(from = biome, to = biome, progress = 0.0)
+            BiomeBlend(biomeBehind = biome, biomeAhead = biome, progress = 0.0)
         })
         assertEquals(Biome.PINE_FOREST, pinesThenSavanna.treesAt(along = 0.25).single().biome)
         assertEquals(Biome.SAVANNA, pinesThenSavanna.treesAt(along = 0.75).single().biome)
