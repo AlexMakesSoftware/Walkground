@@ -7,6 +7,7 @@ import org.junit.Test
 
 private const val EDGE_TOLERANCE = 1e-5f
 
+private const val STRIP = 3
 private const val STRIP_METRES = 16.0
 private const val GROUND_TRIANGLES = 8 * 26 * 2
 private const val EDGE_REACH_METRES = 1f
@@ -40,10 +41,14 @@ class StripShapeTest {
 
     @Test
     fun `adds mushrooms after everything else`() {
-        val world = GeneratedWorld(7)
-        val strip = (0..1000).first { world.mushroomsIn(it).isNotEmpty() }
-        val mushrooms = Mesh().also { world.mushroomsIn(strip).forEach(it::addMushroomToMesh) }
-        val whole = stripOf(world, strip)
+        val supplied = listOf(
+            Mushroom(Point(1.5, 0.0, 4.0), height = 0.2, colour = colourOf(0xFF0000), seed = 1),
+            Mushroom(Point(1.8, 0.0, 4.3), height = 0.15, colour = colourOf(0xFF0000), seed = 2),
+        )
+        val mushrooms = Mesh().also { supplied.forEach(it::addMushroomToMesh) }
+        val treePosition = Point(8.0, 0.0, STRIP * STRIP_METRES + 8.0)
+        val tree = Tree(TreeKind.PINE, Biome.PINE_FOREST, treePosition, size = 1.0, seed = 0)
+        val whole = stripOf(ScriptedWorld(trees = listOf(tree), mushrooms = supplied), STRIP)
         assertArrayEquals(
             mushrooms.usedVertices,
             whole.usedVertices.copyOfRange(whole.floatCount - mushrooms.floatCount, whole.floatCount),

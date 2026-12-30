@@ -3,8 +3,10 @@ package io.github.alexmakessoftware.walkground
 import io.github.alexmakessoftware.walkground.world.Detail
 import io.github.alexmakessoftware.walkground.world.Mesh
 import io.github.alexmakessoftware.walkground.world.GeneratedWorld
+import io.github.alexmakessoftware.walkground.world.ScriptedWorld
 import io.github.alexmakessoftware.walkground.world.buildStrip
 import io.github.alexmakessoftware.walkground.world.nextStripToBuild
+import io.github.alexmakessoftware.walkground.world.scriptedRabbit
 import io.github.alexmakessoftware.walkground.world.stripsAround
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -28,10 +30,10 @@ class StripBuilderTest {
     @After
     fun finishBuilder() = builder.finish()
 
-    private fun waitForStrip(): BuiltStrip {
+    private fun waitForStrip(from: StripBuilder = builder): BuiltStrip {
         val deadline = System.currentTimeMillis() + LONGEST_WAIT_MILLIS
         while (System.currentTimeMillis() < deadline) {
-            builder.finishedStrip()?.let { return it }
+            from.finishedStrip()?.let { return it }
             Thread.sleep(1)
         }
         throw AssertionError("No strip was finished in time")
@@ -83,10 +85,14 @@ class StripBuilderTest {
 
     @Test
     fun `hands over the animal in its strip`() {
-        val withAnimal = (0..2000).first { world.spawnAnimal(it, Detail.MEDIUM) != null }
-        builder.startBuilding(withAnimal, Detail.MEDIUM)
-        val built = waitForStrip()
-        assertEquals(world.spawnAnimal(withAnimal, Detail.MEDIUM)!!.waitsAt, built.animal!!.waitsAt)
+        val rabbit = scriptedRabbit()
+        val builderWithRabbit = StripBuilder(ScriptedWorld(animal = rabbit))
+        try {
+            builderWithRabbit.startBuilding(3, Detail.MEDIUM)
+            assertSame(rabbit, waitForStrip(builderWithRabbit).animal)
+        } finally {
+            builderWithRabbit.finish()
+        }
     }
 
     @Test

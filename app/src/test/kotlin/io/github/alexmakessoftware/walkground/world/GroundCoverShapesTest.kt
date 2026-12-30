@@ -11,21 +11,18 @@ private const val CORNERS_PER_SIDE = 12
 private const val NEAR_END_CORNER = 8
 private const val FAR_END_CORNER = 11
 
-private const val SEED = 7
-private val STRIPS = 0 until 100
+/** It points diagonally, and its far end is higher. */
+private val SLOPING_LOG = FallenLog(topMiddle = Point(2.0, 0.9, 6.0), toFarEnd = Point(1.5, 0.4, 2.0))
 
 class GroundCoverShapesTest {
     @Test
     fun `draws a log where it lies`() {
-        val logs = STRIPS.mapNotNull { GeneratedWorld(SEED).groundCoverIn(it, Detail.LOW).log }
-        assertTrue(logs.isNotEmpty())
-        for (log in logs) {
-            val corners = Mesh().also { it.addLogToMesh(log) }.corners
-            val middle = log.topMiddle - Point(0.0, LOG_RADIUS, 0.0)
-            for (side in corners.chunked(CORNERS_PER_SIDE)) {
-                assertSamePoint(middle - log.toFarEnd, side[NEAR_END_CORNER])
-                assertSamePoint(middle + log.toFarEnd, side[FAR_END_CORNER])
-            }
+        val log = SLOPING_LOG
+        val corners = Mesh().also { it.addLogToMesh(log) }.corners
+        val middle = log.topMiddle - Point(0.0, LOG_RADIUS, 0.0)
+        for (side in corners.chunked(CORNERS_PER_SIDE)) {
+            assertSamePoint(middle - log.toFarEnd, side[NEAR_END_CORNER])
+            assertSamePoint(middle + log.toFarEnd, side[FAR_END_CORNER])
         }
     }
 

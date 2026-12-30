@@ -6,7 +6,7 @@ import org.junit.Test
 
 private const val ANIMAL_CHANCE = 1.0 / 3
 private const val TOLERANCE = 1e-12
-private const val STRIP_METRES = 16.0
+private const val STRIP = 3
 
 private val EXPECTED_KINDS = mapOf(
     Biome.SNOWY_PINES to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.SQUIRREL),
@@ -21,20 +21,18 @@ private val EXPECTED_KINDS = mapOf(
 class PathAnimalKindTest {
     @Test
     fun `shares 1 chance in 3 among the kinds that live in the strip's biome`() {
-        val biomesSeen = mutableSetOf<Biome>()
-        for (seed in 0 until 100) {
-            val world = GeneratedWorld(seed)
-            for (strip in 0 until 100) {
-                val biome = world.biomesAt(strip * STRIP_METRES).mostly
-                biomesSeen.add(biome)
-                val kinds = EXPECTED_KINDS.getValue(biome)
-                for (kind in PathAnimalKind.entries) {
-                    val expected = if (kind in kinds) ANIMAL_CHANCE / kinds.size else 0.0
-                    assertEquals("$kind in $biome", expected, world.chanceOf(kind, strip), TOLERANCE)
-                }
+        for (biome in Biome.entries) {
+            val elsewhere = if (biome == Biome.DESERT) Biome.MEADOW else Biome.DESERT
+            val world = ScriptedWorld(biomes = { distance ->
+                val here = if (stripAt(distance) == STRIP) biome else elsewhere
+                BiomeBlend(from = here, to = here, progress = 0.0)
+            })
+            val kinds = EXPECTED_KINDS.getValue(biome)
+            for (kind in PathAnimalKind.entries) {
+                val expected = if (kind in kinds) ANIMAL_CHANCE / kinds.size else 0.0
+                assertEquals("$kind in $biome", expected, world.chanceOf(kind, STRIP), TOLERANCE)
             }
         }
-        assertEquals(Biome.entries.toSet(), biomesSeen)
     }
 
     @Test

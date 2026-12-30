@@ -10,7 +10,8 @@ val NO_GROUND_COVER =
  * A world that holds only what it's given. The rest is plain: a path straight ahead, level ground, one biome and
  * nothing on it. Each of the [trees] is in the strip its position puts it in. They're there at every level of detail,
  * unless [treesOnlyAt] names one. The ground is as high as the path, unless [groundHeights] says otherwise.
- * It's all one [biome], unless [biomes] says otherwise.
+ * It's all one [biome], unless [biomes] says otherwise. Every strip has the same [mushrooms] and [animal], because their
+ * positions are measured from the start of their strip.
  */
 class ScriptedWorld(
     private val pathCentres: (distance: Double) -> Double = { 0.0 },
@@ -20,6 +21,8 @@ class ScriptedWorld(
     private val biomes: (distance: Double) -> BiomeBlend = { BiomeBlend(from = biome, to = biome, progress = 0.0) },
     private val trees: List<Tree> = emptyList(),
     private val treesOnlyAt: Detail? = null,
+    private val mushrooms: List<Mushroom> = emptyList(),
+    private val animal: PathAnimal? = null,
 ) : World {
     override val seed = ANY_SEED
 
@@ -40,7 +43,7 @@ class ScriptedWorld(
 
     override fun groundCoverIn(strip: Int, detail: Detail): GroundCover = NO_GROUND_COVER
 
-    override fun mushroomsIn(strip: Int): List<Mushroom> = emptyList()
+    override fun mushroomsIn(strip: Int): List<Mushroom> = mushrooms
 
-    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): PathAnimal? = null
+    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): PathAnimal? = animal
 }

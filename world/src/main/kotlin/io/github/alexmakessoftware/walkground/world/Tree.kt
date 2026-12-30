@@ -50,8 +50,13 @@ val Tree.trunkRadius: Double
         TreeKind.BIRCH -> BIRCH_TRUNK_FOOT
     }
 
-internal fun GeneratedWorld.spawnTrees(strip: Int, detail: Detail): List<Tree> {
-    val random = SeededRandom((hashNoise(strip, TREE_SEED_ROW, seed) * SEED_RANGE).toInt())
+internal fun World.spawnTrees(
+    strip: Int,
+    detail: Detail,
+    random: Randomiser = randomiserFor(strip, TREE_SEED_ROW),
+    leastClearing: Double = LEAST_CLEARING,
+    groveStrength: Double = GROVE_STRENGTH,
+): List<Tree> {
     val trees = mutableListOf<Tree>()
     repeat((TREE_TRIES * detail.plantMultiplier).roundToInt()) {
         // The order of these draws decides what grows.
@@ -64,9 +69,9 @@ internal fun GeneratedWorld.spawnTrees(strip: Int, detail: Detail): List<Tree> {
         val size = LEAST_TREE_SIZE + random.nextFraction() * TREE_SIZE_RANGE
         val shapeSeed = (random.nextFraction() * TREE_SEED_RANGE).toInt()
         val biome = biomesAt(distance).pick(random)
-        if (random.nextFraction() > biome.trees || isClearing(x, distance, random)) return@repeat
+        if (random.nextFraction() > biome.trees || isClearing(x, distance, random, leastClearing)) return@repeat
         if (trees.any { hypot(it.position.x - x, it.position.z - distance) < LEAST_TREE_SPACING }) return@repeat
-        val kind = kindFor(biome, pick, x, distance) ?: return@repeat
+        val kind = kindFor(biome, pick, x, distance, groveStrength) ?: return@repeat
         val wide = kind == TreeKind.BROADLEAF || kind == TreeKind.ACACIA
         if (wide && abs(offset) < LEAST_WIDE_TRUNK_OFFSET) return@repeat
         val position = Point(x, groundHeight(offset, distance), distance)
@@ -75,14 +80,14 @@ internal fun GeneratedWorld.spawnTrees(strip: Int, detail: Detail): List<Tree> {
     return trees
 }
 
-private fun World.isClearing(x: Double, distance: Double, random: Randomiser): Boolean =
+private fun World.isClearing(x: Double, distance: Double, random: Randomiser, leastClearing: Double): Boolean =
     valueNoise(x * CLEARING_SCALE, distance * CLEARING_SCALE, seed + CLEARING_SEED_OFFSET) <
-        LEAST_CLEARING + random.nextFraction() * CLEARING_RANGE
+        leastClearing + random.nextFraction() * CLEARING_RANGE
 
 /** Kinds are shifted by place, so that they grow in groves of one kind. */
-private fun World.kindFor(biome: Biome, pick: Double, x: Double, distance: Double): TreeKind? {
+private fun World.kindFor(biome: Biome, pick: Double, x: Double, distance: Double, groveStrength: Double): TreeKind? {
     val noise = valueNoise(x * GROVE_SCALE, distance * GROVE_SCALE, seed + GROVE_SEED_OFFSET)
-    var rest = (pick + (noise - GROVE_MIDDLE) * GROVE_STRENGTH).coerceIn(0.0, MOST_PICK)
+    var rest = (pick + (noise - GROVE_MIDDLE) * groveStrength).coerceIn(0.0, MOST_PICK)
     for (kind in TreeKind.entries) {
         val chance = biome.treeMix[kind] ?: 0.0
         if (rest < chance) return kind

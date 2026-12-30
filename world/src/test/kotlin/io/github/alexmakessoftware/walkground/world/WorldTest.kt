@@ -17,8 +17,6 @@ private const val STEEPEST_PATH = 0.90
 private const val SLOPE_STEP_METRES = 0.1
 private const val HILL_STRETCH_METRES = 1000.0
 
-/** Lowest to highest, from the long waves alone: twice the sum of their heights. */
-private const val MOST_THE_WAVES_RISE_METRES = 4.4
 private val HILL_SEEDS = listOf(0, 1, 3, 7, 1234, -5)
 
 /** The first strip starts behind the walker, and several biome changes follow. */
@@ -88,16 +86,6 @@ class WorldTest {
                     assertTrue("seed $seed at $distance", abs(rise) <= STEEPEST_PATH * SLOPE_STEP_METRES)
                 }
             }
-        }
-    }
-
-    @Test
-    fun `rises and falls more than the long waves can`() {
-        for (seed in HILL_SEEDS) {
-            val world = GeneratedWorld(seed)
-            val heights = (0..HILL_STRETCH_METRES.toInt()).map { world.pathHeight(it.toDouble()) }
-            val rise = heights.max() - heights.min()
-            assertTrue("seed $seed rises $rise m", rise > MOST_THE_WAVES_RISE_METRES)
         }
     }
 

@@ -13,49 +13,53 @@ private const val SHADOW_CORNERS = 8 * 3
 /** Slow, medium and fast walking, in metres a second. */
 private val PACES = listOf(0.8, 1.2, 1.8)
 
-private val MANY_SEEDS = 0 until 40
-private const val FEW_SQUIRRELS = 3
+/** The strip that [scriptedSquirrel] waits in. */
+private const val STRIP = 0
+
+private const val FRAME_SECONDS = 1.0 / 30
+private const val STARTS_BEFORE_LEAVING_METRES = 3.0
+private val UPRIGHT_SCREEN = fieldOfView(1080, 2400)
 
 class SquirrelShapeTest {
-    private val squirrels get() = SQUIRRELS
+    private val squirrel = scriptedSquirrel()
 
-    private fun drawn(one: FoundSquirrel, moment: AnimalMoment): List<Point> =
-        Mesh().also { it.addAnimalToMesh(one.squirrel, moment) }.corners
+    private fun drawn(moment: AnimalMoment): List<Point> = Mesh().also { it.addAnimalToMesh(squirrel, moment) }.corners
+
+    /** What [PathAnimals] says of it, frame by frame, to someone walking past. */
+    private fun momentsAt(pace: Double): List<AnimalMoment> {
+        val world = ScriptedWorld()
+        val animals = PathAnimals().also { it.put(STRIP, squirrel) }
+        val from = STRIP * STRIP_METRES + squirrel.waitsAt.z - squirrel.leavesWithin - STARTS_BEFORE_LEAVING_METRES
+        return generateSequence(0) { it + 1 }.map { frame ->
+            val seconds = frame * FRAME_SECONDS
+            animals.animalsAt(seconds, world.cameraAt(from + seconds * pace), UPRIGHT_SCREEN).singleOrNull()?.moment
+        }.takeWhile { it != null }.filterNotNull().toList()
+    }
 
     @Test
     fun `draws nothing past the hiding line, and nothing at all by the end of the run`() {
-        assertTrue(squirrels.isNotEmpty())
-        for (one in squirrels) {
-            for (pace in PACES) {
-                val running = one.momentsAt(pace).filter { it.secondsSinceLeaving != null }
-                for (moment in running) {
-                    val line = one.squirrel.poseAt(moment).hidingLine!!
-                    assertTrue(one.name, drawn(one, moment).none(line::isPast))
-                }
-                assertTrue(one.name, drawn(one, running.first()).isNotEmpty())
-                val last = running.last()
-                val atTheEnd = AnimalMoment(last.seconds, 0.0, one.squirrel.goneAfterSeconds, last.eye)
-                assertEquals(one.name, emptyList<Point>(), drawn(one, atTheEnd))
+        for (pace in PACES) {
+            val running = momentsAt(pace).filter { it.secondsSinceLeaving != null }
+            for (moment in running) {
+                val line = squirrel.poseAt(moment).hidingLine!!
+                assertTrue(drawn(moment).none(line::isPast))
             }
+            assertTrue(drawn(running.first()).isNotEmpty())
+            val last = running.last()
+            val atTheEnd = AnimalMoment(last.seconds, 0.0, squirrel.goneAfterSeconds, last.eye)
+            assertEquals(emptyList<Point>(), drawn(atTheEnd))
         }
     }
 
     @Test
     fun `is 60 cm long at the start of a bound`() {
-        assertTrue(squirrels.isNotEmpty())
-        for (one in squirrels) {
-            val leaving = one.momentsAt(PACES[1]).first { it.secondsSinceLeaving != null }
-            fun running(seconds: Double) = AnimalMoment(leaving.seconds, 0.0, seconds, leaving.eye)
-            val oneBound = secondsToRun(METRES_PER_SECOND / BOUNDS_PER_SECOND) { one.squirrel.poseAt(running(it)).dash }
-            val moment = running(oneBound)
-            val pose = one.squirrel.poseAt(moment).dash
-            val frame = BodyFrame(pose.footing, pose.heading, scale = 1.0)
-            val along = drawn(one, moment).drop(SHADOW_CORNERS).map { (it - pose.footing.at) dot frame.forward }
-            assertEquals(one.name, LENGTH_METRES, along.max() - along.min(), LENGTH_METRES * LENGTH_SHARE_TOLERANCE)
-        }
-    }
-
-    private companion object {
-        val SQUIRRELS by lazy { squirrelsIn(MANY_SEEDS).take(FEW_SQUIRRELS).toList() }
+        val leaving = momentsAt(PACES[1]).first { it.secondsSinceLeaving != null }
+        fun running(seconds: Double) = AnimalMoment(leaving.seconds, 0.0, seconds, leaving.eye)
+        val oneBound = secondsToRun(METRES_PER_SECOND / BOUNDS_PER_SECOND) { squirrel.poseAt(running(it)).dash }
+        val moment = running(oneBound)
+        val pose = squirrel.poseAt(moment).dash
+        val frame = BodyFrame(pose.footing, pose.heading, scale = 1.0)
+        val along = drawn(moment).drop(SHADOW_CORNERS).map { (it - pose.footing.at) dot frame.forward }
+        assertEquals(LENGTH_METRES, along.max() - along.min(), LENGTH_METRES * LENGTH_SHARE_TOLERANCE)
     }
 }
