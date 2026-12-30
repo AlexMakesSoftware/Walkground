@@ -74,7 +74,7 @@ class Animals(private val ignoreWalker: Boolean = false) {
     private val held = mutableMapOf<Int, HeldAnimal>()
 
     /** The moment [letAnimalsLeave] was last called for. */
-    private var lastLetLeaveSeconds: Double? = null
+    private var lastCheckedSeconds: Double? = null
 
     fun put(strip: Int, animal: Animal) {
         held[strip] = HeldAnimal(animal)
@@ -88,7 +88,7 @@ class Animals(private val ignoreWalker: Boolean = false) {
 
     /** Makes any animal leave that the walker has come too close to, and drops those that have gone. */
     fun letAnimalsLeave(seconds: Double, camera: Camera, view: FieldOfView) {
-        lastLetLeaveSeconds = seconds
+        lastCheckedSeconds = seconds
         val each = held.iterator()
         while (each.hasNext()) {
             val (strip, one) = each.next()
@@ -106,7 +106,7 @@ class Animals(private val ignoreWalker: Boolean = false) {
 
     /** Changes nothing. */
     fun animalsInView(seconds: Double, camera: Camera): List<AnimalInView> {
-        check(seconds == lastLetLeaveSeconds) { "letAnimalsLeave wasn't last called for $seconds seconds" }
+        check(seconds == lastCheckedSeconds) { "letAnimalsLeave wasn't last called for $seconds seconds" }
         // One put in since then hasn't been checked for the walker being too close.
         return held.filterValues { it.seen }.map { (strip, one) ->
             val eye = camera.position - Point(0.0, 0.0, strip * STRIP_METRES)
