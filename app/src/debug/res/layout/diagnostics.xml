@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/section_gap"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/diagnostics_heading"
+        android:textAppearance="?android:attr/textAppearanceMedium" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:labelFor="@+id/diagnostics_animal"
+        android:text="@string/diagnostics_animals" />
+
+    <Spinner
+        android:id="@id/diagnostics_animal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/smallest_touch_target"
+        android:saveEnabled="false" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:labelFor="@+id/diagnostics_landscape"
+        android:text="@string/diagnostics_landscape" />
+
+    <Spinner
+        android:id="@id/diagnostics_landscape"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/smallest_touch_target"
+        android:saveEnabled="false" />
+
+    <Switch
+        android:id="@+id/diagnostics_ignore_walker"
+        style="@style/Choice"
+        android:layout_width="match_parent"
+        android:saveEnabled="false"
+        android:text="@string/diagnostics_ignore_walker" />
+</LinearLayout>

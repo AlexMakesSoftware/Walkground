@@ -58,8 +58,11 @@ interface PathAnimal {
 /** An animal as it is in one frame. */
 class AnimalInView(val strip: Int, val animal: PathAnimal, val moment: AnimalMoment)
 
-/** The animals in the strips held, and when each one left. */
-class PathAnimals {
+/**
+ * The animals in the strips held, and when each one left. With [ignoreWalker] none ever leaves, and they fidget as if
+ * the walker were far off.
+ */
+class PathAnimals(private val ignoreWalker: Boolean = false) {
     private class Held(val animal: PathAnimal) {
         var seen = false
 
@@ -87,7 +90,7 @@ class PathAnimals {
             val (strip, one) = each.next()
             val eye = camera.position - Point(0.0, 0.0, strip * STRIP_METRES)
             val fromCamera = one.animal.waitsAt - eye
-            val tooClose = one.leftAt == null && isTooClose(one.animal, fromCamera, camera, view)
+            val tooClose = !ignoreWalker && one.leftAt == null && isTooClose(one.animal, fromCamera, camera, view)
             // One that's too close when first asked about is never shown.
             if (tooClose && !one.seen) {
                 each.remove()
@@ -100,7 +103,8 @@ class PathAnimals {
                 each.remove()
                 continue
             }
-            val metresUntilItLeaves = fromCamera.z - one.animal.leavesWithin
+            val metresUntilItLeaves =
+                if (ignoreWalker) Double.POSITIVE_INFINITY else fromCamera.z - one.animal.leavesWithin
             val moment = AnimalMoment(seconds, metresUntilItLeaves, secondsSinceLeaving, eye)
             inView.add(AnimalInView(strip, one.animal, moment))
         }

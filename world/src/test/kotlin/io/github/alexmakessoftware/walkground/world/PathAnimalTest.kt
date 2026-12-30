@@ -73,6 +73,7 @@ class PathAnimalTest {
         seconds: Double = 0.0,
         view: FieldOfView = WIDE,
         alongStrip: Double = 4.0,
+        animals: PathAnimals = this.animals,
     ): List<AnimalInView> {
         val camera = Camera(
             position = Point(0.0, 1.75, STRIP_START + alongStrip - ahead),
@@ -170,6 +171,37 @@ class PathAnimalTest {
     fun `is never shown if it starts at the side and close`() {
         putAnimal(x = 8.0)
         assertTrue(seenFrom(15.0, view = NARROW).isEmpty())
+    }
+
+    @Test
+    fun `stays, if ignoring the walker, when the walker is within its distance or starts that close`() {
+        val ignoring = PathAnimals(ignoreWalker = true)
+        ignoring.put(STRIP, StillAnimal(Point(2.0, 0.0, 4.0)))
+        for (ahead in listOf(LEAVES_WITHIN - 1, 1.0, -1.0)) {
+            assertNull(seenFrom(ahead, animals = ignoring).single().moment.secondsSinceLeaving)
+        }
+    }
+
+    @Test
+    fun `stays, if ignoring the walker, when about to go off the side of the screen`() {
+        val ignoring = PathAnimals(ignoreWalker = true)
+        ignoring.put(STRIP, StillAnimal(Point(8.0, 0.0, 4.0)))
+        assertNull(seenFrom(15.0, view = NARROW, animals = ignoring).single().moment.secondsSinceLeaving)
+    }
+
+    @Test
+    fun `fidgets fully, if ignoring the walker, with the walker close by`() {
+        val ignoring = PathAnimals(ignoreWalker = true)
+        ignoring.put(STRIP, StillAnimal(Point(2.0, 0.0, 4.0)))
+        assertEquals(1.0, seenFrom(1.0, animals = ignoring).single().moment.restlessness(WAITING), TOLERANCE)
+    }
+
+    @Test
+    fun `is still dropped with its passed strip, if ignoring the walker`() {
+        val ignoring = PathAnimals(ignoreWalker = true)
+        ignoring.put(STRIP, StillAnimal(Point(2.0, 0.0, 4.0)))
+        ignoring.keepOnly(STRIP + 1..STRIP + 5)
+        assertTrue(seenFrom(30.0, animals = ignoring).isEmpty())
     }
 
     @Test

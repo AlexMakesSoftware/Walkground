@@ -40,8 +40,15 @@ private const val VERGE_START_METRES = 0.8
 private const val VERGE_END_METRES = 2.4
 private const val VERGE_RISE_METRES = 0.18
 
-/** A world made up from its [seed]: the same seed always gives the same one. */
-class GeneratedWorld(override val seed: Int) : World {
+/**
+ * A world made up from its [seed]: the same seed always gives the same one. Its walk keeps to [biomes]. With
+ * [onlyAnimal], that kind waits in every strip that has room for it, and no other kind turns up.
+ */
+class GeneratedWorld(
+    override val seed: Int,
+    biomes: Set<Biome> = Biome.entries.toSet(),
+    private val onlyAnimal: PathAnimalKind? = null,
+) : World {
     override val season: Season
     private val route: BiomeRoute
     private val phases: List<Double>
@@ -51,7 +58,10 @@ class GeneratedWorld(override val seed: Int) : World {
         // The order of these draws decides which world a seed gives.
         val random = SeededRandom(seed)
         season = Season.entries[(random.nextFraction() * Season.entries.size).toInt()]
-        route = BiomeRoute(seed, first = Biome.entries[(random.nextFraction() * Biome.entries.size).toInt()])
+        // In the enum's order, whatever order the set is in.
+        val firstChoices = Biome.entries.filter { it in biomes }
+        val first = firstChoices[(random.nextFraction() * firstChoices.size).toInt()]
+        route = BiomeRoute(seed, first, biomes)
         phases = List(PHASE_COUNT) { random.nextFraction() * TURN_RADIANS }
         hilliness = LEAST_HILLINESS + random.nextFraction() * HILLINESS_RANGE
     }
@@ -101,12 +111,14 @@ class GeneratedWorld(override val seed: Int) : World {
 
     override fun mushroomsIn(strip: Int): List<Mushroom> = spawnMushrooms(strip)
 
-    /** The first kind to turn up is the only one. */
-    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): PathAnimal? =
-        spawnBird(strip, cover)
+    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): PathAnimal? {
+        if (onlyAnimal != null) return createAnimal(onlyAnimal, strip, detail, trees, cover)
+        // The first kind to turn up is the only one.
+        return spawnBird(strip, cover)
             ?: spawnSquirrel(strip, trees, cover)
             ?: spawnRabbit(strip, detail, trees)
             ?: spawnLizard(strip, detail, trees)
+    }
 
     private fun reliefAt(distance: Double): Double {
         val blend = biomesAt(distance)

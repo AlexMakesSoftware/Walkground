@@ -58,7 +58,8 @@ private val AT_THE_CAMERA = Point(0.0, 0.0, 0.0)
  * Draws the walk through [world], building strips as it goes. It opens on plain sky, as it does again if the graphics
  * are lost or the detail changes, and walks on once every strip is ready.
  */
-class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRenderer {
+class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgnoreWalker: Boolean = false) :
+    SceneRenderer {
     /** May be set from any thread. */
     @Volatile
     var settings: WalkSettings = settings
@@ -82,7 +83,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings) : SceneRend
     private lateinit var clouds: Map<Cloud, MeshBuffer>
 
     private val birdMesh = Mesh()
-    private val pathAnimals = PathAnimals()
+    private val pathAnimals = PathAnimals(animalsIgnoreWalker)
     private val animalMesh = Mesh()
     private val viewMatrix = FloatArray(MATRIX_SIZE)
     private var view = fieldOfView(width = 1, height = 1)

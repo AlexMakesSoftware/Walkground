@@ -54,6 +54,7 @@ class SettingsActivity : Activity() {
             saveIfChanged { it.copy(speedChangesOnHills = isOn) }
         }
 
+        addDiagnosticsSection(findViewById(R.id.preview_section), defaultPreferences())
         findViewById<View>(R.id.preview_button).setOnClickListener { openPreview() }
         if (intent.getBooleanExtra(PREVIEW_MODE_EXTRA, false)) {
             findViewById<View>(R.id.preview_section).visibility = View.GONE

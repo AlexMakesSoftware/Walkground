@@ -27,7 +27,10 @@ class WalkgroundService : WallpaperService() {
         private var renderThread: RenderThread?
 
         init {
-            val newRenderer = WalkRenderer(GeneratedWorld(seed = Random.nextInt(SEED_COUNT)), savedSettings.read())
+            // Read only here, so that a wallpaper already running keeps its walk.
+            val diagnostics = savedDiagnostics(defaultPreferences())
+            val world = GeneratedWorld(Random.nextInt(SEED_COUNT), diagnostics.biomes, diagnostics.animal)
+            val newRenderer = WalkRenderer(world, savedSettings.read(), diagnostics.animalsIgnoreWalker)
             renderer = newRenderer
             renderThread = RenderThread(
                 newRenderer,

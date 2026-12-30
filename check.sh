@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run the unit tests and lint, for both modules.
+# Run the unit tests and lint, for both modules. The release build is compiled too, because it has its own versions of
+# some functions, and nothing else would notice if they no longer matched.
 set -euo pipefail
 cd "$(dirname "$0")"
-./gradlew --quiet testDebugUnitTest lintDebug
+./gradlew --quiet testDebugUnitTest lintDebug compileReleaseKotlin

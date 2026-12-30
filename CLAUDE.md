@@ -22,7 +22,7 @@ Needs a full JDK 17 or later (a JRE has no compiler) and the Android SDK with pl
 `ANDROID_HOME` at the SDK, and `JAVA_HOME` at the JDK if it isn't the default Java. Then, from the repository root:
 
 ```
-./check.sh                     # unit tests and lint: run before every commit
+./check.sh                     # unit tests, lint and a release compile: run before every commit
 ./gradlew assembleDebug        # build; the APK lands in app/build/outputs/apk/debug/
 ./gradlew testDebugUnitTest    # unit tests: quick, run them every time
 ./gradlew systemTest           # system tests: slow, run only when asked
@@ -58,8 +58,10 @@ case, and breaks when world generation changes.
   positions or triangles.
 - Otherwise it's looked at on the phone, and the maintainer judges the look and the movement. Write the scene into the
   ticket, so the check can be repeated.
-- #38 adds a debug screen that shows a scripted scene. Until it's done, force what you need with a temporary change, and
-  never commit it.
+- In a debug build, the settings page has a Diagnostics section: it makes one kind of animal or landscape turn up all
+  the time, or stops animals leaving. Choices take effect when a preview is opened. It lives in `app/src/debug`, so it
+  isn't in a release.
+- Scripted scenes are #44. Until then, force anything Diagnostics can't with a temporary change, and never commit it.
 - Don't compare screenshots automatically.
 
 ### System tests

@@ -50,6 +50,17 @@ class WorldTest {
     }
 
     @Test
+    fun `starts in, and stays in, the biomes it's given`() {
+        val anySeed = 1234
+        for (only in Biome.entries) {
+            val world = GeneratedWorld(anySeed, biomes = setOf(only))
+            for (distance in listOf(0.0, 170.0, 5000.0)) {
+                assertEquals(BiomeBlend(only, only, 0.0), world.biomesAt(distance).copy(progress = 0.0))
+            }
+        }
+    }
+
+    @Test
     fun `is the same every time for the same seed`() {
         val first = GeneratedWorld(1234)
         val second = GeneratedWorld(1234)

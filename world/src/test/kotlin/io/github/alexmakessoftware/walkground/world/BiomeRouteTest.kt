@@ -11,6 +11,10 @@ private const val SEEDS = 200
 private const val SECTIONS = 500
 private const val THREADS = 8
 
+/** Where only one way is open, the route is the same whatever the seed. */
+private const val ANY_SEED = 3
+private const val SECTIONS_AHEAD = 6
+
 class BiomeRouteTest {
     private val deadEnds = setOf(Biome.SNOWY_PINES, Biome.DESERT)
 
@@ -29,6 +33,19 @@ class BiomeRouteTest {
     @Test
     fun `starts at the first biome`() {
         for (first in Biome.entries) assertEquals(first, BiomeRoute(seed = 3, first = first).biomeAt(0))
+    }
+
+    @Test
+    fun `keeps to the biomes it's given`() {
+        val route = BiomeRoute(ANY_SEED, first = Biome.MEADOW, biomes = setOf(Biome.MEADOW, Biome.SAVANNA))
+        val inTurn = List(SECTIONS_AHEAD) { if (it % 2 == 0) Biome.MEADOW else Biome.SAVANNA }
+        assertEquals(inTurn, List(SECTIONS_AHEAD) { route.biomeAt(it) })
+    }
+
+    @Test
+    fun `follows a biome with itself when none of its neighbours is given`() {
+        val route = BiomeRoute(ANY_SEED, first = Biome.DESERT, biomes = setOf(Biome.DESERT, Biome.MEADOW))
+        assertEquals(List(SECTIONS_AHEAD) { Biome.DESERT }, List(SECTIONS_AHEAD) { route.biomeAt(it) })
     }
 
     @Test

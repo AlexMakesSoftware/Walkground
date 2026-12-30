@@ -1,10 +1,12 @@
 package io.github.alexmakessoftware.walkground.world
 
+private const val ONLY_ANIMAL_SEED_ROW = 18
+
 /** All the animals together. */
 private const val ANIMAL_CHANCE_PER_STRIP = 1.0 / 3
 
 /** The animals found near the path, and the biomes each lives in. */
-internal enum class PathAnimalKind(val livesIn: Set<Biome>) {
+enum class PathAnimalKind(val livesIn: Set<Biome>) {
     PATH_BIRD(Biome.entries.toSet() - Biome.DESERT),
     SQUIRREL(setOf(Biome.SNOWY_PINES, Biome.PINE_FOREST, Biome.BIRCH_WOOD, Biome.WOODLAND)),
     RABBIT(setOf(Biome.BIRCH_WOOD, Biome.WOODLAND, Biome.MEADOW)),
@@ -16,4 +18,19 @@ internal fun World.chanceOf(kind: PathAnimalKind, strip: Int): Double {
     val biome = biomesAt(strip * STRIP_METRES).mostly
     if (biome !in kind.livesIn) return 0.0
     return ANIMAL_CHANCE_PER_STRIP / PathAnimalKind.entries.count { biome in it.livesIn }
+}
+
+/** An animal of [kind], wherever the strip is. Null only when it needs something the strip doesn't have. */
+internal fun World.createAnimal(
+    kind: PathAnimalKind,
+    strip: Int,
+    detail: Detail,
+    trees: List<Tree>,
+    cover: GroundCover,
+    random: Randomiser = randomiserFor(strip, ONLY_ANIMAL_SEED_ROW),
+): PathAnimal? = when (kind) {
+    PathAnimalKind.PATH_BIRD -> createBird(strip, cover, random)
+    PathAnimalKind.SQUIRREL -> createSquirrel(strip, trees, cover, random)
+    PathAnimalKind.RABBIT -> createRabbit(strip, detail, trees, random)
+    PathAnimalKind.LIZARD -> createLizard(strip, detail, trees, random)
 }
