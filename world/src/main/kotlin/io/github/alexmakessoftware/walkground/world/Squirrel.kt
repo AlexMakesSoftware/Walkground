@@ -10,22 +10,19 @@ private const val SHARE_WITH_AN_ESCAPE = 0.8
 internal const val SQUIRREL_METRES_PER_SECOND = 4.5
 private const val BOUNDS_PER_SECOND = 5.0
 
-// Amounts of each movement, from 0 at rest to 1, or -1 the other way, at its furthest.
+// Amounts of each movement, from 0 at rest to 1 at its furthest.
 private const val HEAD_LEVEL = 0.0
-private const val HEAD_LIFTED = 1.0
-private const val HEAD_DIPPED = -1.0
+private const val HEAD_DIPPED = 1.0
 private const val TAIL_AT_REST = 0.0
 private const val TAIL_FLICKED = 1.0
 
 private const val NODS = 7
-private const val LIFTS_HEAD_SECONDS = 0.185
 private const val DIPS_HEAD_SECONDS = 0.185
-private const val LEVELS_HEAD_SECONDS = 0.1
-private const val STOPS_NIBBLING_SECONDS = 2.1
+private const val LEVELS_HEAD_SECONDS = 0.185
+private const val STOPS_NIBBLING_SECONDS = 2.2
 
 private val NIBBLING = AnimationCycle(
-    listOf(Move(HEAD_LIFTED, LIFTS_HEAD_SECONDS), Move(HEAD_DIPPED, DIPS_HEAD_SECONDS)).repeated(NODS) +
-        Move(HEAD_LEVEL, LEVELS_HEAD_SECONDS) +
+    listOf(Move(HEAD_DIPPED, DIPS_HEAD_SECONDS), Move(HEAD_LEVEL, LEVELS_HEAD_SECONDS)).repeated(NODS) +
         Pause(STOPS_NIBBLING_SECONDS),
 )
 
@@ -43,7 +40,7 @@ private val TAIL_FLICK = AnimationCycle(
 
 /**
  * Where a squirrel is and how it holds itself. [bound] is how far it is through a bound, from 0 to 1. While it waits,
- * [nibble] is how far up its head and paws are, from -1 to 1, and [flick] how far its tail is flicked, from 0 to 1.
+ * [nibble] is how far its head and paws are dipped and [flick] how far its tail is flicked, both from 0 to 1.
  */
 data class SquirrelPose(
     val dash: DashPose,

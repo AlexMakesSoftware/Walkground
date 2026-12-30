@@ -23,8 +23,9 @@ private const val TIPPING_HEIGHT = 0.07
 /** How much further the body reaches each way when stretched out. */
 private const val STRETCH_REACH = 0.022
 
-/** How far up and down the head and paws go in a nibble. */
-private const val NIBBLE_HEIGHT = 0.004
+/** How far the head and paws go down in a nibble, and how far the head tilts, nose down. */
+private const val NIBBLE_DROP = 0.012
+private const val NIBBLE_TILT_DEGREES = 20.0
 
 private const val TAIL_WAVE_HEIGHT = 0.03
 private const val TAIL_WAVE_LAG = 1.0
@@ -94,7 +95,7 @@ private val HEAD_FORWARD = Posed(0.052, 0.138)
 private val HEAD_UP = Posed(0.2, 0.102)
 private val HEAD_SIZE = BallSize(0.036, 0.026, 0.028)
 
-/** From the middle of the head. */
+/** From the middle of the head, before any tilt. */
 private val MUZZLE_FROM_HEAD = Offset(forward = 0.03, side = 0.0, up = -0.009)
 private val MUZZLE_SIZE = BallSize(0.013, 0.012, 0.011)
 private val EYE_FROM_HEAD = Offset(forward = 0.012, side = 0.023, up = 0.007)
@@ -161,7 +162,8 @@ private class SquirrelShape(
     private val pose: SquirrelPose,
 ) {
     private val running = pose.dash.running
-    private val nibble = NIBBLE_HEIGHT * pose.nibble
+    private val nibbleDrop = NIBBLE_DROP * pose.nibble
+    private val headTilt = Math.toRadians(NIBBLE_TILT_DEGREES) * pose.nibble * (1 - running)
 
     /** -1 gathered up, 1 stretched out. */
     private val stretch = -cos(pose.bound * TURN_RADIANS)
@@ -206,15 +208,26 @@ private class SquirrelShape(
             val up = Posed(ring.up.sitting, ring.up.running + ring.rise * stretch)
             body(at(ring.forward, ring.stretches), 0.0, at(up))
         }
-        mesh.tube(frame, line, TRUNK.map { it.wide }, TRUNK.map { it.tall }, BODY_SIDES, BACK_COLOUR, BELLY_COLOUR)
+        // It ends in a point inside the head, so that no gap opens as the head moves.
+        val wide = TRUNK.map { it.wide } + 0.0
+        val tall = TRUNK.map { it.tall } + 0.0
+        mesh.tube(frame, line + headCentre(), wide, tall, BODY_SIDES, BACK_COLOUR, BELLY_COLOUR)
+    }
+
+    private fun headCentre(): Point = fromHead(Offset(forward = 0.0, side = 0.0, up = 0.0))
+
+    private fun fromHead(offset: Offset, side: Int = 1): Point {
+        val forward = at(HEAD_FORWARD, stretches = 1)
+        val up = at(Posed(HEAD_UP.sitting - nibbleDrop, HEAD_UP.running))
+        return body(
+            forward + offset.forward * cos(headTilt) + offset.up * sin(headTilt),
+            side * offset.side,
+            up - offset.forward * sin(headTilt) + offset.up * cos(headTilt),
+        )
     }
 
     private fun addHead() {
-        val forward = at(HEAD_FORWARD, stretches = 1)
-        val up = at(Posed(HEAD_UP.sitting + nibble, HEAD_UP.running))
-        fun fromHead(offset: Offset, side: Int = 1) =
-            body(forward + offset.forward, side * offset.side, up + offset.up)
-        addBall(body(forward, 0.0, up), HEAD_SIZE, BACK_COLOUR)
+        addBall(headCentre(), HEAD_SIZE, BACK_COLOUR)
         addBall(fromHead(MUZZLE_FROM_HEAD), MUZZLE_SIZE, BELLY_COLOUR)
         for (side in listOf(-1, 1)) {
             addBall(fromHead(EYE_FROM_HEAD, side), EYE_SIZE, EYE_COLOUR)
@@ -251,7 +264,7 @@ private class SquirrelShape(
         val swing = FRONT_PAW_SWING * stretch
         val liftSwing = FRONT_PAW_LIFT_SWING * stretch
         val sittingElbow = body(SITTING_ELBOW.forward, side * SITTING_ELBOW.side, SITTING_ELBOW.up)
-        val sittingPaw = body(SITTING_PAW.forward, side * SITTING_PAW.side, SITTING_PAW.up + nibble)
+        val sittingPaw = body(SITTING_PAW.forward, side * SITTING_PAW.side, SITTING_PAW.up - nibbleDrop)
         val runningElbow = leg(RUNNING_ELBOW_FORWARD + swing, side * FRONT_LEG_OUT, RUNNING_ELBOW_UP + liftSwing)
         val runningPaw = leg(RUNNING_PAW_FORWARD + swing, side * FRONT_LEG_OUT, RUNNING_PAW_UP + liftSwing)
         val line = listOf(
