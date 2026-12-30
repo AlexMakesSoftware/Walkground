@@ -64,6 +64,7 @@ class AnimalInView(val strip: Int, val animal: Animal, val moment: AnimalMoment)
  */
 class Animals(private val ignoreWalker: Boolean = false) {
     private class HeldAnimal(val animal: Animal) {
+        /** Whether it has been checked for the walker being too close. */
         var seen = false
 
         /** Null while it waits. */
@@ -71,6 +72,9 @@ class Animals(private val ignoreWalker: Boolean = false) {
     }
 
     private val held = mutableMapOf<Int, HeldAnimal>()
+
+    /** The moment [letAnimalsLeave] was last called for. */
+    private var lastLetLeaveSeconds: Double? = null
 
     fun put(strip: Int, animal: Animal) {
         held[strip] = HeldAnimal(animal)
@@ -82,9 +86,9 @@ class Animals(private val ignoreWalker: Boolean = false) {
 
     fun clear() = held.clear()
 
-    /** Makes any animal leave that the walker has come too close to. [seconds] is how long the walk has lasted. */
-    fun animalsAt(seconds: Double, camera: Camera, view: FieldOfView): List<AnimalInView> {
-        val inView = mutableListOf<AnimalInView>()
+    /** Makes any animal leave that the walker has come too close to, and drops those that have gone. */
+    fun letAnimalsLeave(seconds: Double, camera: Camera, view: FieldOfView) {
+        lastLetLeaveSeconds = seconds
         val each = held.iterator()
         while (each.hasNext()) {
             val (strip, one) = each.next()
@@ -92,23 +96,28 @@ class Animals(private val ignoreWalker: Boolean = false) {
             val fromCamera = one.animal.waitsAt - eye
             val tooClose = !ignoreWalker && one.leftAt == null && isTooClose(one.animal, fromCamera, camera, view)
             // One that's too close when first asked about is never shown.
-            if (tooClose && !one.seen) {
-                each.remove()
-                continue
-            }
+            val neverShown = tooClose && !one.seen
             one.seen = true
             if (tooClose) one.leftAt = seconds
-            val secondsSinceLeaving = one.leftAt?.let { seconds - it }
-            if (secondsSinceLeaving != null && secondsSinceLeaving >= one.animal.goneAfterSeconds) {
-                each.remove()
-                continue
-            }
-            val metresUntilItLeaves =
-                if (ignoreWalker) Double.POSITIVE_INFINITY else fromCamera.z - one.animal.leavesWithin
-            val moment = AnimalMoment(seconds, metresUntilItLeaves, secondsSinceLeaving, eye)
-            inView.add(AnimalInView(strip, one.animal, moment))
+            val hasGone = one.leftAt?.let { seconds - it >= one.animal.goneAfterSeconds } ?: false
+            if (neverShown || hasGone) each.remove()
         }
-        return inView
+    }
+
+    /** Changes nothing. */
+    fun animalsInView(seconds: Double, camera: Camera): List<AnimalInView> {
+        check(seconds == lastLetLeaveSeconds) { "letAnimalsLeave wasn't last called for $seconds seconds" }
+        // One put in since then hasn't been checked for the walker being too close.
+        return held.filterValues { it.seen }.map { (strip, one) ->
+            val eye = camera.position - Point(0.0, 0.0, strip * STRIP_METRES)
+            val metresUntilItLeaves = if (ignoreWalker) {
+                Double.POSITIVE_INFINITY
+            } else {
+                (one.animal.waitsAt - eye).z - one.animal.leavesWithin
+            }
+            val secondsSinceLeaving = one.leftAt?.let { seconds - it }
+            AnimalInView(strip, one.animal, AnimalMoment(seconds, metresUntilItLeaves, secondsSinceLeaving, eye))
+        }
     }
 
     private fun isTooClose(animal: Animal, fromCamera: Point, camera: Camera, view: FieldOfView): Boolean {

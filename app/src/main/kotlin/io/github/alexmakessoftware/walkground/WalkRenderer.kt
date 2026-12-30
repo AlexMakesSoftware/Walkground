@@ -224,7 +224,8 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
     }
 
     private fun drawAnimals(camera: Camera) {
-        for (inView in animals.animalsAt(seconds, camera, view)) {
+        animals.letAnimalsLeave(seconds, camera, view)
+        for (inView in animals.animalsInView(seconds, camera)) {
             animalMesh.clear()
             animalMesh.addAnimalToMesh(inView.animal, inView.moment)
             animalBuffer.upload(animalMesh)

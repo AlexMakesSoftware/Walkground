@@ -4,6 +4,7 @@ import kotlin.math.tan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -75,13 +76,36 @@ class AnimalTest {
         alongStrip: Double = 4.0,
         animals: Animals = this.animals,
     ): List<AnimalInView> {
-        val camera = Camera(
-            position = Point(0.0, 1.75, STRIP_START + alongStrip - ahead),
-            forward = Point(0.0, 0.0, 1.0),
-            right = Point(-1.0, 0.0, 0.0),
-            up = Point(0.0, 1.0, 0.0),
-        )
-        return animals.animalsAt(seconds, camera, view)
+        val camera = cameraFrom(ahead, alongStrip)
+        animals.letAnimalsLeave(seconds, camera, view)
+        return animals.animalsInView(seconds, camera)
+    }
+
+    private fun cameraFrom(ahead: Double, alongStrip: Double = 4.0) = Camera(
+        position = Point(0.0, 1.75, STRIP_START + alongStrip - ahead),
+        forward = Point(0.0, 0.0, 1.0),
+        right = Point(-1.0, 0.0, 0.0),
+        up = Point(0.0, 1.0, 0.0),
+    )
+
+    @Test
+    fun `won't say what's in view at a moment it hasn't let animals leave for`() {
+        putAnimal()
+        val camera = cameraFrom(ahead = 30.0)
+        assertThrows(IllegalStateException::class.java) { animals.animalsInView(1.0, camera) }
+        animals.letAnimalsLeave(1.0, camera, WIDE)
+        assertThrows(IllegalStateException::class.java) { animals.animalsInView(2.0, camera) }
+    }
+
+    @Test
+    fun `doesn't show an animal put in since animals were let leave, until they are again`() {
+        val first = putAnimal()
+        val camera = cameraFrom(ahead = 30.0)
+        animals.letAnimalsLeave(1.0, camera, WIDE)
+        val since = putAnimal(strip = STRIP + 1)
+        assertEquals(listOf(first), animals.animalsInView(1.0, camera).map { it.animal })
+        animals.letAnimalsLeave(2.0, camera, WIDE)
+        assertEquals(listOf(first, since), animals.animalsInView(2.0, camera).map { it.animal })
     }
 
     @Test

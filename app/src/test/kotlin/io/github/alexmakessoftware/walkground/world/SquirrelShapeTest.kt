@@ -32,7 +32,9 @@ class SquirrelShapeTest {
         val from = STRIP * STRIP_METRES + squirrel.waitsAt.z - squirrel.leavesWithin - STARTS_BEFORE_LEAVING_METRES
         return generateSequence(0) { it + 1 }.map { frame ->
             val seconds = frame * FRAME_SECONDS
-            animals.animalsAt(seconds, world.cameraAt(from + seconds * pace), UPRIGHT_SCREEN).singleOrNull()?.moment
+            val camera = world.cameraAt(from + seconds * pace)
+            animals.letAnimalsLeave(seconds, camera, UPRIGHT_SCREEN)
+            animals.animalsInView(seconds, camera).singleOrNull()?.moment
         }.takeWhile { it != null }.filterNotNull().toList()
     }
 
