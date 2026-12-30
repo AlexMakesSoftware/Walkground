@@ -7,10 +7,10 @@ import io.github.alexmakessoftware.walkground.world.Cloud
 import io.github.alexmakessoftware.walkground.world.Detail
 import io.github.alexmakessoftware.walkground.world.HeadMovement
 import io.github.alexmakessoftware.walkground.world.HeadShift
-import io.github.alexmakessoftware.walkground.world.Look
 import io.github.alexmakessoftware.walkground.world.Mesh
 import io.github.alexmakessoftware.walkground.world.Point
 import io.github.alexmakessoftware.walkground.world.STRIP_METRES
+import io.github.alexmakessoftware.walkground.world.Theme
 import io.github.alexmakessoftware.walkground.world.WalkingPace
 import io.github.alexmakessoftware.walkground.world.World
 import io.github.alexmakessoftware.walkground.world.addAnimalToMesh
@@ -20,12 +20,12 @@ import io.github.alexmakessoftware.walkground.world.buildMountains
 import io.github.alexmakessoftware.walkground.world.cameraAt
 import io.github.alexmakessoftware.walkground.world.clouds
 import io.github.alexmakessoftware.walkground.world.fieldOfView
-import io.github.alexmakessoftware.walkground.world.lookAt
 import io.github.alexmakessoftware.walkground.world.minus
-import io.github.alexmakessoftware.walkground.world.nextStripToBuild
+import io.github.alexmakessoftware.walkground.world.nearestMissingStrip
 import io.github.alexmakessoftware.walkground.world.positionAt
 import io.github.alexmakessoftware.walkground.world.shiftedBy
 import io.github.alexmakessoftware.walkground.world.stripsAround
+import io.github.alexmakessoftware.walkground.world.themeAt
 import io.github.alexmakessoftware.walkground.world.writeViewMatrix
 import kotlin.math.PI
 
@@ -137,7 +137,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         if (walking) moveForward(elapsedSeconds.toDouble().coerceAtMost(LONGEST_FRAME_SECONDS), chosen)
         uploadFinishedStrip()
         discardPassedStrips()
-        val missingStrip = nextStripToBuild(distance, strips.keys)
+        val missingStrip = nearestMissingStrip(distance, strips.keys)
         sceneComplete = missingStrip == null
         if (missingStrip == null) walking = true else stripBuilder.startBuilding(missingStrip, stripDetail)
         drawScene()
@@ -194,22 +194,22 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
     /** Goes from near to far, so that hidden parts aren't coloured only to be covered up. */
     private fun drawScene() {
         val camera = world.cameraAt(distance).shiftedBy(headShift)
-        val look = world.lookAt(distance)
+        val theme = world.themeAt(distance)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
         if (walking) {
             GLES30.glEnable(GLES30.GL_DEPTH_TEST)
             GLES30.glDepthFunc(GLES30.GL_LESS)
             camera.writeViewMatrix(view, NEAR_SCENERY_FROM_METRES, NEAR_SCENERY_TO_METRES, viewMatrix)
-            drawNearScenery(camera, look)
+            drawNearScenery(camera, theme)
             camera.writeViewMatrix(view, FAR_SCENERY_FROM_METRES, FAR_SCENERY_TO_METRES, viewMatrix)
-            drawFarHills(look)
-            drawClouds(look)
+            drawFarHills(theme)
+            drawClouds(theme)
         }
-        drawSky(camera, look)
+        drawSky(camera, theme)
     }
 
-    private fun drawNearScenery(camera: Camera, look: Look) {
-        stripProgram.start(look)
+    private fun drawNearScenery(camera: Camera, theme: Theme) {
+        stripProgram.start(theme)
         stripProgram.set("swayAngle", (seconds * SWAY_RATE % WHOLE_TURN_RADIANS).toFloat())
         GLES30.glDepthRangef(NEAR_SCENERY_DEPTH, FOOTHILLS_DEPTH)
         for (strip in stripsAround(distance)) {
@@ -234,29 +234,29 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
 
     private fun stripStart(strip: Int): Point = Point(0.0, 0.0, strip * STRIP_METRES)
 
-    private fun drawFarHills(look: Look) {
-        farHillProgram.start(look)
-        farHillProgram.set("snowline", look.snowline.toFloat())
+    private fun drawFarHills(theme: Theme) {
+        farHillProgram.start(theme)
+        farHillProgram.set("snowline", theme.snowline.toFloat())
         GLES30.glDepthRangef(FOOTHILLS_DEPTH, MOUNTAINS_DEPTH)
-        farHillProgram.set("rock", look.hill)
+        farHillProgram.set("rock", theme.hill)
         foothills.drawAt(AT_THE_CAMERA, farHillProgram)
         GLES30.glDepthRangef(MOUNTAINS_DEPTH, CLOUDS_DEPTH)
-        farHillProgram.set("rock", look.mount)
+        farHillProgram.set("rock", theme.mount)
         mountains.drawAt(AT_THE_CAMERA, farHillProgram)
     }
 
-    private fun drawClouds(look: Look) {
-        cloudProgram.start(look)
+    private fun drawClouds(theme: Theme) {
+        cloudProgram.start(theme)
         GLES30.glDepthRangef(CLOUDS_DEPTH, DEEPEST)
         for ((cloud, buffer) in clouds) buffer.drawAt(cloud.positionAt(seconds), cloudProgram)
     }
 
     /** At the very back of the depth range, so it fills in only what nothing else has covered. */
-    private fun drawSky(camera: Camera, look: Look) {
+    private fun drawSky(camera: Camera, theme: Theme) {
         GLES30.glDepthFunc(GLES30.GL_LEQUAL)
         GLES30.glDepthRangef(CLOUDS_DEPTH, DEEPEST)
         skyProgram.use()
-        skyProgram.setSkyColours(look)
+        skyProgram.setSkyColours(theme)
         skyProgram.set("forward", camera.forward)
         skyProgram.set("right", camera.right)
         skyProgram.set("up", camera.up)
@@ -265,16 +265,16 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, SKY_VERTEX_COUNT)
     }
 
-    private fun ShaderProgram.start(look: Look) {
+    private fun ShaderProgram.start(theme: Theme) {
         use()
         setMatrix("view", viewMatrix)
-        setSkyColours(look)
+        setSkyColours(theme)
         set("openingHaze", openingHaze.toFloat())
     }
 
-    private fun ShaderProgram.setSkyColours(look: Look) {
-        set("zenith", look.zenith)
-        set("horizon", look.horizon)
+    private fun ShaderProgram.setSkyColours(theme: Theme) {
+        set("zenith", theme.zenith)
+        set("horizon", theme.horizon)
     }
 
     /** [offset] is measured from the camera, so the numbers stay small however far the walk has gone. */

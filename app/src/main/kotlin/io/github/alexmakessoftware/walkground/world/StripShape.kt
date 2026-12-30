@@ -75,17 +75,18 @@ private fun World.addGroundTriangle(
 
 /** Grass, or near the middle the trodden path. */
 private fun World.pickGroundColour(offset: Double, x: Double, distance: Double, random: SeededRandom): Colour {
-    val look = lookAt(distance)
+    val theme = themeAt(distance)
     val patch = valueNoise(x * GRASS_PATCH_SCALE, distance * GRASS_PATCH_SCALE, seed + GRASS_PATCH_SEED_OFFSET)
-    val grass = lerp(look.grass[0], look.grass[1], (patch * GRASS_PATCH_CONTRAST - GRASS_PATCH_CUT).coerceIn(0.0, 1.0))
+    val grass =
+        lerp(theme.grass[0], theme.grass[1], (patch * GRASS_PATCH_CONTRAST - GRASS_PATCH_CUT).coerceIn(0.0, 1.0))
     if (abs(offset) >= VERGE_EDGE_METRES) return grass
     val bare = pathBareness(distance)
-    val earthShowing = TRODDEN_EARTH - SNOW_HIDES_EARTH * look.snow
-    val trodden = lerp(grass.scaled(lerp(TRODDEN_SHADE, SNOWY_TRODDEN_SHADE, look.snow)), look.earth, earthShowing)
+    val earthShowing = TRODDEN_EARTH - SNOW_HIDES_EARTH * theme.snow
+    val trodden = lerp(grass.scaled(lerp(TRODDEN_SHADE, SNOWY_TRODDEN_SHADE, theme.snow)), theme.earth, earthShowing)
     return if (abs(offset) < PATH_EDGE_METRES) {
         val speckled = bare + (random.nextFraction() - 0.5) * PATH_SPECKLE
-        lerp(trodden, look.earth, smoothStep(PATH_GRASS_BELOW, PATH_EARTH_ABOVE, speckled))
+        lerp(trodden, theme.earth, smoothStep(PATH_GRASS_BELOW, PATH_EARTH_ABOVE, speckled))
     } else {
-        lerp(lerp(trodden, look.earth, bare), grass, LEAST_VERGE_GRASS + VERGE_GRASS_RANGE * random.nextFraction())
+        lerp(lerp(trodden, theme.earth, bare), grass, LEAST_VERGE_GRASS + VERGE_GRASS_RANGE * random.nextFraction())
     }
 }

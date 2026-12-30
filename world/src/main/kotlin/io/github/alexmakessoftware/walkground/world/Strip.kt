@@ -15,7 +15,7 @@ fun stripsAround(distance: Double): IntRange {
 }
 
 /** The nearest strip that should exist but isn't among those [held], or null when none is missing. */
-fun nextStripToBuild(distance: Double, held: Set<Int>): Int? {
+fun nearestMissingStrip(distance: Double, held: Set<Int>): Int? {
     val own = stripAt(distance)
     return stripsAround(distance).filter { it !in held }.minByOrNull { abs(it - own) }
 }

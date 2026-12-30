@@ -88,7 +88,7 @@ internal class Dash(private val steps: List<Footing>, private val facing: Double
 }
 
 /** A place on the map: [x] across and [distance] along the walk. */
-private class Spot(val x: Double, val distance: Double)
+private class Waypoint(val x: Double, val distance: Double)
 
 /** One swerve of a zigzag: how hard it is, and how long it lasts, each from 0 to 1. */
 internal class Zig(val strength: Double, val length: Double)
@@ -145,22 +145,22 @@ internal fun World.planDashFrom(
 ): Dash {
     val distance = waitsAtDistance
     val side = sign(waitsAtOffset)
-    val start = Spot(pathCentre(distance) + waitsAtOffset, distance)
+    val start = Waypoint(pathCentre(distance) + waitsAtOffset, distance)
     val pathDirection = pathDirection(distance)
     val metres = min(metresPerSecond * GONE_AFTER_SECONDS, MOST_RUN_METRES)
-    fun wayTurnedBy(moreDegrees: Int): List<Spot> {
+    fun wayTurnedBy(moreDegrees: Int): List<Waypoint> {
         // Turning against the side it's on takes it across the path.
         val heading = pathDirection - side * Math.toRadians(turnDegrees + moreDegrees)
         return wayFrom(start, heading, metres, zigs, Math.toRadians(zigzagDegrees))
     }
 
     val trees = mutableMapOf(strip to ownTrees)
-    fun isClearOfTrees(way: List<Spot>): Boolean = way.take(ceil(clearOfTreesMetres / STEP_METRES).toInt() + 1)
-        .all { spot ->
-            val own = floor(spot.distance / STRIP_METRES).toInt()
+    fun isClearOfTrees(way: List<Waypoint>): Boolean = way.take(ceil(clearOfTreesMetres / STEP_METRES).toInt() + 1)
+        .all { waypoint ->
+            val own = floor(waypoint.distance / STRIP_METRES).toInt()
             (own - 1..own + 1).all { near ->
                 trees.getOrPut(near) { treesIn(near, detail) }.all {
-                    hypot(it.position.x - spot.x, it.position.z - spot.distance) >= clearanceOf(it)
+                    hypot(it.position.x - waypoint.x, it.position.z - waypoint.distance) >= clearanceOf(it)
                 }
             }
         }
@@ -172,8 +172,8 @@ internal fun World.planDashFrom(
 /** How far from the middle of a tree an animal has to keep, in metres. */
 internal fun trunkClearance(tree: Tree): Double = TRUNK_REACH_METRES + TRUNK_REACH_PER_SIZE * tree.size
 
-/** Spots [STEP_METRES] apart, heading one way in general and swerving to each side in turn. */
-private fun wayFrom(start: Spot, heading: Double, metres: Double, zigs: List<Zig>, zigzag: Double): List<Spot> {
+/** Waypoints [STEP_METRES] apart, heading one way in general and swerving to each side in turn. */
+private fun wayFrom(start: Waypoint, heading: Double, metres: Double, zigs: List<Zig>, zigzag: Double): List<Waypoint> {
     val way = mutableListOf(start)
     var x = start.x
     var distance = start.distance
@@ -192,7 +192,7 @@ private fun wayFrom(start: Spot, heading: Double, metres: Double, zigs: List<Zig
         swerve += (aim - swerve) * TURNS_INTO_A_ZIG_SHARE
         x += sin(heading + swerve) * STEP_METRES
         distance += cos(heading + swerve) * STEP_METRES
-        way.add(Spot(x, distance))
+        way.add(Waypoint(x, distance))
     }
     return way
 }
@@ -200,19 +200,19 @@ private fun wayFrom(start: Spot, heading: Double, metres: Double, zigs: List<Zig
 /** Along the [route], given as in the strip's mesh, and straight on from its end. */
 internal fun World.planDashAlong(route: List<Point>, strip: Int, facing: Double, metresPerSecond: Double): Dash {
     val stripStart = strip * STRIP_METRES
-    val way = spotsAlong(route.map { Spot(it.x, stripStart + it.z) })
+    val way = evenlySpacedWaypoints(route.map { Waypoint(it.x, stripStart + it.z) })
     return Dash(way.map { footingAt(it, stripStart) }, facing, metresPerSecond)
 }
 
-/** Spots [STEP_METRES] apart, going on past the end for as long as a [Dash] needs to reach it. */
-private fun spotsAlong(route: List<Spot>): List<Spot> {
+/** Waypoints [STEP_METRES] apart, going on past the end for as long as a [Dash] needs to reach it. */
+private fun evenlySpacedWaypoints(route: List<Waypoint>): List<Waypoint> {
     val way = mutableListOf(route.first())
     var untilNext = STEP_METRES
     for ((from, to) in route.zipWithNext()) {
         val metres = hypot(to.x - from.x, to.distance - from.distance)
         var along = untilNext
         while (along <= metres) {
-            way.add(Spot(lerp(from.x, to.x, along / metres), lerp(from.distance, to.distance, along / metres)))
+            way.add(Waypoint(lerp(from.x, to.x, along / metres), lerp(from.distance, to.distance, along / metres)))
             along += STEP_METRES
         }
         untilNext = along - metres
@@ -223,7 +223,7 @@ private fun spotsAlong(route: List<Spot>): List<Spot> {
     repeat(STEPS_PAST_THE_END) {
         val past = (untilNext + it * STEP_METRES) / metres
         way.add(
-            Spot(
+            Waypoint(
                 end.x + (end.x - beforeEnd.x) * past,
                 end.distance + (end.distance - beforeEnd.distance) * past,
             ),
@@ -236,12 +236,12 @@ private fun spotsAlong(route: List<Spot>): List<Spot> {
 internal fun secondsToRun(metres: Double, metresPerSecond: Double): Double =
     metres / metresPerSecond + GETS_UP_TO_SPEED_SECONDS
 
-private fun World.footingAt(spot: Spot, stripStart: Double): Footing {
-    val height = drawnGroundHeight(spot.x, spot.distance)
-    val across = drawnGroundHeight(spot.x + SLOPE_REACH_METRES, spot.distance) -
-        drawnGroundHeight(spot.x - SLOPE_REACH_METRES, spot.distance)
-    val along = drawnGroundHeight(spot.x, spot.distance + SLOPE_REACH_METRES) -
-        drawnGroundHeight(spot.x, spot.distance - SLOPE_REACH_METRES)
+private fun World.footingAt(waypoint: Waypoint, stripStart: Double): Footing {
+    val height = drawnGroundHeight(waypoint.x, waypoint.distance)
+    val across = drawnGroundHeight(waypoint.x + SLOPE_REACH_METRES, waypoint.distance) -
+        drawnGroundHeight(waypoint.x - SLOPE_REACH_METRES, waypoint.distance)
+    val along = drawnGroundHeight(waypoint.x, waypoint.distance + SLOPE_REACH_METRES) -
+        drawnGroundHeight(waypoint.x, waypoint.distance - SLOPE_REACH_METRES)
     val groundUp = Point(-across, 2 * SLOPE_REACH_METRES, -along).normalised()
-    return Footing(Point(spot.x, height, spot.distance - stripStart), groundUp)
+    return Footing(Point(waypoint.x, height, waypoint.distance - stripStart), groundUp)
 }

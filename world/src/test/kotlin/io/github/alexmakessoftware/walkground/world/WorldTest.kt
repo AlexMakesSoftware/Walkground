@@ -66,7 +66,7 @@ class WorldTest {
         val second = GeneratedWorld(1234)
         for (distance in listOf(-16.0, 0.0, 170.0, 5000.0)) {
             assertEquals(first.groundHeight(9.0, distance), second.groundHeight(9.0, distance), 0.0)
-            assertEquals(first.lookAt(distance), second.lookAt(distance))
+            assertEquals(first.themeAt(distance), second.themeAt(distance))
         }
     }
 
@@ -124,11 +124,11 @@ class WorldTest {
     fun `has no sudden jumps in the colours`() {
         val world = GeneratedWorld(3)
         for (stretch in listOf(NEAR_STRETCH, FAR_STRETCH)) {
-            var previous = world.lookAt(stretch.start)
+            var previous = world.themeAt(stretch.start)
             for (distance in stepsAlong(stretch)) {
-                val look = world.lookAt(distance)
-                assertLooksMatch(previous, look, MOST_SHADE_CHANGE_PER_STEP.toFloat())
-                previous = look
+                val theme = world.themeAt(distance)
+                assertThemesMatch(previous, theme, MOST_SHADE_CHANGE_PER_STEP.toFloat())
+                previous = theme
             }
         }
     }
@@ -147,7 +147,7 @@ class WorldTest {
         }
     }
 
-    private fun assertLooksMatch(expected: Look, actual: Look, tolerance: Float) {
+    private fun assertThemesMatch(expected: Theme, actual: Theme, tolerance: Float) {
         assertColoursMatch(expected.zenith, actual.zenith, tolerance)
         assertColoursMatch(expected.horizon, actual.horizon, tolerance)
         assertEquals(expected.grass.size, actual.grass.size)

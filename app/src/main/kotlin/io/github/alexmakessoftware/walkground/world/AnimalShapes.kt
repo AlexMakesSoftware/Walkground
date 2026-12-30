@@ -21,7 +21,7 @@ internal fun Mesh.addAnimalToMesh(animal: Animal, moment: AnimalMoment) = when (
 }
 
 /** A length that's one thing sitting and another running. */
-internal class Posed(val sitting: Double, val running: Double)
+internal class PosedLength(val sitting: Double, val running: Double)
 
 /** The radii of a ball. */
 internal class BallSize(val forward: Double, val side: Double, val up: Double)

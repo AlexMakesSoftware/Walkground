@@ -75,11 +75,11 @@ class Bird(
 ) : Animal {
     override val leavesWithin: Double get() = LEAVES_WITHIN_METRES
 
-    fun poseAt(moment: AnimalMoment): BirdPose = moment.secondsSinceLeaving?.let(::flying) ?: perched()
+    fun poseAt(moment: AnimalMoment): BirdPose = moment.secondsSinceLeaving?.let(::flyingPose) ?: perchedPose()
 
-    private fun perched() = BirdPose(waitsAt, facing, PERCHED_PITCH, wingsOpen = 0.0, wingbeat = 0.0)
+    private fun perchedPose() = BirdPose(waitsAt, facing, PERCHED_PITCH, wingsOpen = 0.0, wingbeat = 0.0)
 
-    private fun flying(seconds: Double): BirdPose {
+    private fun flyingPose(seconds: Double): BirdPose {
         val gone = metresCovered(seconds, metresPerSecond, GETS_UP_TO_SPEED_SECONDS)
         val up = gone * sin(climb) + HOP_METRES * (1 - exp(-seconds / HOP_SECONDS))
         val flat = gone * cos(climb)

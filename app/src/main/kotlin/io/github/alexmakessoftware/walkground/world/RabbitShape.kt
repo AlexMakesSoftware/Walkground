@@ -46,8 +46,8 @@ internal fun Mesh.addRabbitToMesh(rabbit: Rabbit, pose: RabbitPose) {
  * back) and [rise] higher as the body stretches out. [nibbleDrop] is how far it dips while a sitting rabbit nibbles.
  */
 private class TrunkRing(
-    val forward: Posed,
-    val up: Posed,
+    val forward: PosedLength,
+    val up: PosedLength,
     val wide: Double,
     val tall: Double,
     val stretches: Int = 0,
@@ -57,15 +57,18 @@ private class TrunkRing(
 
 /** From the rump to the chest. */
 private val TRUNK = listOf(
-    TrunkRing(Posed(-0.15, -0.19), Posed(0.06, 0.12), wide = 0.03, tall = 0.03, stretches = -1),
-    TrunkRing(Posed(-0.1, -0.11), Posed(0.095, 0.125), wide = 0.078, tall = 0.085, stretches = -1),
-    TrunkRing(Posed(-0.02, 0.0), Posed(0.13, 0.135), wide = 0.076, tall = 0.08, rise = -0.02),
-    TrunkRing(Posed(0.055, 0.1), Posed(0.15, 0.12), wide = 0.055, tall = 0.06, stretches = 1),
-    TrunkRing(Posed(0.085, 0.15), Posed(0.19, 0.15), wide = 0.036, tall = 0.036, stretches = 1, nibbleDrop = 0.1),
+    TrunkRing(PosedLength(-0.15, -0.19), PosedLength(0.06, 0.12), wide = 0.03, tall = 0.03, stretches = -1),
+    TrunkRing(PosedLength(-0.1, -0.11), PosedLength(0.095, 0.125), wide = 0.078, tall = 0.085, stretches = -1),
+    TrunkRing(PosedLength(-0.02, 0.0), PosedLength(0.13, 0.135), wide = 0.076, tall = 0.08, rise = -0.02),
+    TrunkRing(PosedLength(0.055, 0.1), PosedLength(0.15, 0.12), wide = 0.055, tall = 0.06, stretches = 1),
+    TrunkRing(
+        PosedLength(0.085, 0.15), PosedLength(0.19, 0.15),
+        wide = 0.036, tall = 0.036, stretches = 1, nibbleDrop = 0.1,
+    ),
 )
 
-private val HEAD_FORWARD = Posed(0.115, 0.2)
-private val HEAD_UP = Posed(0.225, 0.175)
+private val HEAD_FORWARD = PosedLength(0.115, 0.2)
+private val HEAD_UP = PosedLength(0.225, 0.175)
 private const val NIBBLING_HEAD_REACH = 0.04
 private const val NIBBLING_HEAD_DROP = 0.15
 private val HEAD_SIZE = BallSize(0.06, 0.04, 0.044)
@@ -80,8 +83,8 @@ private val EYE_SIZE = BallSize(0.009, 0.007, 0.01)
 private val EAR_ROOT = Offset(forward = -0.02, side = 0.018, up = 0.03)
 
 /** How far the tip of an ear is behind its root, and above it. */
-private val EAR_LEAN = Posed(0.03, 0.1)
-private val EAR_HEIGHT = Posed(0.135, 0.075)
+private val EAR_LEAN = PosedLength(0.03, 0.1)
+private val EAR_HEIGHT = PosedLength(0.135, 0.075)
 
 /** How far out the middle and tip of an ear are, before any twitch. */
 private const val EAR_MIDDLE_OUT = 0.03
@@ -93,8 +96,8 @@ private const val EAR_TIP_TWITCH_SHARE = 1.6
 private val EAR_WIDTHS = listOf(0.012, 0.02, 0.0)
 private val EAR_THICKNESSES = listOf(0.008, 0.009, 0.0)
 
-private val HIP_FORWARD = Posed(-0.09, -0.1)
-private val HIP_UP = Posed(0.08, 0.1)
+private val HIP_FORWARD = PosedLength(-0.09, -0.1)
+private val HIP_UP = PosedLength(0.08, 0.1)
 private const val HIP_OUT = 0.06
 
 /**
@@ -127,8 +130,8 @@ private const val TOE_TRAILING_SHARE = -0.6
 /** At the hip, knee, heel and toe. */
 private val HIND_LEG_RADII = listOf(0.05, 0.034, 0.016, 0.01)
 
-private val SHOULDER_FORWARD = Posed(0.06, 0.11)
-private val SHOULDER_UP = Posed(0.12, 0.09)
+private val SHOULDER_FORWARD = PosedLength(0.06, 0.11)
+private val SHOULDER_UP = PosedLength(0.12, 0.09)
 private const val FRONT_LEG_OUT = 0.032
 private const val FRONT_PAW_SITTING_FORWARD = 0.085
 private const val FRONT_PAW_RUNNING_FORWARD = 0.11
@@ -140,8 +143,8 @@ private const val FRONT_PAW_LIFT_SWING = 0.03
 /** At the shoulder and paw. */
 private val FRONT_LEG_RADII = listOf(0.022, 0.012)
 
-private val TAIL_FORWARD = Posed(-0.17, -0.205)
-private val TAIL_UP = Posed(0.08, 0.145)
+private val TAIL_FORWARD = PosedLength(-0.17, -0.205)
+private val TAIL_UP = PosedLength(0.08, 0.145)
 private val TAIL_SIZE = BallSize(0.028, 0.027, 0.028)
 
 /** One rabbit's triangles, in the pose given. */
@@ -159,7 +162,7 @@ private class RabbitShape(
     private val pitch = running * BOUND_PITCH * sin(pose.bound * TURN_RADIANS)
     private val reach = STRETCH_REACH * stretch
 
-    private fun at(posed: Posed): Double = lerp(posed.sitting, posed.running, running)
+    private fun at(posedLength: PosedLength): Double = lerp(posedLength.sitting, posedLength.running, running)
 
     /** A point of the body, which rises and tips as it bounds. */
     private fun body(forward: Double, side: Double, up: Double): Point {
@@ -178,7 +181,7 @@ private class RabbitShape(
         addTrunk()
         addHead()
         for (side in listOf(-1, 1)) addLegs(side)
-        val tail = body(at(Posed(TAIL_FORWARD.sitting, TAIL_FORWARD.running - reach)), 0.0, at(TAIL_UP))
+        val tail = body(at(PosedLength(TAIL_FORWARD.sitting, TAIL_FORWARD.running - reach)), 0.0, at(TAIL_UP))
         addBall(tail, TAIL_SIZE, coat.tail)
     }
 
@@ -187,8 +190,9 @@ private class RabbitShape(
 
     private fun addTrunk() {
         val line = TRUNK.map { ring ->
-            val forward = Posed(ring.forward.sitting, ring.forward.running + ring.stretches * reach)
-            val up = Posed(ring.up.sitting - ring.nibbleDrop * pose.nibbling, ring.up.running + ring.rise * stretch)
+            val forward = PosedLength(ring.forward.sitting, ring.forward.running + ring.stretches * reach)
+            val up =
+                PosedLength(ring.up.sitting - ring.nibbleDrop * pose.nibbling, ring.up.running + ring.rise * stretch)
             body(at(forward), 0.0, at(up))
         }
         mesh.addTube(frame, line, TRUNK.map { it.wide }, TRUNK.map { it.tall }, BODY_SIDES, coat.back, coat.belly)
@@ -196,9 +200,9 @@ private class RabbitShape(
 
     private fun addHead() {
         val forward = at(
-            Posed(HEAD_FORWARD.sitting + NIBBLING_HEAD_REACH * pose.nibbling, HEAD_FORWARD.running + reach),
+            PosedLength(HEAD_FORWARD.sitting + NIBBLING_HEAD_REACH * pose.nibbling, HEAD_FORWARD.running + reach),
         )
-        val up = at(Posed(HEAD_UP.sitting - NIBBLING_HEAD_DROP * pose.nibbling, HEAD_UP.running))
+        val up = at(PosedLength(HEAD_UP.sitting - NIBBLING_HEAD_DROP * pose.nibbling, HEAD_UP.running))
         fun fromHead(offset: Offset, side: Int = 1) =
             body(forward + offset.forward, side * offset.side, up + offset.up)
         addBall(body(forward, 0.0, up), HEAD_SIZE, coat.back)
@@ -229,22 +233,22 @@ private class RabbitShape(
     }
 
     private fun addHindLeg(side: Int) {
-        val hip = body(at(Posed(HIP_FORWARD.sitting, HIP_FORWARD.running - reach)), side * HIP_OUT, at(HIP_UP))
+        val hip = body(at(PosedLength(HIP_FORWARD.sitting, HIP_FORWARD.running - reach)), side * HIP_OUT, at(HIP_UP))
         val paw = HIND_PAW_UNDER - HIND_PAW_SWING * stretch * running + HIND_PAW_SHIFT
         val pawLift = running * (HIND_PAW_LIFT + HIND_PAW_LIFT_SWING * stretch)
         val toeReach = TOE_REACH * if (stretch < 0) 1.0 else TOE_TRAILING_SHARE
         val line = listOf(
             hip,
-            leg(at(Posed(KNEE_SITTING_FORWARD, paw + KNEE_AHEAD_OF_PAW)), side * KNEE_OUT, KNEE_UP),
-            leg(at(Posed(HEEL_SITTING_FORWARD, paw - HEEL_BEHIND_PAW)), side * HIND_PAW_OUT, HEEL_UP + pawLift),
-            leg(at(Posed(TOE_SITTING_FORWARD, paw + toeReach)), side * HIND_PAW_OUT, TOE_UP + pawLift),
+            leg(at(PosedLength(KNEE_SITTING_FORWARD, paw + KNEE_AHEAD_OF_PAW)), side * KNEE_OUT, KNEE_UP),
+            leg(at(PosedLength(HEEL_SITTING_FORWARD, paw - HEEL_BEHIND_PAW)), side * HIND_PAW_OUT, HEEL_UP + pawLift),
+            leg(at(PosedLength(TOE_SITTING_FORWARD, paw + toeReach)), side * HIND_PAW_OUT, TOE_UP + pawLift),
         )
         mesh.addLimb(frame, line, HIND_LEG_RADII, coat.back)
     }
 
     private fun addFrontLeg(side: Int) {
-        val shoulderForward = Posed(SHOULDER_FORWARD.sitting, SHOULDER_FORWARD.running + reach)
-        val pawForward = Posed(FRONT_PAW_SITTING_FORWARD, FRONT_PAW_RUNNING_FORWARD + FRONT_PAW_SWING * stretch)
+        val shoulderForward = PosedLength(SHOULDER_FORWARD.sitting, SHOULDER_FORWARD.running + reach)
+        val pawForward = PosedLength(FRONT_PAW_SITTING_FORWARD, FRONT_PAW_RUNNING_FORWARD + FRONT_PAW_SWING * stretch)
         val pawUp = FRONT_PAW_UP + running * (FRONT_PAW_LIFT + FRONT_PAW_LIFT_SWING * stretch)
         val line = listOf(
             body(at(shoulderForward), side * FRONT_LEG_OUT, at(SHOULDER_UP)),

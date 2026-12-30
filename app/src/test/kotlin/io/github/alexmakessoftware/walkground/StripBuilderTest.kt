@@ -1,11 +1,11 @@
 package io.github.alexmakessoftware.walkground
 
 import io.github.alexmakessoftware.walkground.world.Detail
-import io.github.alexmakessoftware.walkground.world.Mesh
 import io.github.alexmakessoftware.walkground.world.GeneratedWorld
+import io.github.alexmakessoftware.walkground.world.Mesh
 import io.github.alexmakessoftware.walkground.world.ScriptedWorld
 import io.github.alexmakessoftware.walkground.world.buildStrip
-import io.github.alexmakessoftware.walkground.world.nextStripToBuild
+import io.github.alexmakessoftware.walkground.world.nearestMissingStrip
 import io.github.alexmakessoftware.walkground.world.scriptedRabbit
 import io.github.alexmakessoftware.walkground.world.stripsAround
 import org.junit.After
@@ -113,7 +113,7 @@ class StripBuilderTest {
             val distance = metre.toDouble()
             held.retainAll(stripsAround(distance).toSet())
             while (true) {
-                val strip = nextStripToBuild(distance, held) ?: break
+                val strip = nearestMissingStrip(distance, held) ?: break
                 builder.startBuilding(strip, Detail.MEDIUM)
                 val built = waitForStrip()
                 assertBuilt(strip, built)

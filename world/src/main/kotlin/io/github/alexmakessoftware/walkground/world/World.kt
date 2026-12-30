@@ -64,10 +64,10 @@ fun World.pathBareness(distance: Double): Double {
     return smoothStep(GRASSY_BELOW, BARE_ABOVE, patches + lean * BIOME_BARENESS_WEIGHT)
 }
 
-fun World.lookAt(distance: Double): Look {
+fun World.themeAt(distance: Double): Theme {
     val (from, to, progress) = biomesAt(distance)
     fun blended(colourOf: (Biome) -> Colour) = lerp(colourOf(from), colourOf(to), progress)
-    return Look(
+    return Theme(
         zenith = blended { it.zenith ?: season.zenith },
         horizon = blended { it.horizon ?: season.horizon },
         grass = season.grass.indices.map { shade -> blended { (it.grass ?: season.grass)[shade] } },

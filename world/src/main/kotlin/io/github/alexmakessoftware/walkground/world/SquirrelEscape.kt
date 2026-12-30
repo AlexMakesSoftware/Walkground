@@ -47,9 +47,9 @@ internal fun World.planSquirrelEscape(
     furthestTreeFromPathMetres: Double = FURTHEST_TREE_FROM_PATH_METRES,
 ): SquirrelEscape? {
     val stripStart = strip * STRIP_METRES
-    fun fromPath(point: Point) = point.x - pathCentre(stripStart + point.z)
+    fun metresFromPath(point: Point) = point.x - pathCentre(stripStart + point.z)
     val solid = trees + otherObstacles
-    val untried = trees.filter { abs(fromPath(it.position)) <= furthestTreeFromPathMetres }.toMutableList()
+    val untried = trees.filter { abs(metresFromPath(it.position)) <= furthestTreeFromPathMetres }.toMutableList()
     while (untried.isNotEmpty()) {
         val cover = untried.takeAnyOne(random)
         repeat(SPOTS_TRIED_PER_TREE) {
@@ -98,7 +98,7 @@ internal fun World.planEscapeBehind(
     )
     val eyeZ = start.z - SQUIRREL_LEAVES_WITHIN_METRES
     val eye = Point(pathCentre(stripStart + eyeZ), 0.0, eyeZ)
-    val rear = behind(tree, seenFrom = eye, metres = cover.clearance + metresBehindClearance)
+    val rear = pointBehind(tree, seenFrom = eye, metres = cover.clearance + metresBehindClearance)
     val suits = floor(start.z / STRIP_METRES) == 0.0 &&
         metresFromLineOfSight(start, eye, tree) >= leastMetresFromLineOfSight &&
         start.z - tree.z <= mostMetresBackTowardsWalker &&
@@ -113,7 +113,7 @@ private fun <T> MutableList<T>.takeAnyOne(random: Randomiser): T {
     return set(index, last()).also { removeAt(lastIndex) }
 }
 
-private fun behind(tree: Point, seenFrom: Point, metres: Double): Point {
+private fun pointBehind(tree: Point, seenFrom: Point, metres: Double): Point {
     val apart = hypot(tree.x - seenFrom.x, tree.z - seenFrom.z)
     return Point(
         tree.x + (tree.x - seenFrom.x) / apart * metres,

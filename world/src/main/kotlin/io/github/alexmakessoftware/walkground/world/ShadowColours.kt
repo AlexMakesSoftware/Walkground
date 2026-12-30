@@ -27,8 +27,8 @@ class ShadowColours internal constructor(
 internal fun World.shadowColours(strip: Int, at: Point): ShadowColours {
     val stripStart = strip * STRIP_METRES
     val distance = stripStart + at.z
-    val look = lookAt(distance)
-    val grass = look.grass[0]
-    val path = lerp(lerp(grass, look.earth, SHADOW_PATH_EARTH), look.earth, pathBareness(distance))
+    val theme = themeAt(distance)
+    val grass = theme.grass[0]
+    val path = lerp(lerp(grass, theme.earth, SHADOW_PATH_EARTH), theme.earth, pathBareness(distance))
     return ShadowColours(this, stripStart, path.scaled(SHADOW_SHADE), grass.scaled(SHADOW_SHADE))
 }
