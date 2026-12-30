@@ -33,7 +33,7 @@ class StripBuilderTest {
     private fun waitForStrip(from: StripBuilder = builder): BuiltStrip {
         val deadline = System.currentTimeMillis() + LONGEST_WAIT_MILLIS
         while (System.currentTimeMillis() < deadline) {
-            from.takeFinishedStrip()?.let { return it }
+            from.takeStripOrNull()?.let { return it }
             Thread.sleep(1)
         }
         throw AssertionError("No strip was finished in time")
@@ -50,20 +50,20 @@ class StripBuilderTest {
 
     @Test
     fun `has nothing finished before it is asked`() {
-        assertNull(builder.takeFinishedStrip())
+        assertNull(builder.takeStripOrNull())
     }
 
     @Test
     fun `builds the same triangles as buildStrip, and hands them over once`() {
-        builder.startBuilding(3, Detail.MEDIUM)
+        builder.buildIfFree(3, Detail.MEDIUM)
         assertBuilt(3, waitForStrip())
-        assertNull(builder.takeFinishedStrip())
+        assertNull(builder.takeStripOrNull())
     }
 
     @Test
     fun `builds at the detail asked for each time, and says which it was`() {
         for (detail in listOf(Detail.HIGH, Detail.LOW, Detail.MEDIUM)) {
-            builder.startBuilding(3, detail)
+            builder.buildIfFree(3, detail)
             val built = waitForStrip()
             assertBuilt(3, built, detail)
             builder.release()
@@ -72,15 +72,15 @@ class StripBuilderTest {
 
     @Test
     fun `ignores requests until its strip has been taken and released`() {
-        builder.startBuilding(3, Detail.MEDIUM)
-        builder.startBuilding(4, Detail.MEDIUM)
+        builder.buildIfFree(3, Detail.MEDIUM)
+        builder.buildIfFree(4, Detail.MEDIUM)
         Thread.sleep(LONG_ENOUGH_TO_BUILD_MILLIS)
-        builder.startBuilding(5, Detail.MEDIUM)
+        builder.buildIfFree(5, Detail.MEDIUM)
         val built = waitForStrip()
-        builder.startBuilding(6, Detail.MEDIUM)
+        builder.buildIfFree(6, Detail.MEDIUM)
         Thread.sleep(LONG_ENOUGH_TO_BUILD_MILLIS)
         assertBuilt(3, built)
-        assertNull(builder.takeFinishedStrip())
+        assertNull(builder.takeStripOrNull())
     }
 
     @Test
@@ -88,7 +88,7 @@ class StripBuilderTest {
         val rabbit = scriptedRabbit()
         val builderWithRabbit = StripBuilder(ScriptedWorld(animal = rabbit))
         try {
-            builderWithRabbit.startBuilding(3, Detail.MEDIUM)
+            builderWithRabbit.buildIfFree(3, Detail.MEDIUM)
             assertSame(rabbit, waitForStrip(builderWithRabbit).animal)
         } finally {
             builderWithRabbit.finish()
@@ -97,10 +97,10 @@ class StripBuilderTest {
 
     @Test
     fun `reuses a released mesh`() {
-        builder.startBuilding(3, Detail.MEDIUM)
+        builder.buildIfFree(3, Detail.MEDIUM)
         val first = waitForStrip()
         builder.release()
-        builder.startBuilding(4, Detail.MEDIUM)
+        builder.buildIfFree(4, Detail.MEDIUM)
         val second = waitForStrip()
         assertSame(first.mesh, second.mesh)
         assertBuilt(4, second)
@@ -114,7 +114,7 @@ class StripBuilderTest {
             held.retainAll(stripsAround(distance).toSet())
             while (true) {
                 val strip = nearestMissingStrip(distance, held) ?: break
-                builder.startBuilding(strip, Detail.MEDIUM)
+                builder.buildIfFree(strip, Detail.MEDIUM)
                 val built = waitForStrip()
                 assertBuilt(strip, built)
                 builder.release()
@@ -127,7 +127,7 @@ class StripBuilderTest {
     @Test
     fun `ends its thread`() {
         val alreadyRunning = builderThreads()
-        builder.startBuilding(3, Detail.MEDIUM)
+        builder.buildIfFree(3, Detail.MEDIUM)
         val thread = (builderThreads() - alreadyRunning).singleOrNull()
         assertNotNull(thread)
         builder.finish()

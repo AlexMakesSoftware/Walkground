@@ -16,8 +16,9 @@ private const val THREAD_PRIORITY = Thread.NORM_PRIORITY - 1
 class BuiltStrip(val strip: Int, val detail: Detail, val mesh: Mesh, val animal: Animal?)
 
 /**
- * Builds strips on a thread of its own, one at a time, reusing one mesh. Every function must be called from the same
- * thread, and none of them waits.
+ * Builds strips on a thread of its own, one at a time, reusing one mesh. It never says when a strip is ready:
+ * [buildIfFree] and [takeStripOrNull] are designed to be polled, such as once a frame. Every function must be called
+ * from the same thread, and none of them waits.
  */
 class StripBuilder(private val world: World) {
     private val builderThread = Executors.newSingleThreadExecutor { work ->
@@ -30,10 +31,10 @@ class StripBuilder(private val world: World) {
     private var meshIsInUse = false
 
     @Volatile
-    private var finished: BuiltStrip? = null
+    private var builtStrip: BuiltStrip? = null
 
     /** Does nothing unless the previous strip has been taken and released. */
-    fun startBuilding(strip: Int, detail: Detail) {
+    fun buildIfFree(strip: Int, detail: Detail) {
         if (meshIsInUse) return
         meshIsInUse = true
         builderThread.execute {
@@ -42,16 +43,16 @@ class StripBuilder(private val world: World) {
             val cover = world.groundCoverIn(strip, detail)
             world.buildStrip(strip, detail, mesh, trees, cover)
             val animal = world.spawnAnimal(strip, detail, trees, cover)
-            finished = BuiltStrip(strip, detail, mesh, animal)
+            builtStrip = BuiltStrip(strip, detail, mesh, animal)
         }
     }
 
     /** Hands a strip over once. Null when none is ready. */
-    fun takeFinishedStrip(): BuiltStrip? {
+    fun takeStripOrNull(): BuiltStrip? {
         // Clearing it when there's none could lose a strip that's finished at that moment.
-        val strip = finished ?: return null
-        finished = null
-        return strip
+        val taken = builtStrip ?: return null
+        builtStrip = null
+        return taken
     }
 
     /** The mesh may be used for the next strip, so the taken strip's mesh must not be read afterwards. */
