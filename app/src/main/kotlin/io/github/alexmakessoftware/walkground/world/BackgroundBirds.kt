@@ -35,7 +35,7 @@ private const val WINGTIP_LIFT = 0.8
 private const val WING_LENGTH = 1.5
 
 /** Adds a small flock as it is after [seconds] of walking, two triangles a bird, placed as seen from the walker. */
-fun buildBirds(seconds: Double, into: Mesh) {
+fun buildBackgroundBirds(seconds: Double, into: Mesh) {
     for (bird in 0 until BIRD_COUNT) {
         val flapShare = if (sin(seconds * GLIDE_RATE + bird) > GLIDE_BELOW) 1.0 else GLIDE_FLAP_SHARE
         val flap = sin(seconds * FLAP_RATE + bird * FLAP_STAGGER) * FLAP_HEIGHT * flapShare

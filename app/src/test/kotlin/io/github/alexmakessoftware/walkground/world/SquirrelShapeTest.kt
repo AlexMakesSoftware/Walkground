@@ -25,10 +25,10 @@ class SquirrelShapeTest {
 
     private fun drawn(moment: AnimalMoment): List<Point> = Mesh().also { it.addAnimalToMesh(squirrel, moment) }.corners
 
-    /** What [PathAnimals] says of it, frame by frame, to someone walking past. */
+    /** What [Animals] says of it, frame by frame, to someone walking past. */
     private fun momentsAt(pace: Double): List<AnimalMoment> {
         val world = ScriptedWorld()
-        val animals = PathAnimals().also { it.put(STRIP, squirrel) }
+        val animals = Animals().also { it.put(STRIP, squirrel) }
         val from = STRIP * STRIP_METRES + squirrel.waitsAt.z - squirrel.leavesWithin - STARTS_BEFORE_LEAVING_METRES
         return generateSequence(0) { it + 1 }.map { frame ->
             val seconds = frame * FRAME_SECONDS

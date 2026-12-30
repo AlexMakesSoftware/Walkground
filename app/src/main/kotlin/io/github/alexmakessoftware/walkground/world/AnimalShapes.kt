@@ -12,8 +12,8 @@ private const val BELLY_BELOW = -0.3
 
 private const val LIMB_SIDES = 4
 
-internal fun Mesh.addAnimalToMesh(animal: PathAnimal, moment: AnimalMoment) = when (animal) {
-    is PathBird -> addBirdToMesh(animal, animal.poseAt(moment))
+internal fun Mesh.addAnimalToMesh(animal: Animal, moment: AnimalMoment) = when (animal) {
+    is Bird -> addBirdToMesh(animal, animal.poseAt(moment))
     is Squirrel -> addSquirrelToMesh(animal, animal.poseAt(moment))
     is Rabbit -> addRabbitToMesh(animal, animal.poseAt(moment))
     is Lizard -> addLizardToMesh(animal, animal.poseAt(moment))

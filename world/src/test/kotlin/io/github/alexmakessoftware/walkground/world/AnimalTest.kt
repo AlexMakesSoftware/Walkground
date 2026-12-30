@@ -17,11 +17,11 @@ private const val TOLERANCE = 1e-9
 private val NARROW = FieldOfView(tanAcross = 0.3, tanUp = 0.67)
 private val WIDE = FieldOfView(tanAcross = 0.67, tanUp = 0.3)
 
-private class StillAnimal(override val waitsAt: Point) : PathAnimal {
+private class StillAnimal(override val waitsAt: Point) : Animal {
     override val leavesWithin = LEAVES_WITHIN
 }
 
-private class BriefAnimal(override val waitsAt: Point) : PathAnimal {
+private class BriefAnimal(override val waitsAt: Point) : Animal {
     override val leavesWithin = LEAVES_WITHIN
     override val goneAfterSeconds = BRIEFLY
 }
@@ -32,8 +32,8 @@ private const val WAITING = 0.0
 private const val HALF_WAY_TO_A_FULL_RUN = 0.5
 private const val AT_A_FULL_RUN = 1.0
 
-class PathAnimalTest {
-    private val animals = PathAnimals()
+class AnimalTest {
+    private val animals = Animals()
 
     private fun momentWithWalker(metresUntilItLeaves: Double) =
         AnimalMoment(seconds = 0.0, metresUntilItLeaves, secondsSinceLeaving = null, eye = Point(0.0, 0.0, 0.0))
@@ -64,7 +64,7 @@ class PathAnimalTest {
     }
 
     /** [x] is to the side of a straight path, [alongStrip] as in the strip's mesh. */
-    private fun putAnimal(x: Double = 2.0, alongStrip: Double = 4.0, strip: Int = STRIP): PathAnimal =
+    private fun putAnimal(x: Double = 2.0, alongStrip: Double = 4.0, strip: Int = STRIP): Animal =
         StillAnimal(Point(x, 0.0, alongStrip)).also { animals.put(strip, it) }
 
     /** What's seen when the animal of [STRIP] is [ahead] metres ahead. */
@@ -73,7 +73,7 @@ class PathAnimalTest {
         seconds: Double = 0.0,
         view: FieldOfView = WIDE,
         alongStrip: Double = 4.0,
-        animals: PathAnimals = this.animals,
+        animals: Animals = this.animals,
     ): List<AnimalInView> {
         val camera = Camera(
             position = Point(0.0, 1.75, STRIP_START + alongStrip - ahead),
@@ -175,7 +175,7 @@ class PathAnimalTest {
 
     @Test
     fun `stays, if ignoring the walker, when the walker is within its distance or starts that close`() {
-        val ignoring = PathAnimals(ignoreWalker = true)
+        val ignoring = Animals(ignoreWalker = true)
         ignoring.put(STRIP, StillAnimal(Point(2.0, 0.0, 4.0)))
         for (ahead in listOf(LEAVES_WITHIN - 1, 1.0, -1.0)) {
             assertNull(seenFrom(ahead, animals = ignoring).single().moment.secondsSinceLeaving)
@@ -184,21 +184,21 @@ class PathAnimalTest {
 
     @Test
     fun `stays, if ignoring the walker, when about to go off the side of the screen`() {
-        val ignoring = PathAnimals(ignoreWalker = true)
+        val ignoring = Animals(ignoreWalker = true)
         ignoring.put(STRIP, StillAnimal(Point(8.0, 0.0, 4.0)))
         assertNull(seenFrom(15.0, view = NARROW, animals = ignoring).single().moment.secondsSinceLeaving)
     }
 
     @Test
     fun `fidgets fully, if ignoring the walker, with the walker close by`() {
-        val ignoring = PathAnimals(ignoreWalker = true)
+        val ignoring = Animals(ignoreWalker = true)
         ignoring.put(STRIP, StillAnimal(Point(2.0, 0.0, 4.0)))
         assertEquals(1.0, seenFrom(1.0, animals = ignoring).single().moment.restlessness(WAITING), TOLERANCE)
     }
 
     @Test
     fun `is still dropped with its passed strip, if ignoring the walker`() {
-        val ignoring = PathAnimals(ignoreWalker = true)
+        val ignoring = Animals(ignoreWalker = true)
         ignoring.put(STRIP, StillAnimal(Point(2.0, 0.0, 4.0)))
         ignoring.keepOnly(STRIP + 1..STRIP + 5)
         assertTrue(seenFrom(30.0, animals = ignoring).isEmpty())

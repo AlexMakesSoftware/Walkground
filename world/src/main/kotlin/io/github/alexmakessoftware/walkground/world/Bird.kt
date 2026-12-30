@@ -64,7 +64,7 @@ data class BirdPose(
  * A bird perched on a log or standing on the ground. Its flight is settled before it leaves. Headings and the climb are
  * in radians, a heading of 0 being straight along the walk.
  */
-class PathBird(
+class Bird(
     override val waitsAt: Point,
     private val facing: Double,
     val plumage: Plumage,
@@ -72,7 +72,7 @@ class PathBird(
     private val climb: Double,
     private val metresPerSecond: Double = FLYING_METRES_PER_SECOND,
     private val wingbeatsPerSecond: Int = WINGBEATS_PER_SECOND,
-) : PathAnimal {
+) : Animal {
     override val leavesWithin: Double get() = LEAVES_WITHIN_METRES
 
     fun poseAt(moment: AnimalMoment): BirdPose = moment.secondsSinceLeaving?.let(::flying) ?: perched()
@@ -94,7 +94,7 @@ class PathBird(
     }
 }
 
-internal fun World.createBird(strip: Int, cover: GroundCover, random: Randomiser): PathBird {
+internal fun World.createBird(strip: Int, cover: GroundCover, random: Randomiser): Bird {
     val perch = cover.log?.let { it.topMiddle + it.toFarEnd * eitherWay(random, MOST_ALONG_LOG) }
         ?: groundPerch(strip, random)
     val facing = random.nextFraction() * TURN_RADIANS
@@ -105,7 +105,7 @@ internal fun World.createBird(strip: Int, cover: GroundCover, random: Randomiser
     val distance = strip * STRIP_METRES + perch.z
     // Turning against the side it's on takes it across the path.
     val heading = pathDirection(distance) - sign(perch.x - pathCentre(distance)) * turn
-    return PathBird(perch, facing, plumage, heading, climb)
+    return Bird(perch, facing, plumage, heading, climb)
 }
 
 /** Somewhere on the ground beside the path, as in the strip's mesh. */

@@ -8,8 +8,8 @@ import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.Switch
+import io.github.alexmakessoftware.walkground.world.AnimalKind
 import io.github.alexmakessoftware.walkground.world.Biome
-import io.github.alexmakessoftware.walkground.world.PathAnimalKind
 
 private const val ANIMAL_KEY = "diagnostics_animal"
 private const val LANDSCAPE_KEY = "diagnostics_landscape"
@@ -20,7 +20,7 @@ fun savedDiagnostics(preferences: SharedPreferences): Diagnostics {
     val animalName = preferences.getString(ANIMAL_KEY, null)
     val landscapeName = preferences.getString(LANDSCAPE_KEY, null)
     return Diagnostics(
-        animal = PathAnimalKind.entries.firstOrNull { it.name == animalName },
+        animal = AnimalKind.entries.firstOrNull { it.name == animalName },
         landscape = Biome.entries.firstOrNull { it.name == landscapeName },
         animalsIgnoreWalker = preferences.getBoolean(ANIMALS_IGNORE_WALKER_KEY, Diagnostics().animalsIgnoreWalker),
     )
@@ -48,7 +48,7 @@ fun addDiagnosticsSection(previewSection: LinearLayout, preferences: SharedPrefe
 
     val diagnostics = savedDiagnostics(preferences)
     section.findViewById<Spinner>(R.id.diagnostics_animal)
-        .offer(PathAnimalKind.entries, diagnostics.animal) { animal -> saveChange { it.copy(animal = animal) } }
+        .offer(AnimalKind.entries, diagnostics.animal) { animal -> saveChange { it.copy(animal = animal) } }
     section.findViewById<Spinner>(R.id.diagnostics_landscape)
         .offer(Biome.entries, diagnostics.landscape) { landscape -> saveChange { it.copy(landscape = landscape) } }
     section.findViewById<Switch>(R.id.diagnostics_ignore_walker).apply {

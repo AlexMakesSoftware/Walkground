@@ -47,7 +47,7 @@ private const val VERGE_RISE_METRES = 0.18
 class GeneratedWorld(
     override val seed: Int,
     biomes: Set<Biome> = Biome.entries.toSet(),
-    private val onlyAnimal: PathAnimalKind? = null,
+    private val onlyAnimal: AnimalKind? = null,
 ) : World {
     override val season: Season
     private val route: BiomeRoute
@@ -111,7 +111,7 @@ class GeneratedWorld(
 
     override fun mushroomsIn(strip: Int): List<Mushroom> = spawnMushrooms(strip)
 
-    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): PathAnimal? {
+    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): Animal? {
         val random = randomiserFor(strip, ANIMAL_SEED_ROW)
         val kind = onlyAnimal ?: chooseAnimalKindFor(strip, random.nextFraction()) ?: return null
         return createAnimal(kind, strip, detail, trees, cover, random)

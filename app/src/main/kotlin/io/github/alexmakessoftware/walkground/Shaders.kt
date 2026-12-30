@@ -19,7 +19,7 @@ vec4 inHaze(vec3 seen, vec3 direction, float haze) {
 }
 """
 
-/** For strips and birds. The extra number is how much a corner sways in the wind. */
+/** For strips, animals and background birds. The extra number is how much a corner sways in the wind. */
 internal const val STRIP_VERTEX_SHADER = """#version 300 es
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 colour;

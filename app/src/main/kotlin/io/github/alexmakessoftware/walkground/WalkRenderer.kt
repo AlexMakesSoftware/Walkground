@@ -1,6 +1,7 @@
 package io.github.alexmakessoftware.walkground
 
 import android.opengl.GLES30
+import io.github.alexmakessoftware.walkground.world.Animals
 import io.github.alexmakessoftware.walkground.world.Camera
 import io.github.alexmakessoftware.walkground.world.Cloud
 import io.github.alexmakessoftware.walkground.world.Detail
@@ -8,13 +9,12 @@ import io.github.alexmakessoftware.walkground.world.HeadMovement
 import io.github.alexmakessoftware.walkground.world.HeadShift
 import io.github.alexmakessoftware.walkground.world.Look
 import io.github.alexmakessoftware.walkground.world.Mesh
-import io.github.alexmakessoftware.walkground.world.PathAnimals
 import io.github.alexmakessoftware.walkground.world.Point
 import io.github.alexmakessoftware.walkground.world.STRIP_METRES
 import io.github.alexmakessoftware.walkground.world.WalkingPace
 import io.github.alexmakessoftware.walkground.world.World
 import io.github.alexmakessoftware.walkground.world.addAnimalToMesh
-import io.github.alexmakessoftware.walkground.world.buildBirds
+import io.github.alexmakessoftware.walkground.world.buildBackgroundBirds
 import io.github.alexmakessoftware.walkground.world.buildFoothills
 import io.github.alexmakessoftware.walkground.world.buildMountains
 import io.github.alexmakessoftware.walkground.world.cameraAt
@@ -76,14 +76,14 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
 
     private val strips = mutableMapOf<Int, MeshBuffer>()
     private val spareBuffers = ArrayDeque<MeshBuffer>()
-    private lateinit var birds: MeshBuffer
+    private lateinit var backgroundBirds: MeshBuffer
     private lateinit var animalBuffer: MeshBuffer
     private lateinit var foothills: MeshBuffer
     private lateinit var mountains: MeshBuffer
     private lateinit var clouds: Map<Cloud, MeshBuffer>
 
-    private val birdMesh = Mesh()
-    private val pathAnimals = PathAnimals(animalsIgnoreWalker)
+    private val backgroundBirdMesh = Mesh()
+    private val animals = Animals(animalsIgnoreWalker)
     private val animalMesh = Mesh()
     private val viewMatrix = FloatArray(MATRIX_SIZE)
     private var view = fieldOfView(width = 1, height = 1)
@@ -112,9 +112,9 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
 
         // Any older buffers went with the graphics they belonged to.
         strips.clear()
-        pathAnimals.clear()
+        animals.clear()
         spareBuffers.clear()
-        birds = MeshBuffer()
+        backgroundBirds = MeshBuffer()
         animalBuffer = MeshBuffer()
         foothills = bufferOf(Mesh().also(world::buildFoothills))
         mountains = bufferOf(Mesh().also(world::buildMountains))
@@ -149,7 +149,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         stripDetail = detail
         spareBuffers.addAll(strips.values)
         strips.clear()
-        pathAnimals.clear()
+        animals.clear()
         startAgainBehindHaze()
     }
 
@@ -179,7 +179,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
             val buffer = spareBuffers.removeFirstOrNull() ?: MeshBuffer()
             buffer.upload(built.mesh)
             strips[built.strip] = buffer
-            built.animal?.let { pathAnimals.put(built.strip, it) }
+            built.animal?.let { animals.put(built.strip, it) }
         }
         stripBuilder.release()
     }
@@ -188,7 +188,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         val around = stripsAround(distance)
         val passed = strips.keys - around
         for (strip in passed) strips.remove(strip)?.let(spareBuffers::add)
-        pathAnimals.keepOnly(around)
+        animals.keepOnly(around)
     }
 
     /** Goes from near to far, so that hidden parts aren't coloured only to be covered up. */
@@ -216,15 +216,15 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
             val buffer = strips[strip] ?: continue
             buffer.drawAt(stripStart(strip) - camera.position, stripProgram)
         }
-        drawPathAnimals(camera)
-        birdMesh.clear()
-        buildBirds(seconds, birdMesh)
-        birds.upload(birdMesh)
-        birds.drawAt(AT_THE_CAMERA, stripProgram)
+        drawAnimals(camera)
+        backgroundBirdMesh.clear()
+        buildBackgroundBirds(seconds, backgroundBirdMesh)
+        backgroundBirds.upload(backgroundBirdMesh)
+        backgroundBirds.drawAt(AT_THE_CAMERA, stripProgram)
     }
 
-    private fun drawPathAnimals(camera: Camera) {
-        for (inView in pathAnimals.animalsAt(seconds, camera, view)) {
+    private fun drawAnimals(camera: Camera) {
+        for (inView in animals.animalsAt(seconds, camera, view)) {
             animalMesh.clear()
             animalMesh.addAnimalToMesh(inView.animal, inView.moment)
             animalBuffer.upload(animalMesh)

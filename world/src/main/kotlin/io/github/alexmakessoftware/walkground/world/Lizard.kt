@@ -42,7 +42,7 @@ class Lizard internal constructor(
     private val clockOffsetSeconds: Double,
     val shadowColours: ShadowColours,
     private val stridesPerSecond: Double = STRIDES_PER_SECOND,
-) : PathAnimal {
+) : Animal {
     override val waitsAt: Point = dash.waitsAt
 
     override val leavesWithin: Double get() = STARTLE_PROXIMITY_METERS

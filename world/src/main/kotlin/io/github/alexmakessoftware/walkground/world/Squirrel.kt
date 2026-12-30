@@ -62,7 +62,7 @@ class Squirrel internal constructor(
     private val tailFlick: AnimationCycle,
     private val clockOffsetSeconds: Double,
     val shadowColours: ShadowColours,
-) : PathAnimal {
+) : Animal {
     override val waitsAt: Point = dash.waitsAt
     override val leavesWithin = SQUIRREL_LEAVES_WITHIN_METRES
 

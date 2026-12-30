@@ -22,7 +22,7 @@ class ScriptedWorld(
     private val trees: List<Tree> = emptyList(),
     private val treesOnlyAt: Detail? = null,
     private val mushrooms: List<Mushroom> = emptyList(),
-    private val animal: PathAnimal? = null,
+    private val animal: Animal? = null,
 ) : World {
     override val seed = ANY_SEED
 
@@ -45,5 +45,5 @@ class ScriptedWorld(
 
     override fun mushroomsIn(strip: Int): List<Mushroom> = mushrooms
 
-    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): PathAnimal? = animal
+    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): Animal? = animal
 }

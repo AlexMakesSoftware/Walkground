@@ -69,7 +69,7 @@ private const val JOINT_FRONT_FORWARD = 0.065
 private const val JOINT_BACK_FORWARD = -0.04
 private const val WINGTIP_FORWARD = -0.015
 
-internal fun Mesh.addBirdToMesh(bird: PathBird, pose: BirdPose) = BirdShape(this, bird.plumage, pose).add()
+internal fun Mesh.addBirdToMesh(bird: Bird, pose: BirdPose) = BirdShape(this, bird.plumage, pose).add()
 
 /** One bird's triangles, in the pose given. */
 private class BirdShape(private val mesh: Mesh, private val plumage: Plumage, private val pose: BirdPose) {

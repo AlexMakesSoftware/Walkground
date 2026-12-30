@@ -39,7 +39,7 @@ private const val EXACTLY = 1e-6
 private const val ALMOST_EXACTLY = 0.001
 
 /**
- * A path bird waits near the path: on the strip's fallen log if it has one, and otherwise on the ground. When the
+ * A bird waits near the path: on the strip's fallen log if it has one, and otherwise on the ground. When the
  * walker comes near, it flies off across the path and away. The whole flight is settled before it leaves.
  *
  * The world is built in strips, each a short length of the walk, and has a biome, which is a kind of landscape. A
@@ -49,7 +49,7 @@ private const val ALMOST_EXACTLY = 0.001
  * A bird's place, looks and flight are rolled at random when its strip is built. A roll is a number from 0 up to 1.
  * These tests supply it, and it's the same for everything about that bird.
  */
-class PathBirdTest {
+class BirdTest {
     private val straightPath = ScriptedWorld()
 
     private fun World.birdOnTheGround(roll: Double) = createBird(STRIP, NO_GROUND_COVER, FixedRandomiser(roll))
@@ -66,7 +66,7 @@ class PathBirdTest {
     private fun birdMadeByHand(
         facing: Double = STRAIGHT_AHEAD_RADIANS,
         flightHeading: Double = FLIGHT_HEADING_RADIANS,
-    ) = PathBird(
+    ) = Bird(
         waitsAt = SOMEWHERE_OFF_THE_GROUND,
         facing,
         Plumage.ROBIN,
@@ -76,19 +76,19 @@ class PathBirdTest {
         WINGBEATS_PER_SECOND,
     )
 
-    private fun PathBird.poseAfter(secondsSinceLeaving: Double?): BirdPose {
+    private fun Bird.poseAfter(secondsSinceLeaving: Double?): BirdPose {
         // The walk has been going on for a while, so its time can't be mixed up with the time since the bird left.
         val walkHasLastedSeconds = 500.0
         val eye = Point(0.0, 0.0, 0.0)
         return poseAt(AnimalMoment(walkHasLastedSeconds, metresUntilItLeaves = 0.0, secondsSinceLeaving, eye))
     }
 
-    private fun PathBird.perchedPose() = poseAfter(secondsSinceLeaving = null)
+    private fun Bird.perchedPose() = poseAfter(secondsSinceLeaving = null)
 
     /** How a bird moves in one second at full speed. A heading is 0 straight ahead, and a climb is 0 on the level. */
     private class Flight(val metres: Double, val headingRadians: Double, val climbRadians: Double)
 
-    private fun oneSecondOfFlight(bird: PathBird): Flight {
+    private fun oneSecondOfFlight(bird: Bird): Flight {
         val before = bird.poseAfter(WELL_UNDER_WAY_SECONDS).at
         val after = bird.poseAfter(WELL_UNDER_WAY_SECONDS + 1).at
         val metresAlong = metresOverGround(before, after)

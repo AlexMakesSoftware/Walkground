@@ -38,10 +38,10 @@ class DashingAnimalShapesTest {
     private val rabbit = scriptedRabbit()
     private val lizard = scriptedLizard()
 
-    private fun meshOf(animal: PathAnimal, moment: AnimalMoment): List<Point> =
+    private fun meshOf(animal: Animal, moment: AnimalMoment): List<Point> =
         Mesh().also { it.addAnimalToMesh(animal, moment) }.corners
 
-    private fun dashPoseOf(animal: PathAnimal, moment: AnimalMoment): DashPose =
+    private fun dashPoseOf(animal: Animal, moment: AnimalMoment): DashPose =
         (animal as? Rabbit)?.poseAt(moment)?.dash ?: (animal as Lizard).poseAt(moment).dash
 
     private fun waiting() = AnimalMoment(seconds = 0.0, FAR_OFF_METRES, secondsSinceLeaving = null, SOMEWHERE)
@@ -50,7 +50,7 @@ class DashingAnimalShapesTest {
         AnimalMoment(secondsSinceLeaving, metresUntilItLeaves = 0.0, secondsSinceLeaving, SOMEWHERE)
 
     /** The corners of all but its shadow. */
-    private fun bodyFromFeet(animal: PathAnimal, moment: AnimalMoment): List<Point> =
+    private fun bodyFromFeet(animal: Animal, moment: AnimalMoment): List<Point> =
         fromFeet(dashPoseOf(animal, moment), meshOf(animal, moment).drop(SHADOW_CORNERS))
 
     /** Forward, sideways and up from the animal's feet, in metres. */

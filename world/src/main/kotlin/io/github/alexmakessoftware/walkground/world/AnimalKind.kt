@@ -7,8 +7,8 @@ internal const val ANIMAL_SEED_ROW = 18
 private const val ANIMAL_CHANCE_PER_STRIP = 1.0 / 3
 
 /** The animals found near the path, and the biomes each lives in. */
-enum class PathAnimalKind(val livesIn: Set<Biome>) {
-    PATH_BIRD(Biome.entries.toSet() - Biome.DESERT),
+enum class AnimalKind(val livesIn: Set<Biome>) {
+    BIRD(Biome.entries.toSet() - Biome.DESERT),
     SQUIRREL(setOf(Biome.SNOWY_PINES, Biome.PINE_FOREST, Biome.BIRCH_WOOD, Biome.WOODLAND)),
     RABBIT(setOf(Biome.BIRCH_WOOD, Biome.WOODLAND, Biome.MEADOW)),
     LIZARD(setOf(Biome.DESERT)),
@@ -22,27 +22,27 @@ internal fun chooseAnimalKindFor(
     biome: Biome,
     roll: Double,
     chancePerStrip: Double = ANIMAL_CHANCE_PER_STRIP,
-): PathAnimalKind? {
+): AnimalKind? {
     if (roll >= chancePerStrip) return null
-    val living = PathAnimalKind.entries.filter { biome in it.livesIn }
+    val living = AnimalKind.entries.filter { biome in it.livesIn }
     return living[(roll / chancePerStrip * living.size).toInt()]
 }
 
 /** As above, for the biome that the start of the [strip] is mostly in. */
-internal fun World.chooseAnimalKindFor(strip: Int, roll: Double): PathAnimalKind? =
+internal fun World.chooseAnimalKindFor(strip: Int, roll: Double): AnimalKind? =
     chooseAnimalKindFor(biomesAt(strip * STRIP_METRES).mostly, roll)
 
 /** An animal of [kind], wherever the strip is. */
 internal fun World.createAnimal(
-    kind: PathAnimalKind,
+    kind: AnimalKind,
     strip: Int,
     detail: Detail,
     trees: List<Tree>,
     cover: GroundCover,
     random: Randomiser,
-): PathAnimal = when (kind) {
-    PathAnimalKind.PATH_BIRD -> createBird(strip, cover, random)
-    PathAnimalKind.SQUIRREL -> createSquirrel(strip, detail, trees, cover, random)
-    PathAnimalKind.RABBIT -> createRabbit(strip, detail, trees, random)
-    PathAnimalKind.LIZARD -> createLizard(strip, detail, trees, random)
+): Animal = when (kind) {
+    AnimalKind.BIRD -> createBird(strip, cover, random)
+    AnimalKind.SQUIRREL -> createSquirrel(strip, detail, trees, cover, random)
+    AnimalKind.RABBIT -> createRabbit(strip, detail, trees, random)
+    AnimalKind.LIZARD -> createLizard(strip, detail, trees, random)
 }

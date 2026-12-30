@@ -12,20 +12,20 @@ private const val STRIPS_WALKED = 30
 private val A_TREE = Tree(TreeKind.BROADLEAF, Biome.WOODLAND, Point(4.0, 0.0, 8.0), size = 1.0, seed = 0)
 
 private val ANIMAL_OF_KIND = mapOf(
-    PathAnimalKind.PATH_BIRD to PathBird::class,
-    PathAnimalKind.SQUIRREL to Squirrel::class,
-    PathAnimalKind.RABBIT to Rabbit::class,
-    PathAnimalKind.LIZARD to Lizard::class,
+    AnimalKind.BIRD to Bird::class,
+    AnimalKind.SQUIRREL to Squirrel::class,
+    AnimalKind.RABBIT to Rabbit::class,
+    AnimalKind.LIZARD to Lizard::class,
 )
 
 class OnlyAnimalTest {
-    private fun createIn(world: World, kind: PathAnimalKind, trees: List<Tree>): PathAnimal =
+    private fun createIn(world: World, kind: AnimalKind, trees: List<Tree>): Animal =
         world.createAnimal(kind, STRIP, Detail.HIGH, trees, NO_GROUND_COVER, FixedRandomiser(MIDDLE_ROLL))
 
     @Test
     fun `creates every kind anywhere, even where it doesn't live`() {
         for (biome in Biome.entries) {
-            for (kind in PathAnimalKind.entries) {
+            for (kind in AnimalKind.entries) {
                 val animal = createIn(ScriptedWorld(biome = biome), kind, listOf(A_TREE))
                 assertEquals("$kind in $biome", ANIMAL_OF_KIND.getValue(kind), animal::class)
             }
@@ -34,7 +34,7 @@ class OnlyAnimalTest {
 
     @Test
     fun `has the only animal asked for in strip after strip`() {
-        for (kind in PathAnimalKind.entries) {
+        for (kind in AnimalKind.entries) {
             val world = GeneratedWorld(ANY_SEED, onlyAnimal = kind)
             for (strip in 0 until STRIPS_WALKED) {
                 val animal = world.spawnAnimal(strip, Detail.LOW, emptyList(), NO_GROUND_COVER)
@@ -45,7 +45,7 @@ class OnlyAnimalTest {
 
     @Test
     fun `gives each strip's animal its own random numbers`() {
-        val world = GeneratedWorld(ANY_SEED, onlyAnimal = PathAnimalKind.RABBIT)
+        val world = GeneratedWorld(ANY_SEED, onlyAnimal = AnimalKind.RABBIT)
         fun metresIntoStrip(strip: Int) =
             world.spawnAnimal(strip, Detail.LOW, emptyList(), NO_GROUND_COVER)!!.waitsAt.z
         assertNotEquals(metresIntoStrip(STRIP), metresIntoStrip(STRIP + 1))

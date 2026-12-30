@@ -18,16 +18,16 @@ private val EVENLY_SPREAD_ROLLS = List(ROLLS) { (it + 0.5) / ROLLS }
 private const val EVEN_CHANCE = 0.5
 
 private val EXPECTED_KINDS = mapOf(
-    Biome.SNOWY_PINES to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.SQUIRREL),
-    Biome.PINE_FOREST to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.SQUIRREL),
-    Biome.BIRCH_WOOD to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.SQUIRREL, PathAnimalKind.RABBIT),
-    Biome.WOODLAND to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.SQUIRREL, PathAnimalKind.RABBIT),
-    Biome.MEADOW to setOf(PathAnimalKind.PATH_BIRD, PathAnimalKind.RABBIT),
-    Biome.SAVANNA to setOf(PathAnimalKind.PATH_BIRD),
-    Biome.DESERT to setOf(PathAnimalKind.LIZARD),
+    Biome.SNOWY_PINES to setOf(AnimalKind.BIRD, AnimalKind.SQUIRREL),
+    Biome.PINE_FOREST to setOf(AnimalKind.BIRD, AnimalKind.SQUIRREL),
+    Biome.BIRCH_WOOD to setOf(AnimalKind.BIRD, AnimalKind.SQUIRREL, AnimalKind.RABBIT),
+    Biome.WOODLAND to setOf(AnimalKind.BIRD, AnimalKind.SQUIRREL, AnimalKind.RABBIT),
+    Biome.MEADOW to setOf(AnimalKind.BIRD, AnimalKind.RABBIT),
+    Biome.SAVANNA to setOf(AnimalKind.BIRD),
+    Biome.DESERT to setOf(AnimalKind.LIZARD),
 )
 
-class PathAnimalKindTest {
+class AnimalKindTest {
     @Test
     fun `gives an animal 1 time in 3, shared equally among the kinds that live in the biome`() {
         for (biome in Biome.entries) {
@@ -42,8 +42,8 @@ class PathAnimalKindTest {
     fun `shares the low rolls among the kinds in the order they're listed, and gives the rest none`() {
         fun kindFor(roll: Double) = chooseAnimalKindFor(Biome.MEADOW, roll, EVEN_CHANCE)
         val eachKindsShare = EVEN_CHANCE / 2
-        assertEquals(PathAnimalKind.PATH_BIRD, kindFor(0.0))
-        assertEquals(PathAnimalKind.RABBIT, kindFor(eachKindsShare))
+        assertEquals(AnimalKind.BIRD, kindFor(0.0))
+        assertEquals(AnimalKind.RABBIT, kindFor(eachKindsShare))
         assertNull(kindFor(EVEN_CHANCE))
     }
 
@@ -53,9 +53,9 @@ class PathAnimalKindTest {
             val here = if (stripAt(distance) == STRIP) Biome.DESERT else Biome.MEADOW
             BiomeBlend(from = here, to = here, progress = 0.0)
         })
-        assertEquals(PathAnimalKind.LIZARD, oneStripOfDesert.chooseAnimalKindFor(STRIP, LOWEST_ROLL))
-        assertEquals(PathAnimalKind.PATH_BIRD, oneStripOfDesert.chooseAnimalKindFor(STRIP - 1, LOWEST_ROLL))
-        assertEquals(PathAnimalKind.PATH_BIRD, oneStripOfDesert.chooseAnimalKindFor(STRIP + 1, LOWEST_ROLL))
+        assertEquals(AnimalKind.LIZARD, oneStripOfDesert.chooseAnimalKindFor(STRIP, LOWEST_ROLL))
+        assertEquals(AnimalKind.BIRD, oneStripOfDesert.chooseAnimalKindFor(STRIP - 1, LOWEST_ROLL))
+        assertEquals(AnimalKind.BIRD, oneStripOfDesert.chooseAnimalKindFor(STRIP + 1, LOWEST_ROLL))
     }
 
     @Test

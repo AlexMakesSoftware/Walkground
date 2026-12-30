@@ -45,7 +45,7 @@ internal fun Randomiser.nextClockOffsetSeconds(mostSeconds: Double = MOST_CLOCK_
 /**
  * An animal that waits near the path until the walker comes close, then leaves. Positions are as in its strip's mesh.
  */
-interface PathAnimal {
+interface Animal {
     val waitsAt: Point
 
     /** In metres along the path. */
@@ -56,24 +56,24 @@ interface PathAnimal {
 }
 
 /** An animal as it is in one frame. */
-class AnimalInView(val strip: Int, val animal: PathAnimal, val moment: AnimalMoment)
+class AnimalInView(val strip: Int, val animal: Animal, val moment: AnimalMoment)
 
 /**
  * The animals in the strips held, and when each one left. With [ignoreWalker] none ever leaves, and they fidget as if
  * the walker were far off.
  */
-class PathAnimals(private val ignoreWalker: Boolean = false) {
-    private class Held(val animal: PathAnimal) {
+class Animals(private val ignoreWalker: Boolean = false) {
+    private class HeldAnimal(val animal: Animal) {
         var seen = false
 
         /** Null while it waits. */
         var leftAt: Double? = null
     }
 
-    private val held = mutableMapOf<Int, Held>()
+    private val held = mutableMapOf<Int, HeldAnimal>()
 
-    fun put(strip: Int, animal: PathAnimal) {
-        held[strip] = Held(animal)
+    fun put(strip: Int, animal: Animal) {
+        held[strip] = HeldAnimal(animal)
     }
 
     fun keepOnly(strips: IntRange) {
@@ -111,7 +111,7 @@ class PathAnimals(private val ignoreWalker: Boolean = false) {
         return inView
     }
 
-    private fun isTooClose(animal: PathAnimal, fromCamera: Point, camera: Camera, view: FieldOfView): Boolean {
+    private fun isTooClose(animal: Animal, fromCamera: Point, camera: Camera, view: FieldOfView): Boolean {
         val metresAhead = fromCamera.z
         if (metresAhead <= animal.leavesWithin) return true
         if (metresAhead > SIDE_CHECK_METRES) return false

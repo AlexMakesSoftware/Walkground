@@ -47,7 +47,7 @@ interface World {
         detail: Detail,
         trees: List<Tree> = treesIn(strip, detail),
         cover: GroundCover = groundCoverIn(strip, detail),
-    ): PathAnimal?
+    ): Animal?
 }
 
 /** The way the path is heading, in radians to the left of straight ahead. */

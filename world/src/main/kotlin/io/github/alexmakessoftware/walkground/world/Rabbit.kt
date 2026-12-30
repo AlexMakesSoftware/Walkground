@@ -64,7 +64,7 @@ class Rabbit internal constructor(
     private val earTwitch: AnimationCycle,
     private val clockOffsetSeconds: Double,
     val shadowColours: ShadowColours,
-) : PathAnimal {
+) : Animal {
     override val waitsAt: Point = dash.waitsAt
 
     override val leavesWithin: Double get() = STARTLE_PROXIMITY_METERS
