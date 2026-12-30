@@ -137,7 +137,7 @@ internal fun Mesh.addLogToMesh(log: FallenLog) {
         addTriangle(near[side], near[next], far[next], LOG_BARK, outwardFrom = middle)
         addTriangle(near[side], far[next], far[side], LOG_BARK, outwardFrom = middle)
         addTriangle(near[side], near[next], nearEnd, LOG_WOOD, outwardFrom = middle)
-        addTriangle(far[side], far[next], farEnd, LOG_WOOD, outwardFrom = middle)
+        addTriangle(far[next], far[side], farEnd, LOG_WOOD, outwardFrom = middle)
     }
 }
 

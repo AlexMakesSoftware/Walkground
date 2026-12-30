@@ -41,10 +41,11 @@ interface World {
     /** Now and then one cluster of mushrooms beside the path, but usually none. */
     fun mushroomsIn(strip: Int): List<Mushroom>
 
-    /** The animal waiting on a strip, usually null. */
+    /** The animal waiting on a strip, usually null. [treePerches] is where a bird can sit on each of its trees. */
     fun spawnAnimal(
         strip: Int,
         detail: Detail,
+        treePerches: Map<Tree, List<TreePerch>>,
         trees: List<Tree> = treesIn(strip, detail),
         cover: GroundCover = groundCoverIn(strip, detail),
     ): Animal?

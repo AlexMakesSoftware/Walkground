@@ -95,6 +95,34 @@ class MeshTest {
     }
 
     @Test
+    fun `gives a face's normal pointing outwards, whichever order its corners were given in`() {
+        val corner = Point(1.0, 0.0, 0.0)
+        val next = Point(0.0, 1.0, 0.0)
+        val last = Point(0.0, 0.0, 1.0)
+        val inside = Point(0.0, 0.0, 0.0)
+        val outwards = Point(1.0, 1.0, 1.0).normalised()
+        for ((b, c) in listOf(next to last, last to next)) {
+            val mesh = Mesh().apply { addTriangle(corner, b, c, TEST_COLOUR, outwardFrom = inside) }
+            val normal = mesh.facesFrom(0).single().normal
+            assertEquals(0.0, sqrt((normal - outwards) dot (normal - outwards)), ROUNDING_METRES)
+        }
+    }
+
+    @Test
+    fun `gives the middle and average extra number of each face from a point on`() {
+        val mesh = Mesh()
+        mesh.addTriangle(Point(0.0, 0.0, 0.0), Point(1.0, 0.0, 0.0), Point(0.0, 0.0, 1.0), TEST_COLOUR)
+        val from = mesh.floatCount
+        val extraByHeight = { corner: Point -> corner.y }
+        mesh.addTriangle(Point(0.0, 3.0, 0.0), Point(3.0, 6.0, 0.0), Point(0.0, 6.0, 3.0), TEST_COLOUR, extraByHeight)
+        val face = mesh.facesFrom(from).single()
+        assertEquals(1.0, face.middle.x, ROUNDING_METRES)
+        assertEquals(5.0, face.middle.y, ROUNDING_METRES)
+        assertEquals(1.0, face.middle.z, ROUNDING_METRES)
+        assertEquals(5.0, face.extra, ROUNDING_METRES)
+    }
+
+    @Test
     fun `is like new once cleared`() {
         val fresh = shape { addCone(Point(1.0, 2.0, 3.0), 0.4, 0.2, 3.0, 6, TEST_COLOUR, it) }
         val used = shape { addBlob(Point(1.0, 2.0, 3.0), 1.0, 1.0, 1.0, TEST_COLOUR, it) }

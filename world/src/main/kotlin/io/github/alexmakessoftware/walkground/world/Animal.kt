@@ -2,10 +2,10 @@ package io.github.alexmakessoftware.walkground.world
 
 import kotlin.math.abs
 
-private const val SIDE_CHECK_METRES = 20.0
+private const val SCREEN_EDGES_CHECKED_WITHIN_METRES = 20.0
 
-/** A plain fraction of the half-width of the view. */
-private const val NEAR_THE_SIDE = 0.9
+/** A plain fraction of the way from the middle of the view to its side or top. */
+private const val NEAR_THE_EDGE = 0.9
 
 internal const val GONE_AFTER_SECONDS = 14.0
 
@@ -50,6 +50,12 @@ interface Animal {
 
     /** In metres along the path. */
     val leavesWithin: Double
+
+    /** In metres ahead: from further off, it doesn't mind being near the edge of the screen. */
+    val screenEdgesCheckedWithin: Double get() = SCREEN_EDGES_CHECKED_WITHIN_METRES
+
+    /** Whether it leaves when near the top of the screen, as well as the sides. */
+    val leavesNearTopOfScreen: Boolean get() = false
 
     /** How long after leaving it's no longer drawn. */
     val goneAfterSeconds: Double get() = GONE_AFTER_SECONDS
@@ -123,8 +129,11 @@ class Animals(private val ignoreWalker: Boolean = false) {
     private fun isTooClose(animal: Animal, fromCamera: Point, camera: Camera, view: FieldOfView): Boolean {
         val metresAhead = fromCamera.z
         if (metresAhead <= animal.leavesWithin) return true
-        if (metresAhead > SIDE_CHECK_METRES) return false
-        val halfWidth = (fromCamera dot camera.forward) * view.tanAcross
-        return abs(fromCamera dot camera.right) > NEAR_THE_SIDE * halfWidth
+        if (metresAhead > animal.screenEdgesCheckedWithin) return false
+        val depth = fromCamera dot camera.forward
+        val nearTheSide = abs(fromCamera dot camera.right) > NEAR_THE_EDGE * depth * view.tanAcross
+        val nearTheTop = animal.leavesNearTopOfScreen &&
+            (fromCamera dot camera.up) > NEAR_THE_EDGE * depth * view.tanUp
+        return nearTheSide || nearTheTop
     }
 }

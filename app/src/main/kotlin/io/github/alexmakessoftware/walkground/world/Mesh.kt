@@ -17,6 +17,9 @@ private val RED_LIGHT = Light(base = 0.36, sky = 0.17, sun = 0.62)
 private val GREEN_LIGHT = Light(base = 0.40, sky = 0.19, sun = 0.54)
 private val BLUE_LIGHT = Light(base = 0.50, sky = 0.21, sun = 0.38)
 
+/** One triangle of a mesh: its [middle], its one-metre [normal], and the average of its corners' extra numbers. */
+class MeshFace(val middle: Point, val normal: Point, val extra: Double)
+
 /**
  * A growable list of coloured triangles, ready for the graphics chip. Each corner is seven numbers: x, y, z, red,
  * green, blue and an extra one, whose meaning depends on what the mesh is for.
@@ -35,13 +38,27 @@ class Mesh {
         floatCount = 0
     }
 
+    /** The triangles from [firstFloat] on. Their normals point outwards. */
+    fun facesFrom(firstFloat: Int): List<MeshFace> =
+        (firstFloat until floatCount step CORNERS_PER_TRIANGLE * FLOATS_PER_CORNER).map { start ->
+            val a = cornerAt(start)
+            val b = cornerAt(start + FLOATS_PER_CORNER)
+            val c = cornerAt(start + 2 * FLOATS_PER_CORNER)
+            val extras = List(CORNERS_PER_TRIANGLE) { storage[start + (it + 1) * FLOATS_PER_CORNER - 1].toDouble() }
+            val middle = (a + b + c) * (1.0 / CORNERS_PER_TRIANGLE)
+            MeshFace(middle, ((b - a) cross (c - a)).normalised(), extras.average())
+        }
+
+    private fun cornerAt(start: Int): Point =
+        Point(storage[start].toDouble(), storage[start + 1].toDouble(), storage[start + 2].toDouble())
+
     /** Removes every triangle with a hidden corner. */
     fun dropTriangles(isHidden: (corner: Point) -> Boolean) {
         val floatsPerTriangle = CORNERS_PER_TRIANGLE * FLOATS_PER_CORNER
         var kept = 0
         for (start in 0 until floatCount step floatsPerTriangle) {
             val hasHiddenCorner = (start until start + floatsPerTriangle step FLOATS_PER_CORNER).any {
-                isHidden(Point(storage[it].toDouble(), storage[it + 1].toDouble(), storage[it + 2].toDouble()))
+                isHidden(cornerAt(it))
             }
             if (hasHiddenCorner) continue
             storage.copyInto(storage, kept, start, start + floatsPerTriangle)
@@ -52,7 +69,8 @@ class Mesh {
 
     /**
      * Adds a triangle, lit by the sun as it goes in. Its face points away from [outwardFrom], or upwards without one.
-     * [softness] lets the light wrap round a little onto faces turned from the sun.
+     * [softness] lets the light wrap round a little onto faces turned from the sun. The corners are stored in the order
+     * that gives an outward normal, which may swap [b] and [c].
      */
     fun addTriangle(
         a: Point,
@@ -71,7 +89,8 @@ class Mesh {
                 (normal.y * ((a.y + b.y + c.y) / CORNERS_PER_TRIANGLE - outwardFrom.y)) +
                 (normal.z * ((a.z + b.z + c.z) / CORNERS_PER_TRIANGLE - outwardFrom.z))
         }
-        if (outwardness < 0) normal = normal * -1.0
+        val facesInwards = outwardness < 0
+        if (facesInwards) normal = normal * -1.0
         val sunShare = max(0.0, ((normal dot SUN) + softness) / (1 + softness))
         val skyShare = 0.5 + 0.5 * normal.y
         val red = (colour.red * RED_LIGHT.on(skyShare, sunShare)).toFloat()
@@ -79,8 +98,9 @@ class Mesh {
         val blue = (colour.blue * BLUE_LIGHT.on(skyShare, sunShare)).toFloat()
         makeRoomForATriangle()
         add(a, red, green, blue, extra(a))
-        add(b, red, green, blue, extra(b))
-        add(c, red, green, blue, extra(c))
+        val (second, third) = if (facesInwards) c to b else b to c
+        add(second, red, green, blue, extra(second))
+        add(third, red, green, blue, extra(third))
     }
 
     private fun makeRoomForATriangle() {

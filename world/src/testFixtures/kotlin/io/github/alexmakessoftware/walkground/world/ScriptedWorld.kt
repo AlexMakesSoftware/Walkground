@@ -47,5 +47,11 @@ class ScriptedWorld(
 
     override fun mushroomsIn(strip: Int): List<Mushroom> = mushrooms
 
-    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): Animal? = animal
+    override fun spawnAnimal(
+        strip: Int,
+        detail: Detail,
+        treePerches: Map<Tree, List<TreePerch>>,
+        trees: List<Tree>,
+        cover: GroundCover,
+    ): Animal? = animal
 }

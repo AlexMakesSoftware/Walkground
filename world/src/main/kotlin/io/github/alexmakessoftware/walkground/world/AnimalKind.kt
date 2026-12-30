@@ -34,11 +34,12 @@ internal fun World.createAnimal(
     kind: AnimalKind,
     strip: Int,
     detail: Detail,
+    treePerches: Map<Tree, List<TreePerch>>,
     trees: List<Tree>,
     cover: GroundCover,
     random: Randomiser,
 ): Animal = when (kind) {
-    AnimalKind.BIRD -> createBird(strip, cover, random)
+    AnimalKind.BIRD -> createBird(strip, trees, treePerches, cover, random)
     AnimalKind.SQUIRREL -> createSquirrel(strip, detail, trees, cover, random)
     AnimalKind.RABBIT -> createRabbit(strip, detail, trees, random)
     AnimalKind.LIZARD -> createLizard(strip, detail, trees, random)

@@ -27,19 +27,23 @@ private const val PATH_SPECKLE = 0.3
 private const val LEAST_VERGE_GRASS = 0.5
 private const val VERGE_GRASS_RANGE = 0.4
 
-/** Adds one strip of ground and everything growing or lying on it, but not its animal. */
+/**
+ * Adds one strip of ground and everything growing or lying on it, but not its animal. Returns where a bird can sit on
+ * each of its trees.
+ */
 internal fun World.buildStrip(
     strip: Int,
     detail: Detail,
     into: Mesh,
     trees: List<Tree> = treesIn(strip, detail),
     cover: GroundCover = groundCoverIn(strip, detail),
-) {
+): Map<Tree, List<TreePerch>> {
     val shading = treesIn(strip - 1, detail) + trees + treesIn(strip + 1, detail)
     addGround(strip, shading, into)
-    for (tree in trees) addTree(tree, strip * STRIP_METRES, into)
+    val treePerches = trees.associateWith { addTree(it, strip * STRIP_METRES, into) }
     into.addGroundCoverToMesh(cover)
     mushroomsIn(strip).forEach(into::addMushroomToMesh)
+    return treePerches
 }
 
 private fun World.addGround(strip: Int, shading: List<Tree>, into: Mesh) {

@@ -9,8 +9,6 @@ private const val WINGTIP_LAG = 1.0
 private const val WINGTIP_EXTRA_REACH = 0.55
 private const val WINGTIP_SHADE = 0.85
 
-private const val LENGTH_METRES = 0.4
-
 /** The robin's length in the units its shape is given in below. */
 private const val SHAPE_LENGTH = 0.295
 
@@ -69,11 +67,17 @@ private const val JOINT_FRONT_FORWARD = 0.065
 private const val JOINT_BACK_FORWARD = -0.04
 private const val WINGTIP_FORWARD = -0.015
 
-internal fun Mesh.addBirdToMesh(bird: Bird, pose: BirdPose) = BirdShape(this, bird.plumage, pose).add()
+internal fun Mesh.addBirdToMesh(bird: Bird, pose: BirdPose) =
+    BirdShape(this, bird.plumage, bird.perchKind.lengthMetres, pose).add()
 
 /** One bird's triangles, in the pose given. */
-private class BirdShape(private val mesh: Mesh, private val plumage: Plumage, private val pose: BirdPose) {
-    private val scale = LENGTH_METRES / SHAPE_LENGTH
+private class BirdShape(
+    private val mesh: Mesh,
+    private val plumage: Plumage,
+    lengthMetres: Double,
+    private val pose: BirdPose,
+) {
+    private val scale = lengthMetres / SHAPE_LENGTH
     private val headingSine = sin(pose.heading)
     private val headingCosine = cos(pose.heading)
     private val pitchSine = sin(pose.pitch)
@@ -177,5 +181,5 @@ private class BirdShape(private val mesh: Mesh, private val plumage: Plumage, pr
     private fun point(corner: Corner, side: Int = 1): Point = point(corner.forward, side * corner.out, corner.up)
 
     private fun addTriangle(a: Point, b: Point, c: Point, colour: Colour, outwardFrom: Point? = null) =
-        mesh.addTriangle(a, b, c, colour, outwardFrom = outwardFrom)
+        mesh.addTriangle(a, b, c, colour, { pose.sway }, outwardFrom)
 }

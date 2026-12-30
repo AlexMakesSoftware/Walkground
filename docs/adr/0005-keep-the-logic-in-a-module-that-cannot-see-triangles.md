@@ -19,7 +19,10 @@ What sits on the border:
 
 - **The camera, colours and points** belong to `:world`.
 - **The ground's corners and flat faces** belong to `:world`, because animals must stand on the ground as it's drawn. The app only colours them.
-- **A size that the logic needs belongs to the logic,** and the shapes use it. Trunk and log radii work this way. The height of a treetop should too, when birds need to perch there (ticket 20): work it out in `:world` from the tree's kind, size and seed, and have the shape code build to it.
+- **A size that the logic needs belongs to the logic,** and the shapes use it. Trunk and log radii work this way.
+- **Where a bird can perch in a tree is the exception:** the shape code notes the perches as it makes the tree's
+  triangles, and passes them to the logic as plain points (ticket 20). Working them out in `:world` would have meant
+  moving most of the tree shapes there.
 
 ## Options not taken
 

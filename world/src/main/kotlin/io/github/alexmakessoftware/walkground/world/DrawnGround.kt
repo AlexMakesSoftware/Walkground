@@ -97,9 +97,9 @@ private fun trianglesOfCell(
 ): List<GroundTriangle> =
     // The diagonals alternate. The remainder is -1 for some negative rows.
     if ((row + column) % 2 != 0) {
-        listOf(GroundTriangle(a, b, d), GroundTriangle(b, e, d))
+        listOf(GroundTriangle(a, d, b), GroundTriangle(b, d, e))
     } else {
-        listOf(GroundTriangle(a, b, e), GroundTriangle(a, e, d))
+        listOf(GroundTriangle(a, e, b), GroundTriangle(a, d, e))
     }
 
 /** The height at [x] and [z] of the flat triangle given, or null outside it. */

@@ -2,6 +2,7 @@ package io.github.alexmakessoftware.walkground.world
 
 import kotlin.math.tan
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -32,6 +33,18 @@ private const val ABOUT_TO_LEAVE_METRES = 0.0
 private const val WAITING = 0.0
 private const val HALF_WAY_TO_A_FULL_RUN = 0.5
 private const val AT_A_FULL_RUN = 1.0
+
+private const val EYE_HEIGHT = 1.75
+private const val LOW_BIRD_LEAVES_WITHIN = 10.0
+private const val TREE_BIRD_LEAVES_WITHIN = 18.0
+private const val TREE_BIRD_EDGES_CHECKED_WITHIN = 30.0
+
+/** Shares of the way from the middle of the screen to its edge, either side of where it counts as near. */
+private const val NOT_QUITE_NEAR_THE_EDGE = 0.89
+private const val NEAR_THE_EDGE = 0.91
+
+private fun birdAt(at: Point, perchKind: PerchKind) =
+    Bird(at, facing = 0.0, Plumage.ROBIN, flightHeading = 0.0, climb = 0.0, perchKind = perchKind)
 
 class AnimalTest {
     private val animals = Animals()
@@ -163,6 +176,58 @@ class AnimalTest {
         putAnimal(x = 0.89 * 18.0 * tan(0.5))
         val view = FieldOfView(tanAcross = tan(0.5), tanUp = 1.0)
         assertNull(seenFrom(18.0, view = view).single().moment.secondsSinceLeaving)
+    }
+
+    /** Whether a bird at [x] and [y] has left when it's first seen from far off and then from [ahead] metres. */
+    private fun hasLeft(
+        ahead: Double,
+        x: Double = 0.0,
+        y: Double = EYE_HEIGHT,
+        view: FieldOfView = WIDE,
+        perchKind: PerchKind = PerchKind.TREE,
+    ): Boolean {
+        val animals = Animals()
+        animals.put(STRIP, birdAt(Point(x, y, 4.0), perchKind))
+        seenFrom(100.0, view = view, animals = animals)
+        return seenFrom(ahead, view = view, animals = animals).single().moment.secondsSinceLeaving != null
+    }
+
+    @Test
+    fun `leaves a tree from further off than it leaves the ground`() {
+        assertTrue(hasLeft(TREE_BIRD_LEAVES_WITHIN))
+        assertFalse(hasLeft(TREE_BIRD_LEAVES_WITHIN + 0.1))
+        assertTrue(hasLeft(LOW_BIRD_LEAVES_WITHIN, perchKind = PerchKind.LOW))
+        assertFalse(hasLeft(LOW_BIRD_LEAVES_WITHIN + 0.1, perchKind = PerchKind.LOW))
+    }
+
+    @Test
+    fun `leaves a tree sooner near the side of the screen, from further off than a low bird checks`() {
+        val ahead = TREE_BIRD_EDGES_CHECKED_WITHIN - 1
+        val x = NEAR_THE_EDGE * ahead * NARROW.tanAcross
+        assertTrue(hasLeft(ahead, x = x, view = NARROW))
+        assertFalse(hasLeft(ahead, x = x, view = NARROW, perchKind = PerchKind.LOW))
+    }
+
+    @Test
+    fun `leaves a tree sooner near the top of the screen`() {
+        val ahead = TREE_BIRD_EDGES_CHECKED_WITHIN - 1
+        fun heightAt(share: Double) = EYE_HEIGHT + share * ahead * WIDE.tanUp
+        assertTrue(hasLeft(ahead, y = heightAt(NEAR_THE_EDGE)))
+        assertFalse(hasLeft(ahead, y = heightAt(NOT_QUITE_NEAR_THE_EDGE)))
+    }
+
+    @Test
+    fun `does not mind the edges of the screen from beyond where a tree bird checks them`() {
+        val ahead = TREE_BIRD_EDGES_CHECKED_WITHIN + 1
+        assertFalse(hasLeft(ahead, x = ahead, view = NARROW))
+        assertFalse(hasLeft(ahead, y = ahead))
+    }
+
+    @Test
+    fun `stays near the top of the screen, if it doesn't mind that`() {
+        animals.put(STRIP, StillAnimal(Point(0.0, 15.0, 4.0)))
+        seenFrom(40.0)
+        assertNull(seenFrom(15.0).single().moment.secondsSinceLeaving)
     }
 
     @Test

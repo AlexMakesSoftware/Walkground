@@ -41,8 +41,8 @@ class StripBuilder(private val world: World) {
             mesh.clear()
             val trees = world.treesIn(strip, detail)
             val cover = world.groundCoverIn(strip, detail)
-            world.buildStrip(strip, detail, mesh, trees, cover)
-            val animal = world.spawnAnimal(strip, detail, trees, cover)
+            val treePerches = world.buildStrip(strip, detail, mesh, trees, cover)
+            val animal = world.spawnAnimal(strip, detail, treePerches, trees, cover)
             builtStrip = BuiltStrip(strip, detail, mesh, animal)
         }
     }

@@ -32,6 +32,13 @@ private val SOMEWHERE_OFF_THE_GROUND = Point(x = 1.0, y = 2.0, z = 3.0)
 /** Long enough to be at full speed, and facing the way it's going. */
 private const val WELL_UNDER_WAY_SECONDS = 5.0
 
+private const val FURTHEST_TRUNK_METRES = 7.0
+private const val NEAR_TRUNK_METRES = 4.0
+private const val TREE_METRES_INTO_STRIP = 8.0
+private const val ALWAYS_A_TREE = 1.0
+private const val PERCH_SWAY = 0.6
+private const val SWAY_FADES_SECONDS = 0.5
+
 /** Only allows for rounding in the sums. */
 private const val EXACTLY = 1e-6
 
@@ -39,8 +46,12 @@ private const val EXACTLY = 1e-6
 private const val ALMOST_EXACTLY = 0.001
 
 /**
- * A bird waits near the path: on the strip's fallen log if it has one, and otherwise on the ground. When the
- * walker comes near, it flies off across the path and away. The whole flight is settled before it leaves.
+ * A bird waits near the path: in a tree if there's a suitable one and the roll says so, otherwise on the strip's fallen
+ * log if it has one, and otherwise on the ground. When the walker comes near, it flies off across the path and away.
+ * The whole flight is settled before it leaves.
+ *
+ * A tree is suitable if it isn't a cactus, its trunk is near the path, and it has at least one perch, which is a place
+ * on it where a bird can sit. A perch's sway is how much its leaves move in the wind.
  *
  * The world is built in strips, each a short length of the walk, and has a biome, which is a kind of landscape. A
  * bird's position is measured in metres: x to the left of straight ahead, y upwards, and z along the walk from the
@@ -52,10 +63,26 @@ private const val ALMOST_EXACTLY = 0.001
 class BirdTest {
     private val straightPath = ScriptedWorld()
 
-    private fun World.birdOnTheGround(roll: Double) = createBird(STRIP, NO_GROUND_COVER, FixedRandomiser(roll))
+    private fun World.birdOnTheGround(roll: Double) = createBird(STRIP, emptyList(), emptyMap(), NO_GROUND_COVER, FixedRandomiser(roll))
 
     private fun World.birdOn(log: FallenLog, roll: Double = MIDDLE_ROLL) =
-        createBird(STRIP, NO_GROUND_COVER.copy(log = log), FixedRandomiser(roll))
+        createBird(STRIP, emptyList(), emptyMap(), NO_GROUND_COVER.copy(log = log), FixedRandomiser(roll))
+
+    private fun treeAt(metresLeft: Double, kind: TreeKind = TreeKind.BROADLEAF): Tree {
+        val foot = Point(metresLeft, 0.0, STRIP_STARTS_AT_METRES + TREE_METRES_INTO_STRIP)
+        return Tree(kind, Biome.WOODLAND, foot, size = 1.0, seed = 0)
+    }
+
+    private fun perchAt(height: Double, x: Double = NEAR_TRUNK_METRES) =
+        TreePerch(Point(x, height, TREE_METRES_INTO_STRIP), PERCH_SWAY)
+
+    private fun World.birdAmong(
+        perches: Map<Tree, List<TreePerch>>,
+        roll: Double = LOWEST_ROLL,
+        treeChance: Double = ALWAYS_A_TREE,
+    ) = createBird(STRIP, perches.keys.toList(), perches, NO_GROUND_COVER, FixedRandomiser(roll), treeChance)
+
+    private fun birdInATree() = straightPath.birdAmong(mapOf(treeAt(NEAR_TRUNK_METRES) to listOf(perchAt(3.0))))
 
     /** So short that a bird can only be in one place on it. */
     private fun stumpAt(x: Double) = FallenLog(
@@ -218,6 +245,91 @@ class BirdTest {
             val headingOnBend = flightHeadingIn(pathThatBends, metresLeftOfPath)
             assertEquals(headingOnStraightPath + bendRadians, headingOnBend, EXACTLY)
         }
+    }
+
+    @Test
+    fun `goes in a tree for half of the rolls, when there's a suitable one`() {
+        val perches = mapOf(treeAt(NEAR_TRUNK_METRES) to listOf(perchAt(3.0)))
+        val rolls = 10
+        val inTrees = List(rolls) { (it + 0.5) / rolls }.count {
+            val random = FixedRandomiser(it)
+            val bird = straightPath.createBird(STRIP, perches.keys.toList(), perches, NO_GROUND_COVER, random)
+            bird.perchKind == PerchKind.TREE
+        }
+        assertEquals(rolls / 2, inTrees)
+    }
+
+    @Test
+    fun `sits on the perch in a tree, on either side of the path`() {
+        for (side in listOf(-1, 1)) {
+            val perch = perchAt(3.0, side * NEAR_TRUNK_METRES)
+            val bird = straightPath.birdAmong(mapOf(treeAt(side * NEAR_TRUNK_METRES) to listOf(perch)))
+            assertEquals(PerchKind.TREE, bird.perchKind)
+            assertEquals(perch.at, bird.waitsAt)
+            assertTrue("flies across", bird.poseAfter(WELL_UNDER_WAY_SECONDS).at.x * side < 0)
+        }
+    }
+
+    @Test
+    fun `waits low when no tree is suitable`() {
+        val perches = listOf(perchAt(3.0))
+        val justTooFar = FURTHEST_TRUNK_METRES + 0.1
+        val unsuitable = mapOf(
+            "no trees" to emptyMap(),
+            "only cacti" to mapOf(treeAt(NEAR_TRUNK_METRES, TreeKind.CACTUS) to perches),
+            "only trunks too far out" to mapOf(treeAt(justTooFar) to perches, treeAt(-justTooFar) to perches),
+            "only trees with no perches" to mapOf(treeAt(NEAR_TRUNK_METRES) to emptyList()),
+        )
+        for ((why, trees) in unsuitable) {
+            assertEquals(why, PerchKind.LOW, straightPath.birdAmong(trees).perchKind)
+        }
+    }
+
+    @Test
+    fun `measures how far out a trunk is from where the path is beside that tree`() {
+        val metresLeftPerMetreAhead = 0.5
+        val world = ScriptedWorld(
+            pathCentres = { distance -> metresLeftPerMetreAhead * (distance - STRIP_STARTS_AT_METRES) },
+        )
+        val pathAtTree = metresLeftPerMetreAhead * TREE_METRES_INTO_STRIP
+        fun kindBy(metresLeftOfPath: Double) =
+            world.birdAmong(mapOf(treeAt(pathAtTree + metresLeftOfPath) to listOf(perchAt(3.0)))).perchKind
+        assertEquals(PerchKind.TREE, kindBy(FURTHEST_TRUNK_METRES - 0.1))
+        assertEquals(PerchKind.LOW, kindBy(FURTHEST_TRUNK_METRES + 0.1))
+    }
+
+    @Test
+    fun `can pick any suitable tree`() {
+        val first = perchAt(3.0)
+        val second = perchAt(4.0, -NEAR_TRUNK_METRES)
+        val trees = mapOf(treeAt(NEAR_TRUNK_METRES) to listOf(first), treeAt(-NEAR_TRUNK_METRES) to listOf(second))
+        val picked = listOf(0.25, 0.75).map { straightPath.birdAmong(trees, it).waitsAt }
+        assertEquals(listOf(first.at, second.at), picked)
+    }
+
+    @Test
+    fun `can pick any perch in a tree`() {
+        val perches = listOf(perchAt(3.0), perchAt(4.0))
+        val trees = mapOf(treeAt(NEAR_TRUNK_METRES) to perches)
+        val picked = listOf(0.25, 0.75).map { straightPath.birdAmong(trees, it).waitsAt }
+        assertEquals(perches.map { it.at }, picked)
+    }
+
+    @Test
+    fun `climbs less steeply from a tree than from the ground`() {
+        val fromTree = oneSecondOfFlight(birdInATree()).climbRadians
+        val fromGround = oneSecondOfFlight(straightPath.birdOnTheGround(LOWEST_ROLL)).climbRadians
+        assertTrue("$fromTree from a tree, $fromGround from the ground", fromTree < fromGround)
+        assertTrue("still climbs", fromTree > 0)
+    }
+
+    @Test
+    fun `sways with its perch until it's under way`() {
+        val bird = birdInATree()
+        assertEquals(PERCH_SWAY, bird.perchedPose().sway, EXACTLY)
+        assertEquals(PERCH_SWAY, bird.poseAfter(secondsSinceLeaving = 0.0).sway, EXACTLY)
+        assertEquals(PERCH_SWAY / 2, bird.poseAfter(SWAY_FADES_SECONDS / 2).sway, EXACTLY)
+        assertEquals(0.0, bird.poseAfter(SWAY_FADES_SECONDS).sway, EXACTLY)
     }
 
     @Test

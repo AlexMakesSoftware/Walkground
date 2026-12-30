@@ -20,7 +20,7 @@ private val ANIMAL_OF_KIND = mapOf(
 
 class OnlyAnimalTest {
     private fun createIn(world: World, kind: AnimalKind, trees: List<Tree>): Animal =
-        world.createAnimal(kind, STRIP, Detail.HIGH, trees, NO_GROUND_COVER, FixedRandomiser(MIDDLE_ROLL))
+        world.createAnimal(kind, STRIP, Detail.HIGH, emptyMap(), trees, NO_GROUND_COVER, FixedRandomiser(MIDDLE_ROLL))
 
     @Test
     fun `creates every kind anywhere, even where it doesn't live`() {
@@ -37,7 +37,7 @@ class OnlyAnimalTest {
         for (kind in AnimalKind.entries) {
             val world = GeneratedWorld(ANY_SEED, onlyAnimal = kind)
             for (strip in 0 until STRIPS_WALKED) {
-                val animal = world.spawnAnimal(strip, Detail.LOW, emptyList(), NO_GROUND_COVER)
+                val animal = world.spawnAnimal(strip, Detail.LOW, emptyMap(), emptyList(), NO_GROUND_COVER)
                 assertEquals("strip $strip", ANIMAL_OF_KIND.getValue(kind), animal?.let { it::class })
             }
         }
@@ -47,7 +47,7 @@ class OnlyAnimalTest {
     fun `gives each strip's animal its own random numbers`() {
         val world = GeneratedWorld(ANY_SEED, onlyAnimal = AnimalKind.RABBIT)
         fun metresIntoStrip(strip: Int) =
-            world.spawnAnimal(strip, Detail.LOW, emptyList(), NO_GROUND_COVER)!!.waitsAt.z
+            world.spawnAnimal(strip, Detail.LOW, emptyMap(), emptyList(), NO_GROUND_COVER)!!.waitsAt.z
         assertNotEquals(metresIntoStrip(STRIP), metresIntoStrip(STRIP + 1))
     }
 
@@ -58,8 +58,8 @@ class OnlyAnimalTest {
         for (strip in 0 until STRIPS_WALKED) {
             val random = world.randomiserFor(strip, RandomStream.ANIMAL)
             val usual = chooseAnimalKindFor(Biome.DESERT, random.nextFraction())
-                ?.let { world.createAnimal(it, strip, Detail.LOW, emptyList(), NO_GROUND_COVER, random) }
-            val animal = world.spawnAnimal(strip, Detail.LOW, emptyList(), NO_GROUND_COVER)
+                ?.let { world.createAnimal(it, strip, Detail.LOW, emptyMap(), emptyList(), NO_GROUND_COVER, random) }
+            val animal = world.spawnAnimal(strip, Detail.LOW, emptyMap(), emptyList(), NO_GROUND_COVER)
             assertEquals("strip $strip", usual?.waitsAt, animal?.waitsAt)
         }
     }

@@ -2,9 +2,16 @@ package io.github.alexmakessoftware.walkground.world
 
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.sign
 import kotlin.math.sin
 
 private const val SINK_METRES = 0.15
+
+/**
+ * A bird can only sit on a face whose one-metre outward normal points up by more than this. It rules out trunks, but
+ * keeps the steep top of a pine.
+ */
+private const val LEAST_PERCH_UPWARDS = 0.15
 private const val FINE_WITHIN_METRES = 14.0
 
 private val PINE_BARK = Colour(0.42f, 0.32f, 0.25f)
@@ -112,8 +119,12 @@ private const val BIRCH_SHADE_RANGE = 0.2
 private const val LOWEST_BIRCH_SWAY = 0.4
 private const val BIRCH_SWAY_STEP = 0.1
 
-/** Adds one tree to the strip that starts [stripStart] metres along the walk. */
-internal fun World.addTree(tree: Tree, stripStart: Double, into: Mesh) {
+/**
+ * Adds one tree to the strip that starts [stripStart] metres along the walk. Returns where a bird can sit on it: the
+ * faces that look upwards and towards the path.
+ */
+internal fun World.addTree(tree: Tree, stripStart: Double, into: Mesh): List<TreePerch> {
+    val firstFloat = into.floatCount
     val random = SeededRandom(tree.seed)
     val foot = Point(tree.position.x, tree.position.y - SINK_METRES, tree.position.z - stripStart)
     val fine = abs(tree.position.x - pathCentre(tree.position.z)) < FINE_WITHIN_METRES
@@ -125,6 +136,10 @@ internal fun World.addTree(tree: Tree, stripStart: Double, into: Mesh) {
         TreeKind.BROADLEAF -> into.addBroadleaf(foot, tree, leaf, fine, random)
         TreeKind.BIRCH -> into.addBirch(foot, tree, leaf, random)
     }
+    val towardsPath = sign(pathCentre(tree.position.z) - tree.position.x)
+    return into.facesFrom(firstFloat)
+        .filter { it.normal.y > LEAST_PERCH_UPWARDS && it.normal.x * towardsPath > 0 }
+        .map { TreePerch(it.middle, it.extra) }
 }
 
 private fun Mesh.addPine(foot: Point, tree: Tree, fine: Boolean, random: SeededRandom) {

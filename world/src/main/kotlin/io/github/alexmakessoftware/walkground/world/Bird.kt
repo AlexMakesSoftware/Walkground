@@ -1,5 +1,6 @@
 package io.github.alexmakessoftware.walkground.world
 
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sign
@@ -12,10 +13,16 @@ private const val MOST_ALONG_LOG = 0.7
 private const val NEAREST_PERCH_METRES = 0.5
 private const val FURTHEST_PERCH_METRES = 3.0
 
-private const val LEAVES_WITHIN_METRES = 10.0
+/** The chance of a bird going in a tree, when its strip has a suitable one. */
+private const val TREE_CHANCE = 0.5
+
+/** From the middle of the path to the trunk. */
+private const val FURTHEST_TRUNK_METRES = 7.0
+
+/** How long after leaving a bird has stopped swaying with the leaves it was on. */
+private const val STOPS_SWAYING_SECONDS = 0.5
 
 private const val FLYING_METRES_PER_SECOND = 6.0
-private const val CLIMB_DEGREES = 32.5
 private const val CLIMB_VARIES_DEGREES = 2.5
 private const val TURN_FROM_AHEAD_DEGREES = 35.0
 private const val TURN_VARIES_DEGREES = 15.0
@@ -48,9 +55,25 @@ enum class Plumage(
     BLACKBIRD(colourOf(0x23211F), colourOf(0x2D2A27), colourOf(0x1B1A18), colourOf(0x23211F), colourOf(0xE8A02C), 1.25),
 }
 
+/** Somewhere on a tree that a bird can sit, positioned as in the strip's mesh. [sway] is the shader's multiplier. */
+class TreePerch(val at: Point, val sway: Double)
+
+/** The kinds of place a bird waits, and what depends on it. */
+enum class PerchKind(
+    val lengthMetres: Double,
+    val leavesWithinMetres: Double,
+    val screenEdgesCheckedWithinMetres: Double,
+    val leavesNearTopOfScreen: Boolean,
+    val climbDegrees: Double,
+) {
+    /** A log or the ground. */
+    LOW(0.4, 10.0, 20.0, false, 32.5),
+    TREE(0.5, 18.0, 30.0, true, 15.0),
+}
+
 /**
  * Where a bird is and how it holds itself. [wingsOpen] is 0 with them folded and 1 with them out. The angles are in
- * radians, and [wingbeat] grows by a whole turn with each beat.
+ * radians, and [wingbeat] grows by a whole turn with each beat. [sway] is how much it moves with the wind.
  */
 data class BirdPose(
     val at: Point,
@@ -58,10 +81,11 @@ data class BirdPose(
     val pitch: Double,
     val wingsOpen: Double,
     val wingbeat: Double,
+    val sway: Double,
 )
 
 /**
- * A bird perched on a log or standing on the ground. Its flight is settled before it leaves. Headings and the climb are
+ * A bird perched in a tree or on a log, or standing on the ground. Its flight is settled before it leaves. Headings and the climb are
  * in radians, a heading of 0 being straight along the walk.
  */
 class Bird(
@@ -72,12 +96,18 @@ class Bird(
     private val climb: Double,
     private val metresPerSecond: Double = FLYING_METRES_PER_SECOND,
     private val wingbeatsPerSecond: Int = WINGBEATS_PER_SECOND,
+    val perchKind: PerchKind = PerchKind.LOW,
+    private val sway: Double = 0.0,
 ) : Animal {
-    override val leavesWithin: Double get() = LEAVES_WITHIN_METRES
+    override val leavesWithin: Double get() = perchKind.leavesWithinMetres
+
+    override val screenEdgesCheckedWithin: Double get() = perchKind.screenEdgesCheckedWithinMetres
+
+    override val leavesNearTopOfScreen: Boolean get() = perchKind.leavesNearTopOfScreen
 
     fun poseAt(moment: AnimalMoment): BirdPose = moment.secondsSinceLeaving?.let(::flyingPose) ?: perchedPose()
 
-    private fun perchedPose() = BirdPose(waitsAt, facing, PERCHED_PITCH, wingsOpen = 0.0, wingbeat = 0.0)
+    private fun perchedPose() = BirdPose(waitsAt, facing, PERCHED_PITCH, wingsOpen = 0.0, wingbeat = 0.0, sway = sway)
 
     private fun flyingPose(seconds: Double): BirdPose {
         val gone = metresCovered(seconds, metresPerSecond, GETS_UP_TO_SPEED_SECONDS)
@@ -90,22 +120,51 @@ class Bird(
             pitch = lerp(PERCHED_PITCH, climb * FLYING_PITCH_SHARE, smoothStep(0.0, TIPS_SECONDS, seconds)),
             wingsOpen = smoothStep(0.0, OPENS_WINGS_SECONDS, seconds),
             wingbeat = seconds * TURN_RADIANS * wingbeatsPerSecond,
+            sway = sway * (1 - smoothStep(0.0, STOPS_SWAYING_SECONDS, seconds)),
         )
     }
 }
 
-internal fun World.createBird(strip: Int, cover: GroundCover, random: Randomiser): Bird {
-    val perch = cover.log?.let { it.topMiddle + it.toFarEnd * nextEitherWay(random, MOST_ALONG_LOG) }
+internal fun World.createBird(
+    strip: Int,
+    trees: List<Tree>,
+    treePerches: Map<Tree, List<TreePerch>>,
+    cover: GroundCover,
+    random: Randomiser,
+    treeChance: Double = TREE_CHANCE,
+): Bird {
+    val treePerch = pickTreePerch(trees, treePerches, random, treeChance)
+    val perchKind = if (treePerch != null) PerchKind.TREE else PerchKind.LOW
+    val perch = treePerch?.at
+        ?: cover.log?.let { it.topMiddle + it.toFarEnd * nextEitherWay(random, MOST_ALONG_LOG) }
         ?: pickGroundPerch(strip, random)
     val facing = random.nextFraction() * TURN_RADIANS
     val plumage = Plumage.entries[(random.nextFraction() * Plumage.entries.size).toInt()]
     val turn = Math.toRadians(TURN_FROM_AHEAD_DEGREES + nextEitherWay(random, TURN_VARIES_DEGREES))
-    val climb = Math.toRadians(CLIMB_DEGREES + nextEitherWay(random, CLIMB_VARIES_DEGREES))
+    val climb = Math.toRadians(perchKind.climbDegrees + nextEitherWay(random, CLIMB_VARIES_DEGREES))
 
     val distance = strip * STRIP_METRES + perch.z
     // Turning against the side it's on takes it across the path.
     val heading = pathDirection(distance) - sign(perch.x - pathCentre(distance)) * turn
-    return Bird(perch, facing, plumage, heading, climb)
+    return Bird(perch, facing, plumage, heading, climb, perchKind = perchKind, sway = treePerch?.sway ?: 0.0)
+}
+
+/** A perch in one of the suitable trees, or null for a bird that waits low. */
+private fun World.pickTreePerch(
+    trees: List<Tree>,
+    treePerches: Map<Tree, List<TreePerch>>,
+    random: Randomiser,
+    treeChance: Double,
+): TreePerch? {
+    val suitable = trees.filter {
+        it.kind != TreeKind.CACTUS &&
+            abs(it.position.x - pathCentre(it.position.z)) <= FURTHEST_TRUNK_METRES &&
+            !treePerches[it].isNullOrEmpty()
+    }
+    // Only rolls when there's a choice to make, so strips without suitable trees keep the birds they had.
+    if (suitable.isEmpty() || random.nextFraction() >= treeChance) return null
+    val perches = treePerches.getValue(suitable[(random.nextFraction() * suitable.size).toInt()])
+    return perches[(random.nextFraction() * perches.size).toInt()]
 }
 
 /** Somewhere on the ground beside the path, as in the strip's mesh. */

@@ -111,10 +111,16 @@ class GeneratedWorld(
 
     override fun mushroomsIn(strip: Int): List<Mushroom> = spawnMushrooms(strip)
 
-    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): Animal? {
+    override fun spawnAnimal(
+        strip: Int,
+        detail: Detail,
+        treePerches: Map<Tree, List<TreePerch>>,
+        trees: List<Tree>,
+        cover: GroundCover,
+    ): Animal? {
         val random = randomiserFor(strip, RandomStream.ANIMAL)
         val kind = onlyAnimal ?: chooseAnimalKindFor(strip, random.nextFraction()) ?: return null
-        return createAnimal(kind, strip, detail, trees, cover, random)
+        return createAnimal(kind, strip, detail, treePerches, trees, cover, random)
     }
 
     private fun reliefAt(distance: Double): Double {
