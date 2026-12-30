@@ -111,14 +111,8 @@ class GeneratedWorld(
 
     override fun mushroomsIn(strip: Int): List<Mushroom> = spawnMushrooms(strip)
 
-    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): PathAnimal? {
-        if (onlyAnimal != null) return createAnimal(onlyAnimal, strip, detail, trees, cover)
-        // The first kind to turn up is the only one.
-        return spawnBird(strip, cover)
-            ?: spawnSquirrel(strip, trees, cover)
-            ?: spawnRabbit(strip, detail, trees)
-            ?: spawnLizard(strip, detail, trees)
-    }
+    override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): PathAnimal? =
+        spawnOnlyOrUsualAnimal(onlyAnimal, strip, detail, trees, cover)
 
     private fun reliefAt(distance: Double): Double {
         val blend = biomesAt(distance)

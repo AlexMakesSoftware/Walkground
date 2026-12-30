@@ -1,6 +1,6 @@
 package io.github.alexmakessoftware.walkground.world
 
-private const val LIZARD_SEED_ROW = 16
+internal const val LIZARD_SEED_ROW = 16
 
 private const val METRES_PER_SECOND = 2.5
 private const val STRIDES_PER_SECOND = 4.5

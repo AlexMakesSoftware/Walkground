@@ -34,3 +34,27 @@ internal fun World.createAnimal(
     PathAnimalKind.RABBIT -> createRabbit(strip, detail, trees, random)
     PathAnimalKind.LIZARD -> createLizard(strip, detail, trees, random)
 }
+
+/** With [onlyAnimal], that kind or nothing. Otherwise usually nothing, and each kind has its chance. */
+internal fun World.spawnOnlyOrUsualAnimal(
+    onlyAnimal: PathAnimalKind?,
+    strip: Int,
+    detail: Detail,
+    trees: List<Tree>,
+    cover: GroundCover,
+    usualRandomiser: (PathAnimalKind) -> Randomiser = { randomiserFor(strip, usualSeedRow(it)) },
+): PathAnimal? {
+    if (onlyAnimal != null) return createAnimal(onlyAnimal, strip, detail, trees, cover)
+    // The first kind to turn up is the only one.
+    return spawnBird(strip, cover, usualRandomiser(PathAnimalKind.PATH_BIRD))
+        ?: spawnSquirrel(strip, trees, cover, usualRandomiser(PathAnimalKind.SQUIRREL))
+        ?: spawnRabbit(strip, detail, trees, usualRandomiser(PathAnimalKind.RABBIT))
+        ?: spawnLizard(strip, detail, trees, usualRandomiser(PathAnimalKind.LIZARD))
+}
+
+private fun usualSeedRow(kind: PathAnimalKind): Int = when (kind) {
+    PathAnimalKind.PATH_BIRD -> BIRD_SEED_ROW
+    PathAnimalKind.SQUIRREL -> SQUIRREL_SEED_ROW
+    PathAnimalKind.RABBIT -> RABBIT_SEED_ROW
+    PathAnimalKind.LIZARD -> LIZARD_SEED_ROW
+}

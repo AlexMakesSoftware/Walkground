@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="diagnostics_heading">Diagnostics</string>
+    <string name="diagnostics_note">To see these, tap Preview wallpaper. Your home screen won\'t change.</string>
     <string name="diagnostics_animals">Animals</string>
     <string name="diagnostics_landscape">Landscape</string>
     <string name="diagnostics_as_normal">As normal</string>

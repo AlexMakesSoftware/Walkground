@@ -5,7 +5,7 @@ import kotlin.math.exp
 import kotlin.math.sign
 import kotlin.math.sin
 
-private const val BIRD_SEED_ROW = 13
+internal const val BIRD_SEED_ROW = 13
 
 /** Of the way from the middle of the log to either end. */
 private const val MOST_ALONG_LOG = 0.7

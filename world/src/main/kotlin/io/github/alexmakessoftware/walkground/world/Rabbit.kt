@@ -1,6 +1,6 @@
 package io.github.alexmakessoftware.walkground.world
 
-private const val RABBIT_SEED_ROW = 15
+internal const val RABBIT_SEED_ROW = 15
 
 private const val METRES_PER_SECOND = 6.0
 private const val BOUNDS_PER_SECOND = 4.5

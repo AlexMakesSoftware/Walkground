@@ -2,7 +2,7 @@ package io.github.alexmakessoftware.walkground.world
 
 import kotlin.math.hypot
 
-private const val SQUIRREL_SEED_ROW = 14
+internal const val SQUIRREL_SEED_ROW = 14
 
 /** How many strips have somewhere to escape to, as a plain fraction. The chance is raised to make up for the rest. */
 private const val SHARE_WITH_AN_ESCAPE = 0.8
