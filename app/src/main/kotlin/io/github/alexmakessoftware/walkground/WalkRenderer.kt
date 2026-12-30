@@ -135,7 +135,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         val detail = chosen.detail
         if (detail != stripDetail) rebuildAt(detail)
         if (walking) moveForward(elapsedSeconds.toDouble().coerceAtMost(LONGEST_FRAME_SECONDS), chosen)
-        uploadFinishedStrip()
+        uploadStripIfReady()
         discardPassedStrips()
         val missingStrip = nearestMissingStrip(distance, strips.keys)
         sceneComplete = missingStrip == null
@@ -173,7 +173,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         openingHaze = (openingHaze - frameSeconds / SECONDS_TO_CLEAR_HAZE).coerceAtLeast(0.0)
     }
 
-    private fun uploadFinishedStrip() {
+    private fun uploadStripIfReady() {
         val built = stripBuilder.takeStripOrNull() ?: return
         if (built.detail == stripDetail) {
             val buffer = spareBuffers.removeFirstOrNull() ?: MeshBuffer()
