@@ -9,6 +9,8 @@ private const val EDGE_TOLERANCE = 1e-5f
 
 private const val STRIP = 3
 private const val STRIP_METRES = 16.0
+private const val TREE_METRES_FROM_PATH = 5.0
+private const val TREE_METRES_INTO_STRIP = STRIP_METRES / 2
 private const val GROUND_TRIANGLES = 8 * 26 * 2
 private const val EDGE_REACH_METRES = 1f
 
@@ -90,8 +92,8 @@ class StripShapeTest {
     @Test
     fun `says where a bird can sit on each of its trees`() {
         fun treeAt(x: Double) =
-            Tree(TreeKind.PINE, Biome.PINE_FOREST, Point(x, 0.0, STRIP * STRIP_METRES + 8.0), size = 1.0, seed = 0)
-        val trees = listOf(treeAt(5.0), treeAt(-5.0))
+            Tree(TreeKind.PINE, Biome.PINE_FOREST, Point(x, 0.0, STRIP * STRIP_METRES + TREE_METRES_INTO_STRIP), size = 1.0, seed = 0)
+        val trees = listOf(treeAt(TREE_METRES_FROM_PATH), treeAt(-TREE_METRES_FROM_PATH))
         val world = ScriptedWorld(trees = trees)
         val perches = world.buildStrip(STRIP, Detail.MEDIUM, Mesh())
         assertEquals(trees.toSet(), perches.keys)

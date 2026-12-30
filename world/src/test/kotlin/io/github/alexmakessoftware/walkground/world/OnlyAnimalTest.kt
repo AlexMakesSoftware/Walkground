@@ -9,6 +9,16 @@ private const val MIDDLE_ROLL = 0.5
 private const val ANY_SEED = 1234
 private const val STRIPS_WALKED = 30
 
+private const val TREE_METRES_FROM_PATH = 4.0
+private const val TREE_METRES_INTO_WALK = STRIP_METRES / 2
+private const val PERCH_HEIGHT_METRES = 3.0
+
+/** The shader's plain multiplier, with no unit. */
+private const val PERCH_SWAY = 0.5
+
+/** The lowest roll there is, so a bird goes in a tree whatever the chance of that, as long as there is one. */
+private const val ROLL_THAT_ALWAYS_PICKS_A_TREE = 0.0
+
 private val A_TREE = Tree(TreeKind.BROADLEAF, Biome.WOODLAND, Point(4.0, 0.0, 8.0), size = 1.0, seed = 0)
 
 private val ANIMAL_OF_KIND = mapOf(
@@ -45,8 +55,9 @@ class OnlyAnimalTest {
 
     @Test
     fun `puts a bird in a tree on one of the perches given`() {
-        val perch = TreePerch(Point(4.0, 3.0, 8.0), sway = 0.5)
-        val treeRoll = FixedRandomiser(0.25)
+        val above = Point(A_TREE.position.x, PERCH_HEIGHT_METRES, A_TREE.position.z)
+        val perch = TreePerch(above, PERCH_SWAY)
+        val treeRoll = FixedRandomiser(ROLL_THAT_ALWAYS_PICKS_A_TREE)
         val bird = ScriptedWorld().createAnimal(
             AnimalKind.BIRD, STRIP, Detail.HIGH, mapOf(A_TREE to listOf(perch)), listOf(A_TREE), NO_GROUND_COVER,
             treeRoll,
@@ -58,10 +69,10 @@ class OnlyAnimalTest {
     @Test
     fun `passes the trees and their perches on to the only animal`() {
         val world = GeneratedWorld(ANY_SEED, onlyAnimal = AnimalKind.BIRD)
-        val metresIntoWalk = 8.0
-        val foot = Point(world.pathCentre(metresIntoWalk) + 4.0, 0.0, metresIntoWalk)
+        val besidePath = world.pathCentre(TREE_METRES_INTO_WALK) + TREE_METRES_FROM_PATH
+        val foot = Point(besidePath, 0.0, TREE_METRES_INTO_WALK)
         val tree = A_TREE.copy(position = foot)
-        val perches = mapOf(tree to listOf(TreePerch(Point(foot.x, 3.0, foot.z), sway = 0.5)))
+        val perches = mapOf(tree to listOf(TreePerch(Point(foot.x, PERCH_HEIGHT_METRES, foot.z), PERCH_SWAY)))
         for (strip in 0 until STRIPS_WALKED) {
             val random = world.randomiserFor(strip, RandomStream.ANIMAL)
             val expected = world.createAnimal(

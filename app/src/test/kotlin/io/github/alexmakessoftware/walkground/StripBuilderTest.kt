@@ -32,6 +32,9 @@ private const val THREAD_NAME = "StripBuilder"
 private const val LONGEST_WAIT_MILLIS = 10_000L
 private const val LONG_ENOUGH_TO_BUILD_MILLIS = 300L
 private const val LONG_WALK_METRES = 1600
+private const val TREE_STRIP = 3
+private const val TREE_METRES_FROM_PATH = 5.0
+private const val TREE_METRES_INTO_STRIP = STRIP_METRES / 2
 
 /** As [world], but notes the perches it was last given for an animal. */
 private class PerchNotingWorld(private val world: World) : World by world {
@@ -124,15 +127,15 @@ class StripBuilderTest {
 
     @Test
     fun `gives its animal the perches on the trees it built`() {
-        val position = Point(5.0, 0.0, 3 * STRIP_METRES + 8.0)
+        val position = Point(TREE_METRES_FROM_PATH, 0.0, TREE_STRIP * STRIP_METRES + TREE_METRES_INTO_STRIP)
         val tree = Tree(TreeKind.PINE, Biome.PINE_FOREST, position, size = 1.0, seed = 0)
         val scripted = ScriptedWorld(trees = listOf(tree))
         val noting = PerchNotingWorld(scripted)
         val builderWithTree = StripBuilder(noting)
         try {
-            builderWithTree.buildIfFree(3, Detail.MEDIUM)
+            builderWithTree.buildIfFree(TREE_STRIP, Detail.MEDIUM)
             waitForStrip(builderWithTree)
-            val built = scripted.buildStrip(3, Detail.MEDIUM, Mesh()).getValue(tree)
+            val built = scripted.buildStrip(TREE_STRIP, Detail.MEDIUM, Mesh()).getValue(tree)
             assertTrue(built.isNotEmpty())
             assertEquals(built.map { it.at }, noting.perchesGiven?.get(tree)?.map { it.at })
         } finally {
