@@ -13,6 +13,11 @@
     <string name="detail_medium">Medium</string>
     <string name="detail_high">High</string>
     <string name="detail_note">More detail may use more battery.</string>
+    <string name="landscapes_label">Landscapes</string>
+    <string name="landscape_forest">Forest</string>
+    <string name="landscape_snow">Snow</string>
+    <string name="landscape_hot_places">Hot places</string>
+    <string name="landscapes_note">Meadows always appear. Changing these starts a new walk.</string>
     <string name="pause_note">The walk pauses while Battery Saver is on, or if the phone becomes very hot.</string>
     <string name="preview_button">Preview wallpaper</string>
     <string name="preview_note">Already using Walkground? Changes show when you go back to your home screen.</string>

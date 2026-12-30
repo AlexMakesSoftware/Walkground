@@ -54,6 +54,17 @@ class SettingsActivity : Activity() {
             saveIfChanged { it.copy(speedChangesOnHills = isOn) }
         }
 
+        findViewById<Switch>(R.id.landscape_forest).setOnCheckedChangeListener { _, isOn ->
+            saveIfChanged { it.copy(biomeSwitches = it.biomeSwitches.copy(forest = isOn)) }
+            findViewById<Switch>(R.id.landscape_snow).isEnabled = isOn
+        }
+        findViewById<Switch>(R.id.landscape_snow).setOnCheckedChangeListener { _, isOn ->
+            saveIfChanged { it.copy(biomeSwitches = it.biomeSwitches.copy(snow = isOn)) }
+        }
+        findViewById<Switch>(R.id.landscape_hot_places).setOnCheckedChangeListener { _, isOn ->
+            saveIfChanged { it.copy(biomeSwitches = it.biomeSwitches.copy(hotPlaces = isOn)) }
+        }
+
         addDiagnosticsSection(findViewById(R.id.preview_section), defaultPreferences())
         findViewById<View>(R.id.preview_button).setOnClickListener { openPreview() }
         if (intent.getBooleanExtra(PREVIEW_MODE_EXTRA, false)) {
@@ -70,6 +81,12 @@ class SettingsActivity : Activity() {
             .check(DETAIL_BUTTONS.entries.first { it.value == settings.detail }.key)
         findViewById<Switch>(R.id.realistic_movement).isChecked = settings.realisticMovement
         findViewById<Switch>(R.id.speed_changes_on_hills).isChecked = settings.speedChangesOnHills
+        findViewById<Switch>(R.id.landscape_forest).isChecked = settings.biomeSwitches.forest
+        findViewById<Switch>(R.id.landscape_snow).apply {
+            isChecked = settings.biomeSwitches.snow
+            isEnabled = settings.biomeSwitches.forest
+        }
+        findViewById<Switch>(R.id.landscape_hot_places).isChecked = settings.biomeSwitches.hotPlaces
     }
 
     /** A switch also reports being set by [onResume], which isn't the user's doing. */

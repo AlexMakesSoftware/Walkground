@@ -103,6 +103,39 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/section_gap"
+            android:text="@string/landscapes_label"
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+        <Switch
+            android:id="@+id/landscape_forest"
+            style="@style/Choice"
+            android:layout_width="match_parent"
+            android:saveEnabled="false"
+            android:text="@string/landscape_forest" />
+
+        <Switch
+            android:id="@+id/landscape_snow"
+            style="@style/Choice"
+            android:layout_width="match_parent"
+            android:saveEnabled="false"
+            android:text="@string/landscape_snow" />
+
+        <Switch
+            android:id="@+id/landscape_hot_places"
+            style="@style/Choice"
+            android:layout_width="match_parent"
+            android:saveEnabled="false"
+            android:text="@string/landscape_hot_places" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/landscapes_note" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_gap"
             android:text="@string/pause_note" />
 
         <LinearLayout

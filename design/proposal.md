@@ -11,10 +11,10 @@ Walkground is an Android live wallpaper that shows a slow walk through a made-up
 |---|---|
 | Look | Low-poly 3D (faceted shapes, flat colours) |
 | First environment | Walk-through only. Side-scrolling and fly-over wait until it's proven |
-| New worlds | A new one each time the wallpaper is applied or restarted. No "New world" button in the app |
+| New worlds | A new one each time the wallpaper is applied or restarted, or a landscape is turned on or off. No "New world" button in the app |
 | Preview | Shows the same style of scene, not the exact world you'll get |
-| Settings | Speed, level of detail, realistic movement and speed changes on hills, shared by all environments |
-| Biomes | Seven, listed in section 2. The walk moves to a new one about every two and a half minutes. No setting to choose them yet |
+| Settings | Speed, level of detail, realistic movement, speed changes on hills and which landscapes appear, shared by all environments |
+| Biomes | Seven, listed in section 2. The walk moves to a new one about every two and a half minutes. Forest, snow and hot places can each be turned off. The meadow is always there |
 | Water | Not yet. Look at it again after the battery test |
 | Paths | Vary along the way: bare earth, worn grass, plain grass |
 | Mountains | More facets than the first version, with patchy snow |
@@ -135,6 +135,7 @@ The prototype draws up to about 58,000 triangles in 24 draw calls (separate inst
 | **Done:** [24. Simplify how the squirrel hides](https://github.com/AlexMakesSoftware/Walkground/issues/24) | The squirrel runs straight for the back of a nearby tree and isn't drawn past the middle of the trunk. This replaces a slow search that can delay the opening. Then animals become twice as common, about one every 5½ minutes |
 | **Done:** [25. Simplify the bird, and let it wait on the ground too](https://github.com/AlexMakesSoftware/Walkground/issues/25) | The bird waits on the strip's log, or on the ground beside the path if there isn't one. About 1 bird in 5 is on a log. Its flight no longer checks for hills, and it has fewer tests |
 | **Done:** [26. Make animals and mushrooms easier to spot](https://github.com/AlexMakesSoftware/Walkground/issues/26) | The animals together, and the mushrooms where they grow, each come about once in 3 strips, or every 40 seconds at the default speed. Mushrooms are half as big again, at 12 to 27 cm tall |
+| **Done:** [22. Choose which kinds of landscape appear](https://github.com/AlexMakesSoftware/Walkground/issues/22) | Switches for forest, snow and hot places. Changing one starts a new walk when the wallpaper is next shown. In the app only, not the prototype |
 | [12. Soak test](https://github.com/AlexMakesSoftware/Walkground/issues/12) | Long runs on the A33, plus restarts, rotation and Android 8.0 |
 | [8. F-Droid release](https://github.com/AlexMakesSoftware/Walkground/issues/8) | Licence files, listing and a build from published source |
 

@@ -12,7 +12,6 @@ data class Diagnostics(
     val landscape: Biome? = null,
     val animalsIgnoreWalker: Boolean = false,
 ) {
-    /** The landscapes the walk may pass through. */
-    val biomes: Set<Biome>
-        get() = landscape?.let(::setOf) ?: animal?.livesIn ?: Biome.entries.toSet()
+    /** The landscapes the walk may pass through: the [usual] ones, unless a landscape or an animal is chosen here. */
+    fun biomesOr(usual: Set<Biome>): Set<Biome> = landscape?.let(::setOf) ?: animal?.livesIn ?: usual
 }
