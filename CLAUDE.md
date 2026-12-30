@@ -22,11 +22,14 @@ Needs a full JDK 17 or later (a JRE has no compiler) and the Android SDK with pl
 `ANDROID_HOME` at the SDK, and `JAVA_HOME` at the JDK if it isn't the default Java. Then, from the repository root:
 
 ```
+./check.sh                     # unit tests and lint: run before every commit
 ./gradlew assembleDebug        # build; the APK lands in app/build/outputs/apk/debug/
 ./gradlew testDebugUnitTest    # unit tests: quick, run them every time
 ./gradlew systemTest           # system tests: slow, run only when asked
 ./gradlew lintDebug            # lint; any warning fails it
 ```
+
+In a fresh clone, run `git config core.hooksPath .githooks` once, so that a push runs `check.sh` first.
 
 These cover both modules:
 

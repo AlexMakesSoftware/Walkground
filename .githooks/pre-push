@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Run the checks before a push, unless it only changes Markdown.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+while read -r _ local_commit _ remote_commit; do
+    [[ $local_commit =~ ^0+$ ]] && continue # deletes a branch
+    if [[ $remote_commit =~ ^0+$ ]]; then
+        already_pushed=$(git merge-base "$local_commit" origin/main)
+    else
+        already_pushed=$remote_commit
+    fi
+    changed=$(git diff --name-only "$already_pushed" "$local_commit")
+    if grep -qv '\.md$' <<<"$changed"; then
+        exec ./check.sh
+    fi
+done
