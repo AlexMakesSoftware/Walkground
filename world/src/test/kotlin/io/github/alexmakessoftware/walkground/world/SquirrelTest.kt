@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,6 +37,9 @@ private const val TURN_IN_THE_OPEN_DEGREES = 70.0
 /** A phone's screen, in pixels. */
 private const val SHORTER_SIDE_PIXELS = 1080
 private const val LONGER_SIDE_PIXELS = 2400
+
+/** Far enough along a run in the open that a tree there is too far from the path to hide behind. */
+private const val PART_WAY_METRES = 9.0
 
 /** Long enough to be at a full run, and facing the way it's going. */
 private const val WELL_UNDER_WAY_SECONDS = 2.0
@@ -285,6 +289,40 @@ class SquirrelTest {
                 assertTrue("roll $roll, ${view.tanAcross} across", leavesTheView)
             }
         }
+    }
+
+    @Test
+    fun `runs another way in the open when a tree in its own strip is in the way`() {
+        val usuallyAt = locationPartWay(squirrelWithNoTree())
+        val trees = listOf(treeAt(usuallyAt))
+        val squirrel = ScriptedWorld()
+            .createSquirrel(STRIP, Detail.HIGH, trees, NO_GROUND_COVER, FixedRandomiser(MIDDLE_ROLL))
+        assertNull(squirrel.tree)
+        assertNotEquals(usuallyAt, locationPartWay(squirrel))
+    }
+
+    @Test
+    fun `runs another way for a tree in the next strip, even one only drawn at its own level of detail`() {
+        // The highest roll puts it at the end of its strip, so part-way along its run it's in the next.
+        val usuallyAt = locationPartWay(squirrelWithNoTree(HIGHEST_ROLL))
+        assertTrue("in the next strip", usuallyAt.z > STRIP_METRES)
+        for (detail in Detail.entries) {
+            val world = ScriptedWorld(trees = listOf(treeAt(usuallyAt)), treesOnlyAt = detail)
+            val squirrel = world
+                .createSquirrel(STRIP, detail, emptyList(), NO_GROUND_COVER, FixedRandomiser(HIGHEST_ROLL))
+            assertNotEquals("$detail", usuallyAt, locationPartWay(squirrel))
+        }
+    }
+
+    private fun locationPartWay(squirrel: Squirrel): Point {
+        val seconds = secondsToRun(PART_WAY_METRES, SQUIRREL_METRES_PER_SECOND)
+        return runningPose(squirrel, seconds).dash.footing.at
+    }
+
+    /** [location] is measured from the start of the squirrel's strip. */
+    private fun treeAt(location: Point): Tree {
+        val fromStartOfWalk = location + Point(0.0, 0.0, STRIP_STARTS_AT_METRES)
+        return Tree(TreeKind.BIRCH, Biome.BIRCH_WOOD, fromStartOfWalk, USUAL_TREE_SIZE, seed = 0)
     }
 
     @Test

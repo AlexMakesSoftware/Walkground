@@ -113,9 +113,7 @@ class GeneratedWorld(
 
     override fun spawnAnimal(strip: Int, detail: Detail, trees: List<Tree>, cover: GroundCover): PathAnimal? {
         val random = randomiserFor(strip, ANIMAL_SEED_ROW)
-        val kind = onlyAnimal
-            ?: chooseAnimalKindFor(biomesAt(strip * STRIP_METRES).mostly, random.nextFraction())
-            ?: return null
+        val kind = onlyAnimal ?: chooseAnimalKindFor(strip, random.nextFraction()) ?: return null
         return createAnimal(kind, strip, detail, trees, cover, random)
     }
 

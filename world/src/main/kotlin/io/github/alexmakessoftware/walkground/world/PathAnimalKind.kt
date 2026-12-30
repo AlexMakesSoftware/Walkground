@@ -28,6 +28,10 @@ internal fun chooseAnimalKindFor(
     return living[(roll / chancePerStrip * living.size).toInt()]
 }
 
+/** As above, for the biome that the start of the [strip] is mostly in. */
+internal fun World.chooseAnimalKindFor(strip: Int, roll: Double): PathAnimalKind? =
+    chooseAnimalKindFor(biomesAt(strip * STRIP_METRES).mostly, roll)
+
 /** An animal of [kind], wherever the strip is. */
 internal fun World.createAnimal(
     kind: PathAnimalKind,

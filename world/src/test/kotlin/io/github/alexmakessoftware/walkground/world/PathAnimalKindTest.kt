@@ -6,6 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val ANIMAL_CHANCE = 1.0 / 3
+private const val STRIP = 3
+private const val LOWEST_ROLL = 0.0
 
 /** Divides into thirds, and then among 1, 2 or 3 kinds, with none left over. */
 private const val ROLLS = 18
@@ -43,6 +45,17 @@ class PathAnimalKindTest {
         assertEquals(PathAnimalKind.PATH_BIRD, kindFor(0.0))
         assertEquals(PathAnimalKind.RABBIT, kindFor(eachKindsShare))
         assertNull(kindFor(EVEN_CHANCE))
+    }
+
+    @Test
+    fun `chooses from the kinds that live where the strip is`() {
+        val oneStripOfDesert = ScriptedWorld(biomes = { distance ->
+            val here = if (stripAt(distance) == STRIP) Biome.DESERT else Biome.MEADOW
+            BiomeBlend(from = here, to = here, progress = 0.0)
+        })
+        assertEquals(PathAnimalKind.LIZARD, oneStripOfDesert.chooseAnimalKindFor(STRIP, LOWEST_ROLL))
+        assertEquals(PathAnimalKind.PATH_BIRD, oneStripOfDesert.chooseAnimalKindFor(STRIP - 1, LOWEST_ROLL))
+        assertEquals(PathAnimalKind.PATH_BIRD, oneStripOfDesert.chooseAnimalKindFor(STRIP + 1, LOWEST_ROLL))
     }
 
     @Test
