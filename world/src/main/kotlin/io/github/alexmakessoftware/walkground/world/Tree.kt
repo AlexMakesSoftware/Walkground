@@ -39,6 +39,10 @@ private const val CACTUS_RADIUS = 0.26
 private const val BROADLEAF_TRUNK_FOOT = 0.33
 private const val BIRCH_TRUNK_FOOT = 0.15
 
+/** Broadleaf and acacia trees spread so far that their trunks stand further from a path. */
+private val TreeKind.isWide: Boolean
+    get() = this == TreeKind.BROADLEAF || this == TreeKind.ACACIA
+
 /** At its foot. */
 val Tree.trunkRadius: Double
     get() = size * when (kind) {
@@ -76,12 +80,27 @@ internal fun World.spawnTrees(
         }
         if (trees.any { hypot(it.position.x - x, it.position.z - distance) < LEAST_TREE_SPACING }) return@repeat
         val kind = kindFor(biome, pick, x, distance, groveStrength) ?: return@repeat
-        val wide = kind == TreeKind.BROADLEAF || kind == TreeKind.ACACIA
-        if (wide && abs(offset) < LEAST_WIDE_TRUNK_OFFSET) return@repeat
+        if (kind.isWide && abs(offset) < LEAST_WIDE_TRUNK_OFFSET) return@repeat
         val position = Point(x, groundHeight(offset, distance), distance)
         trees.add(Tree(kind, biome, position, size, shapeSeed))
     }
     return trees
+}
+
+/** The strip's trees that aren't too near its side path. */
+@JvmName("clearTreesOfSidePath")
+internal fun World.clearOfSidePath(
+    strip: Int,
+    trees: List<Tree>,
+    leastTrunkOffset: Double = LEAST_TRUNK_OFFSET,
+    leastWideTrunkOffset: Double = LEAST_WIDE_TRUNK_OFFSET,
+): List<Tree> {
+    val sidePath = sidePathIn(strip) ?: return trees
+    // A tree's z is the distance walked, not measured from its strip.
+    return trees.filter {
+        val least = if (it.kind.isWide) leastWideTrunkOffset else leastTrunkOffset
+        isClearOf(sidePath, it.position, stripStart = 0.0, leastMetres = least)
+    }
 }
 
 /** The [roll] raises the cut-off by up to [clearingRange], so that clearings have ragged edges. */

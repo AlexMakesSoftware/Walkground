@@ -6,4 +6,5 @@
     <string name="diagnostics_landscape">Landscape</string>
     <string name="diagnostics_as_normal">As normal</string>
     <string name="diagnostics_ignore_walker">Animals ignore the walker</string>
+    <string name="diagnostics_side_paths_often">Side paths often</string>
 </resources>

@@ -35,6 +35,10 @@ class GroundCorner(val offset: Double, val distance: Double, val point: Point)
 /** One flat, three-cornered piece of the ground as drawn. */
 data class GroundTriangle(val first: GroundCorner, val second: GroundCorner, val third: GroundCorner)
 
+/** Where the two halves of the ground meet: a side path starts and ends at one of these. */
+internal fun World.middleCornerAtStartOf(strip: Int): GroundCorner =
+    groundCorner(strip * ROWS_PER_STRIP, COLUMN_OFFSETS.size / 2, strip * STRIP_METRES)
+
 private fun World.groundCorner(row: Int, column: Int, stripStart: Double): GroundCorner {
     val jitter = if (abs(COLUMN_OFFSETS[column]) < NEAR_PATH_METRES) NEAR_PATH_JITTER else JITTER
     val width = if (column == 0) FIRST_COLUMN_WIDTH else COLUMN_OFFSETS[column] - COLUMN_OFFSETS[column - 1]

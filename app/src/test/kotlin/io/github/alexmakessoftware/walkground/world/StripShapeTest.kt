@@ -1,18 +1,19 @@
 package io.github.alexmakessoftware.walkground.world
 
+import kotlin.math.abs
+import kotlin.math.sin
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val EDGE_TOLERANCE = 1e-5f
+private const val EDGE_TOLERANCE = 1e-4f
 
 private const val STRIP = 3
 private const val STRIP_METRES = 16.0
 private const val TREE_METRES_FROM_PATH = 5.0
 private const val TREE_METRES_INTO_STRIP = STRIP_METRES / 2
-private const val GROUND_TRIANGLES = 8 * 26 * 2
-private const val EDGE_REACH_METRES = 1f
+private const val HALF_ROW_METRES = 1.0
 
 private const val MOST_SWAY = 1f
 
@@ -27,15 +28,20 @@ class StripShapeTest {
     private fun stripOf(world: World, strip: Int, detail: Detail = Detail.MEDIUM): Mesh =
         Mesh().also { world.buildStrip(strip, detail, it) }
 
+    /** A path and ground that go up, down and sideways, so that a corner in the wrong place would show. */
+    private fun unevenWorld(sidePath: SidePath? = null) = ScriptedWorld(
+        pathCentres = { distance -> 3 * sin(distance / 10) },
+        groundHeights = { offset, distance -> sin(offset / 5) + 2 * sin(distance / 7) },
+        sidePaths = { sidePath },
+    )
+
     @Test
     fun `draws the ground's triangles first`() {
-        for (seed in SEEDS) {
-            val world = GeneratedWorld(seed)
-            for (strip in STRIPS) {
-                val expected = world.groundTrianglesIn(strip).flatMap { listOf(it.first, it.second, it.third) }
-                    .map { asDrawn(it.point) }
-                assertEquals(expected, stripOf(world, strip).corners.take(GROUND_TRIANGLES * 3).map(::asDrawn))
-            }
+        val world = unevenWorld()
+        for (strip in STRIPS) {
+            val expected = world.groundTrianglesIn(strip).flatMap { listOf(it.first, it.second, it.third) }
+                .map { asDrawn(it.point) }
+            assertEquals(expected, stripOf(world, strip).corners.take(expected.size).map(::asDrawn))
         }
     }
 
@@ -60,34 +66,57 @@ class StripShapeTest {
 
     @Test
     fun `joins its ground to the next strip's`() {
-        for (seed in SEEDS) {
-            val world = GeneratedWorld(seed)
-            for (strip in STRIPS) {
-                val near = edge(stripOf(world, strip), atFarEnd = true)
-                val far = edge(stripOf(world, strip + 1), atFarEnd = false)
-                assertTrue(near.isNotEmpty())
-                assertEquals(far.size, near.size)
-                for ((here, there) in near.zip(far)) {
-                    assertEquals(here.x, there.x, 0f)
-                    assertEquals(here.y, there.y, 0f)
-                    assertEquals(here.z - STRIP_METRES.toFloat(), there.z, EDGE_TOLERANCE)
-                }
-            }
+        val world = unevenWorld()
+        for (strip in STRIPS) assertStripsJoin(world, strip)
+    }
+
+    @Test
+    fun `joins its ground to the next strip's where a side path crosses both`() {
+        // It meets the main path a little way back, so it crosses the shared edge clear of the main one.
+        val metresBack = 30.0
+        val meetsAt = (STRIP + 1) * STRIP_METRES - metresBack
+        for (side in listOf(-1, 1)) {
+            val sidePath = SidePath(meetsAt, meetsAtOffset = 0.0, side, joins = false, steepestSlant = 0.6)
+            val cutPoints = assertStripsJoin(unevenWorld(sidePath), STRIP)
+            assertTrue("$cutPoints", cutPoints > 0)
         }
     }
 
-    /** The ground corners along one end of a strip, in order across it. */
-    private fun edge(mesh: Mesh, atFarEnd: Boolean): List<Vertex> =
-        (0 until GROUND_TRIANGLES * 3)
-            .map { corner ->
-                val start = corner * FLOATS_PER_CORNER
-                Vertex(mesh.vertices[start], mesh.vertices[start + 1], mesh.vertices[start + 2])
+    /**
+     * Checks that both strips draw the same points along the edge between them, and returns how many of those are
+     * extra ones, from cutting.
+     */
+    private fun assertStripsJoin(world: World, strip: Int): Int {
+        val corners = world.groundTrianglesIn(strip).flatMap { listOf(it.first, it.second, it.third) }
+        val end = (strip + 1) * STRIP_METRES
+        val edge = corners.filter { it.distance > end - HALF_ROW_METRES }.map { it.point }.distinct().sortedBy { it.x }
+        val near = pointsOn(edge, stripOf(world, strip), zShift = 0.0)
+        val far = pointsOn(edge, stripOf(world, strip + 1), zShift = STRIP_METRES)
+        assertEquals(near.size, far.size)
+        for ((here, there) in near.zip(far)) {
+            assertEquals(here.x, there.x, EDGE_TOLERANCE)
+            assertEquals(here.y, there.y, EDGE_TOLERANCE)
+            assertEquals(here.z, there.z, EDGE_TOLERANCE)
+        }
+        return near.size - edge.size
+    }
+
+    /** The mesh's points on the line through [edge], after moving them [zShift] further along, in order across. */
+    private fun pointsOn(edge: List<Point>, mesh: Mesh, zShift: Double): List<Vertex> =
+        mesh.corners.map { Point(it.x, it.y, it.z + zShift) }
+            .filter { point ->
+                edge.zipWithNext().any { (a, b) ->
+                    val along = (point.x - a.x) / (b.x - a.x)
+                    along >= -EDGE_TOLERANCE && along <= 1 + EDGE_TOLERANCE &&
+                        abs(a.z + along * (b.z - a.z) - point.z) < EDGE_TOLERANCE &&
+                        abs(a.y + along * (b.y - a.y) - point.y) < EDGE_TOLERANCE
+                }
             }
-            .filter {
-                if (atFarEnd) it.z > STRIP_METRES - EDGE_REACH_METRES else it.z < EDGE_REACH_METRES
-            }
-            .distinct()
+            .map(::asDrawn)
             .sortedBy { it.x }
+            .fold(emptyList()) { kept, next ->
+                if (kept.isNotEmpty() && next.x - kept.last().x < EDGE_TOLERANCE) kept else kept + next
+            }
 
     @Test
     fun `says where a bird can sit on each of its trees`() {

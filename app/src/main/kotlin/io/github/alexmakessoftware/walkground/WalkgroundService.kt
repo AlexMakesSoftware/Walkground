@@ -6,9 +6,13 @@ import android.view.Display
 import android.view.SurfaceHolder
 import io.github.alexmakessoftware.walkground.world.Biome
 import io.github.alexmakessoftware.walkground.world.GeneratedWorld
+import io.github.alexmakessoftware.walkground.world.SIDE_PATH_STRETCH_STRIPS
 import kotlin.random.Random
 
 private const val MAX_FRAMES_PER_SECOND = 30
+
+/** About one side path every 3 minutes, and usually one in sight from the start: for looking at them. */
+private const val OFTEN_SIDE_PATH_STRETCH_STRIPS = 14
 
 /** How many different worlds there are. */
 private const val SEED_COUNT = 1 shl 24
@@ -82,7 +86,12 @@ class WalkgroundService : WallpaperService() {
             val biomes = settings.biomeSwitches.biomes
             // Read only here, so that a walk already under way isn't changed.
             val diagnostics = savedDiagnostics(defaultPreferences())
-            val world = GeneratedWorld(Random.nextInt(SEED_COUNT), diagnostics.biomesOr(biomes), diagnostics.animal)
+            val world = GeneratedWorld(
+                Random.nextInt(SEED_COUNT),
+                diagnostics.biomesOr(biomes),
+                diagnostics.animal,
+                if (diagnostics.sidePathsOften) OFTEN_SIDE_PATH_STRETCH_STRIPS else SIDE_PATH_STRETCH_STRIPS,
+            )
             val renderer = WalkRenderer(world, settings, diagnostics.animalsIgnoreWalker)
             val renderThread = RenderThread(
                 renderer,

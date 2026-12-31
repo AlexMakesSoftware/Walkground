@@ -40,6 +40,9 @@ private const val VERGE_START_METRES = 0.8
 private const val VERGE_END_METRES = 2.4
 private const val VERGE_RISE_METRES = 0.18
 
+/** 720 m, or 10 minutes at the default speed. Each holds one side path. */
+const val SIDE_PATH_STRETCH_STRIPS = 45
+
 /**
  * A world made up from its [seed]: the same seed always gives the same one. Its walk keeps to [biomes]. With
  * [onlyAnimal], that kind waits in every strip, and no other kind turns up.
@@ -48,6 +51,7 @@ class GeneratedWorld(
     override val seed: Int,
     biomes: Set<Biome> = Biome.entries.toSet(),
     private val onlyAnimal: AnimalKind? = null,
+    private val sidePathStretchStrips: Int = SIDE_PATH_STRETCH_STRIPS,
 ) : World {
     override val season: Season
     private val route: BiomeRoute
@@ -105,11 +109,19 @@ class GeneratedWorld(
         }
     }
 
-    override fun treesIn(strip: Int, detail: Detail): List<Tree> = spawnTrees(strip, detail)
+    override fun sidePathIn(strip: Int): SidePath? {
+        val stretch = strip.floorDiv(sidePathStretchStrips)
+        val random = randomiserFor(stretch, RandomStream.SIDE_PATH)
+        val sidePath = spawnSidePath(stretch, sidePathStretchStrips, random)
+        return sidePath.takeIf { strip in it.strips }
+    }
 
-    override fun groundCoverIn(strip: Int, detail: Detail): GroundCover = spawnGroundCover(strip, detail)
+    override fun treesIn(strip: Int, detail: Detail): List<Tree> = clearOfSidePath(strip, spawnTrees(strip, detail))
 
-    override fun mushroomsIn(strip: Int): List<Mushroom> = spawnMushrooms(strip)
+    override fun groundCoverIn(strip: Int, detail: Detail): GroundCover =
+        clearOfSidePath(strip, spawnGroundCover(strip, detail))
+
+    override fun mushroomsIn(strip: Int): List<Mushroom> = clearOfSidePath(strip, spawnMushrooms(strip))
 
     override fun spawnAnimal(
         strip: Int,

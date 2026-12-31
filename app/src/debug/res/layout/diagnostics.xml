@@ -48,4 +48,11 @@
         android:layout_width="match_parent"
         android:saveEnabled="false"
         android:text="@string/diagnostics_ignore_walker" />
+
+    <Switch
+        android:id="@+id/diagnostics_side_paths_often"
+        style="@style/Choice"
+        android:layout_width="match_parent"
+        android:saveEnabled="false"
+        android:text="@string/diagnostics_side_paths_often" />
 </LinearLayout>

@@ -95,6 +95,27 @@ data class GroundCover(
     val log: FallenLog?,
 )
 
+/** What's left of the strip's ground cover once nothing is too near its side path. */
+internal fun World.clearOfSidePath(
+    strip: Int,
+    cover: GroundCover,
+    leastTuftMetres: Double = NEAREST_TUFT,
+    leastFlowerMetres: Double = NEAREST_FLOWER,
+    leastRockMetres: Double = NEAREST_ROCK,
+    leastShrubMetres: Double = NEAREST_SHRUB,
+    leastLogMetres: Double = NEAREST_LOG,
+): GroundCover {
+    val sidePath = sidePathIn(strip) ?: return cover
+    fun isClear(foot: Point, leastMetres: Double) = isClearOf(sidePath, foot, strip * STRIP_METRES, leastMetres)
+    return GroundCover(
+        tufts = cover.tufts.filter { isClear(it.position, leastTuftMetres) },
+        flowers = cover.flowers.filter { isClear(it.position, leastFlowerMetres) },
+        rocks = cover.rocks.filter { isClear(it.position, leastRockMetres + it.size) },
+        shrubs = cover.shrubs.filter { isClear(it.position, leastShrubMetres + it.size) },
+        log = cover.log?.takeIf { isClear(it.topMiddle, leastLogMetres) },
+    )
+}
+
 /** They share one run of random numbers. */
 internal fun World.spawnGroundCover(
     strip: Int,

@@ -12,9 +12,11 @@ class SavedDiagnosticsTest {
         for (animal in listOf(null) + AnimalKind.entries) {
             for (landscape in listOf(null) + Biome.entries) {
                 for (ignoreWalker in listOf(true, false)) {
-                    val chosen = Diagnostics(animal, landscape, ignoreWalker)
-                    saveDiagnostics(chosen, preferences)
-                    assertEquals(chosen, savedDiagnostics(preferences))
+                    for (sidePathsOften in listOf(true, false)) {
+                        val chosen = Diagnostics(animal, landscape, ignoreWalker, sidePathsOften)
+                        saveDiagnostics(chosen, preferences)
+                        assertEquals(chosen, savedDiagnostics(preferences))
+                    }
                 }
             }
         }

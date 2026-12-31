@@ -14,6 +14,7 @@ import io.github.alexmakessoftware.walkground.world.Biome
 private const val ANIMAL_KEY = "diagnostics_animal"
 private const val LANDSCAPE_KEY = "diagnostics_landscape"
 private const val ANIMALS_IGNORE_WALKER_KEY = "diagnostics_animals_ignore_walker"
+private const val SIDE_PATHS_OFTEN_KEY = "diagnostics_side_paths_often"
 
 /** A missing or unknown value means "as normal". */
 fun savedDiagnostics(preferences: SharedPreferences): Diagnostics {
@@ -23,6 +24,7 @@ fun savedDiagnostics(preferences: SharedPreferences): Diagnostics {
         animal = AnimalKind.entries.firstOrNull { it.name == animalName },
         landscape = Biome.entries.firstOrNull { it.name == landscapeName },
         animalsIgnoreWalker = preferences.getBoolean(ANIMALS_IGNORE_WALKER_KEY, Diagnostics().animalsIgnoreWalker),
+        sidePathsOften = preferences.getBoolean(SIDE_PATHS_OFTEN_KEY, Diagnostics().sidePathsOften),
     )
 }
 
@@ -31,6 +33,7 @@ fun saveDiagnostics(diagnostics: Diagnostics, preferences: SharedPreferences) {
         .putString(ANIMAL_KEY, diagnostics.animal?.name)
         .putString(LANDSCAPE_KEY, diagnostics.landscape?.name)
         .putBoolean(ANIMALS_IGNORE_WALKER_KEY, diagnostics.animalsIgnoreWalker)
+        .putBoolean(SIDE_PATHS_OFTEN_KEY, diagnostics.sidePathsOften)
         .apply()
 }
 
@@ -54,6 +57,10 @@ fun addDiagnosticsSection(previewSection: LinearLayout, preferences: SharedPrefe
     section.findViewById<Switch>(R.id.diagnostics_ignore_walker).apply {
         isChecked = diagnostics.animalsIgnoreWalker
         setOnCheckedChangeListener { _, isOn -> saveChange { it.copy(animalsIgnoreWalker = isOn) } }
+    }
+    section.findViewById<Switch>(R.id.diagnostics_side_paths_often).apply {
+        isChecked = diagnostics.sidePathsOften
+        setOnCheckedChangeListener { _, isOn -> saveChange { it.copy(sidePathsOften = isOn) } }
     }
 }
 

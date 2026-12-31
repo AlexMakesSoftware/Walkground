@@ -21,6 +21,7 @@ class ScriptedWorld(
     private val biomes: (distance: Double) -> BiomeBlend = {
         BiomeBlend(biomeBehind = biome, biomeAhead = biome, progress = 0.0)
     },
+    private val sidePaths: (strip: Int) -> SidePath? = { null },
     private val trees: List<Tree> = emptyList(),
     private val treesOnlyAt: Detail? = null,
     private val mushrooms: List<Mushroom> = emptyList(),
@@ -37,6 +38,8 @@ class ScriptedWorld(
     override fun groundHeight(offset: Double, distance: Double): Double = groundHeights(offset, distance)
 
     override fun biomesAt(distance: Double): BiomeBlend = biomes(distance)
+
+    override fun sidePathIn(strip: Int): SidePath? = sidePaths(strip)
 
     override fun treesIn(strip: Int, detail: Detail): List<Tree> {
         if (treesOnlyAt != null && treesOnlyAt != detail) return emptyList()

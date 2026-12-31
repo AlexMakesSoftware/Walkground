@@ -32,6 +32,9 @@ interface World {
 
     fun biomesAt(distance: Double): BiomeBlend
 
+    /** The side path passing through one strip, or null. */
+    fun sidePathIn(strip: Int): SidePath?
+
     /** The trees standing in one strip. */
     fun treesIn(strip: Int, detail: Detail): List<Tree>
 

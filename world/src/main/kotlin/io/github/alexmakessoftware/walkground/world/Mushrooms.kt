@@ -21,6 +21,16 @@ private val CAP_COLOURS = listOf(colourOf(0xC23B2A), colourOf(0x8A5A36), colourO
 /** [position] is where its foot is, as in its strip's mesh. [colour] is its cap's. [seed] decides its shape. */
 data class Mushroom(val position: Point, val height: Double, val colour: Colour, val seed: Int)
 
+/** The strip's mushrooms that aren't too near its side path. */
+internal fun World.clearOfSidePath(
+    strip: Int,
+    mushrooms: List<Mushroom>,
+    nearestToPath: Double = NEAREST_TO_PATH,
+): List<Mushroom> {
+    val sidePath = sidePathIn(strip) ?: return mushrooms
+    return mushrooms.filter { isClearOf(sidePath, it.position, strip * STRIP_METRES, nearestToPath) }
+}
+
 /** One cluster, or usually none. */
 internal fun World.spawnMushrooms(
     strip: Int,

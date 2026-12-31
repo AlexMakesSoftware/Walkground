@@ -1,6 +1,7 @@
 package io.github.alexmakessoftware.walkground.world
 
 import kotlin.math.abs
+import kotlin.math.min
 
 private const val SHADOW_SHADE = 0.58
 private const val SHADOW_PATH_EARTH = 0.2
@@ -13,13 +14,16 @@ private const val SHADOW_OFF_PATH_METRES = 1.5
 class ShadowColours internal constructor(
     private val world: World,
     private val stripStart: Double,
+    private val sidePath: SidePath?,
     private val onPath: Colour,
     private val offPath: Colour,
 ) {
     /** [at] is as in the strip's mesh. */
     fun under(at: Point): Colour {
-        val offset = abs(at.x - world.pathCentre(stripStart + at.z))
-        return lerp(onPath, offPath, smoothStep(SHADOW_ON_PATH_METRES, SHADOW_OFF_PATH_METRES, offset))
+        val distance = stripStart + at.z
+        val offset = at.x - world.pathCentre(distance)
+        val fromPath = min(abs(offset), sidePath?.metresFrom(offset, distance) ?: Double.POSITIVE_INFINITY)
+        return lerp(onPath, offPath, smoothStep(SHADOW_ON_PATH_METRES, SHADOW_OFF_PATH_METRES, fromPath))
     }
 }
 
@@ -30,5 +34,5 @@ internal fun World.shadowColours(strip: Int, at: Point): ShadowColours {
     val theme = themeAt(distance)
     val grass = theme.grass[0]
     val path = lerp(lerp(grass, theme.earth, SHADOW_PATH_EARTH), theme.earth, pathBareness(distance))
-    return ShadowColours(this, stripStart, path.scaled(SHADOW_SHADE), grass.scaled(SHADOW_SHADE))
+    return ShadowColours(this, stripStart, sidePathIn(strip), path.scaled(SHADOW_SHADE), grass.scaled(SHADOW_SHADE))
 }

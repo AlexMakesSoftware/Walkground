@@ -26,6 +26,11 @@ private val FAR_STRETCH = ONE_THOUSAND_KILOMETRES..ONE_THOUSAND_KILOMETRES + 400
 /** Only allows for rounding in the sums. */
 private const val EXACTLY = 1e-6
 
+private const val SIDE_PATH_STRIPS = 13
+
+/** How far along the ground's corners stray from their rows. */
+private const val MOST_CORNER_JITTER_METRES = 0.6
+
 class WorldTest {
     @Test
     fun `says which way the path is heading, with left being positive`() {
@@ -47,6 +52,23 @@ class WorldTest {
         assertNotEquals("another world", firstRoll(), firstRoll(seed = 4))
         assertNotEquals("another strip", firstRoll(), firstRoll(strip = 4))
         assertNotEquals("another kind", firstRoll(), firstRoll(randomStream = RandomStream.TREES))
+    }
+
+    @Test
+    fun `gives every strip along one side path the same one, and the other strips none`() {
+        val anySeed = 1234
+        val stretchStrips = 20
+        val world = GeneratedWorld(anySeed, sidePathStretchStrips = stretchStrips)
+        for (stretch in listOf(-3, -1, 0, 2)) {
+            val strips = (0 until stretchStrips).map { stretch * stretchStrips + it }
+            val along = strips.filter { world.sidePathIn(it) != null }
+            assertEquals("$along", SIDE_PATH_STRIPS, along.size)
+            assertEquals("$along", SIDE_PATH_STRIPS - 1, along.last() - along.first())
+            val path = requireNotNull(world.sidePathIn(along.first()))
+            for (strip in along) assertEquals(path, world.sidePathIn(strip))
+            val meetingDistance = (if (path.joins) along.last() + 1 else along.first()) * STRIP_METRES
+            assertEquals(meetingDistance, path.meetsAtDistance, MOST_CORNER_JITTER_METRES)
+        }
     }
 
     @Test
