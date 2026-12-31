@@ -64,6 +64,7 @@ class WalkgroundService : WallpaperService() {
             val walk = currentWalk ?: return
             if (settings.biomeSwitches.biomes == walk.biomes) {
                 walk.renderer.settings = settings
+                walk.renderer.levelSpeed = savedDiagnostics(defaultPreferences()).levelSpeedFor(settings)
             } else {
                 replaceWalk(walk, settings)
             }
@@ -84,7 +85,7 @@ class WalkgroundService : WallpaperService() {
 
         private fun startWalk(settings: WalkSettings): CurrentWalk {
             val biomes = settings.biomeSwitches.biomes
-            // Read only here, so that a walk already under way isn't changed.
+            // Apart from the speed, these are used only here, so that a walk already under way isn't changed.
             val diagnostics = savedDiagnostics(defaultPreferences())
             val world = GeneratedWorld(
                 Random.nextInt(SEED_COUNT),
@@ -92,7 +93,12 @@ class WalkgroundService : WallpaperService() {
                 diagnostics.animal,
                 if (diagnostics.sidePathsOften) OFTEN_SIDE_PATH_STRETCH_STRIPS else SIDE_PATH_STRETCH_STRIPS,
             )
-            val renderer = WalkRenderer(world, settings, diagnostics.animalsIgnoreWalker)
+            val renderer = WalkRenderer(
+                world,
+                settings,
+                diagnostics.levelSpeedFor(settings),
+                diagnostics.animalsIgnoreWalker,
+            )
             val renderThread = RenderThread(
                 renderer,
                 FramePacer(MAX_FRAMES_PER_SECOND),
@@ -100,6 +106,9 @@ class WalkgroundService : WallpaperService() {
             )
             return CurrentWalk(biomes, renderer, renderThread)
         }
+
+        private fun Diagnostics.levelSpeedFor(settings: WalkSettings): Double =
+            levelSpeedOr(settings.speed.metresPerSecond)
     }
 
     /** [biomes] are those the user's settings allowed when it started, whatever the diagnostics then made of them. */

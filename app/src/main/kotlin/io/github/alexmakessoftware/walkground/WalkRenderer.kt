@@ -46,11 +46,19 @@ private val AT_THE_CAMERA = Point(0.0, 0.0, 0.0)
  * Draws the walk through [world], building strips as it goes. It opens on plain sky, as it does again if the graphics
  * are lost or the detail changes, and walks on once every strip is ready.
  */
-class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgnoreWalker: Boolean = false) :
-    SceneRenderer {
-    /** May be set from any thread. */
+class WalkRenderer(
+    private val world: World,
+    settings: WalkSettings,
+    levelSpeed: Double,
+    animalsIgnoreWalker: Boolean = false,
+) : SceneRenderer {
+    /** May be set from any thread. Its speed isn't used: see [levelSpeed]. */
     @Volatile
     var settings: WalkSettings = settings
+
+    /** In metres a second, on level ground. May be set from any thread. */
+    @Volatile
+    var levelSpeed: Double = levelSpeed
 
     private val stripBuilder = StripBuilder(world)
 
@@ -107,7 +115,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         scene.changeLevelOfDetail(chosen.detail)
         scene.tick(
             elapsedSeconds.toDouble(),
-            levelSpeed = chosen.speed.metresPerSecond,
+            levelSpeed = levelSpeed,
             speedChangesOnHills = chosen.speedChangesOnHills,
             realisticMovement = chosen.realisticMovement,
         )

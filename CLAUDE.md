@@ -60,8 +60,9 @@ case, and breaks when world generation changes.
 - Otherwise it's looked at on the phone, and the maintainer judges the look and the movement. Write the scene into the
   ticket, so the check can be repeated.
 - In a debug build, the settings page has a Diagnostics section: it makes one kind of animal or landscape turn up all
-  the time, or stops animals leaving. Choices take effect when a preview is opened. It lives in `app/src/debug`, so it
-  isn't in a release.
+  the time, or stops animals leaving. Choices take effect when a preview is opened. `./phone.sh choose` sets the same
+  choices, and also the walking speed, which reaches the applied wallpaper too, the next time it's shown. It lives in
+  `app/src/debug`, so it isn't in a release.
 - Scripted scenes are #44. Until then, force anything Diagnostics can't with a temporary change, and never commit it.
 - Don't compare screenshots automatically.
 
@@ -76,15 +77,17 @@ There are none at present. A system test is marked `@Category(SystemTest::class)
 
 ## Testing on a phone
 
-Before any test on a real phone, stop it sleeping and locking, or the test fails part-way:
+Use `./phone.sh` for any check on a real phone, instead of your own `adb` commands. Run it without a command to see what
+each one does.
 
-1. Note the current values: `adb shell settings get global stay_on_while_plugged_in` and
-   `adb shell settings get system screen_off_timeout`.
-2. Run `adb shell svc power stayon true` and `adb shell settings put system screen_off_timeout 1800000` (30 minutes).
-   Both are needed: the first stops working while a test pretends the phone is unplugged.
-3. If the phone is already locked, ask the maintainer to unlock it. Never try to get past the lock.
-4. Leave checks that turn the screen off until last, because they may lock the phone.
-5. Put both values back afterwards with `settings put`, even if the test fails.
+1. `./phone.sh start`. If it says the phone is locked, ask the maintainer to unlock it. Never try to get past the lock.
+2. `install`, `choose`, `preview`, `screenshots` and `record`, as needed. Captures are only ever of Walkground's own preview
+   or settings page.
+3. `./phone.sh finish`, even if the check fails. It puts the phone's settings and Diagnostics back.
+
+Look through captures for pop-up notifications before sharing them: `start` can't turn off Samsung's own kind.
+
+Leave checks that turn the screen off until last, because they may lock the phone.
 
 ## Agent skills
 

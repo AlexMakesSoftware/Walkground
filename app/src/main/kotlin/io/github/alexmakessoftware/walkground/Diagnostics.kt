@@ -12,7 +12,12 @@ data class Diagnostics(
     val landscape: Biome? = null,
     val animalsIgnoreWalker: Boolean = false,
     val sidePathsOften: Boolean = false,
+    /** The speed on level ground. Null means the user's own setting. */
+    val metresPerSecond: Double? = null,
 ) {
     /** The landscapes the walk may pass through: the [usual] ones, unless a landscape or an animal is chosen here. */
     fun biomesOr(usual: Set<Biome>): Set<Biome> = landscape?.let(::setOf) ?: animal?.livesIn ?: usual
+
+    /** In metres a second, on level ground: the [usual] speed, unless one is chosen here. */
+    fun levelSpeedOr(usual: Double): Double = metresPerSecond ?: usual
 }

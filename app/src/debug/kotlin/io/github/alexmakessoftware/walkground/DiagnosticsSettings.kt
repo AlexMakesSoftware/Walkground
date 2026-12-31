@@ -15,6 +15,7 @@ private const val ANIMAL_KEY = "diagnostics_animal"
 private const val LANDSCAPE_KEY = "diagnostics_landscape"
 private const val ANIMALS_IGNORE_WALKER_KEY = "diagnostics_animals_ignore_walker"
 private const val SIDE_PATHS_OFTEN_KEY = "diagnostics_side_paths_often"
+private const val METRES_PER_SECOND_KEY = "diagnostics_metres_per_second"
 
 /** A missing or unknown value means "as normal". */
 fun savedDiagnostics(preferences: SharedPreferences): Diagnostics {
@@ -25,8 +26,12 @@ fun savedDiagnostics(preferences: SharedPreferences): Diagnostics {
         landscape = Biome.entries.firstOrNull { it.name == landscapeName },
         animalsIgnoreWalker = preferences.getBoolean(ANIMALS_IGNORE_WALKER_KEY, Diagnostics().animalsIgnoreWalker),
         sidePathsOften = preferences.getBoolean(SIDE_PATHS_OFTEN_KEY, Diagnostics().sidePathsOften),
+        metresPerSecond = preferences.getString(METRES_PER_SECOND_KEY, null)?.let(::metresPerSecondFrom),
     )
 }
+
+/** Null unless [text] is a speed that can be walked at. */
+fun metresPerSecondFrom(text: String): Double? = text.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }
 
 fun saveDiagnostics(diagnostics: Diagnostics, preferences: SharedPreferences) {
     preferences.edit()
@@ -34,6 +39,7 @@ fun saveDiagnostics(diagnostics: Diagnostics, preferences: SharedPreferences) {
         .putString(LANDSCAPE_KEY, diagnostics.landscape?.name)
         .putBoolean(ANIMALS_IGNORE_WALKER_KEY, diagnostics.animalsIgnoreWalker)
         .putBoolean(SIDE_PATHS_OFTEN_KEY, diagnostics.sidePathsOften)
+        .putString(METRES_PER_SECOND_KEY, diagnostics.metresPerSecond?.toString())
         .apply()
 }
 
