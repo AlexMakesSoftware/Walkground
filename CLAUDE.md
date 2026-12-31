@@ -5,7 +5,7 @@ An Android live wallpaper: a slow walk through generated low-poly landscapes. De
 
 ## No personal details
 
-This repository will become public, history included. Never put these in a file, commit message, branch name, issue or
+This repository is public, history included. Never put these in a file, commit message, branch name, issue or
 pull request:
 
 - real names, email addresses or places

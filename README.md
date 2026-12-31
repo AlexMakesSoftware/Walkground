@@ -13,7 +13,7 @@ Download the APK, such as `walkground-0.1.0.apk`, from the [releases page](https
 To check that a download is ours, run `apksigner verify --print-certs` on it (`apksigner` comes with the Android SDK's build tools). The certificate's SHA-256 digest should be:
 
 ```
-REPLACE-WITH-THE-RELEASE-KEY-FINGERPRINT
+cc3a3f260b78df053cfeb9a0843fc99b556dafdacbc5dcddd0462295e2ada116
 ```
 
 - **Android will ask you to allow the install.** It asks you to let your browser, or whichever app you opened the file with, install apps.
