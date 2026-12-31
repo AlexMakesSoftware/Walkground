@@ -14,10 +14,10 @@ private const val STEP_METRES = 0.68
 private const val FADE_SECONDS = 1.5
 
 /** How far the head is from its usual place, in metres. */
-class HeadShift(val across: Double, val up: Double)
+internal class HeadShift(val across: Double, val up: Double)
 
 /** The slight sway and bob of someone walking. */
-class HeadMovement {
+internal class HeadMovement {
     private var stepsTaken = 0.0
     private var sway = 0.0
     private var bob = 0.0

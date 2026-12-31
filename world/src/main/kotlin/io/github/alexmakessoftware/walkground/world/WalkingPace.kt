@@ -14,7 +14,7 @@ private const val MOST_SPEED_CHANGE = 0.2
 private const val SPEED_EASE_SECONDS = 2.0
 
 /** How fast the walker is going. It builds up to each change and settles out of it. */
-class WalkingPace(
+internal class WalkingPace(
     private val world: World,
     private val mostSpeedChange: Double = MOST_SPEED_CHANGE,
     private val strongSlope: Double = STRONG_SLOPE,

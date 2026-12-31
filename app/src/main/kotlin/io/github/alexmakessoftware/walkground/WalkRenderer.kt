@@ -1,38 +1,26 @@
 package io.github.alexmakessoftware.walkground
 
 import android.opengl.GLES30
-import io.github.alexmakessoftware.walkground.world.Animals
 import io.github.alexmakessoftware.walkground.world.Camera
 import io.github.alexmakessoftware.walkground.world.Cloud
-import io.github.alexmakessoftware.walkground.world.Detail
-import io.github.alexmakessoftware.walkground.world.HeadMovement
-import io.github.alexmakessoftware.walkground.world.HeadShift
 import io.github.alexmakessoftware.walkground.world.Mesh
 import io.github.alexmakessoftware.walkground.world.Point
 import io.github.alexmakessoftware.walkground.world.STRIP_METRES
+import io.github.alexmakessoftware.walkground.world.Scene
 import io.github.alexmakessoftware.walkground.world.Theme
-import io.github.alexmakessoftware.walkground.world.WalkingPace
 import io.github.alexmakessoftware.walkground.world.World
 import io.github.alexmakessoftware.walkground.world.addAnimalToMesh
 import io.github.alexmakessoftware.walkground.world.buildBackgroundBirds
 import io.github.alexmakessoftware.walkground.world.buildFoothills
 import io.github.alexmakessoftware.walkground.world.buildMountains
-import io.github.alexmakessoftware.walkground.world.cameraAt
 import io.github.alexmakessoftware.walkground.world.clouds
 import io.github.alexmakessoftware.walkground.world.fieldOfView
 import io.github.alexmakessoftware.walkground.world.minus
-import io.github.alexmakessoftware.walkground.world.nearestMissingStrip
 import io.github.alexmakessoftware.walkground.world.positionAt
-import io.github.alexmakessoftware.walkground.world.shiftedBy
 import io.github.alexmakessoftware.walkground.world.stripsAround
 import io.github.alexmakessoftware.walkground.world.themeAt
 import io.github.alexmakessoftware.walkground.world.writeViewMatrix
 import kotlin.math.PI
-
-/** A frame after a long gap moves the walk on by no more than this, so that it never jumps. */
-private const val LONGEST_FRAME_SECONDS = 0.1
-
-private const val SECONDS_TO_CLEAR_HAZE = 1.0
 
 /** How fast plants sway, in radians a second. */
 private const val SWAY_RATE = 1.1
@@ -66,13 +54,12 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
 
     private val stripBuilder = StripBuilder(world)
 
-    /** The detail of the strips held. */
-    private var stripDetail = settings.detail
-
     private lateinit var stripProgram: ShaderProgram
     private lateinit var farHillProgram: ShaderProgram
     private lateinit var cloudProgram: ShaderProgram
     private lateinit var skyProgram: ShaderProgram
+
+    private val scene = Scene(world, settings.detail, animalsIgnoreWalker)
 
     private val strips = mutableMapOf<Int, MeshBuffer>()
     private val spareBuffers = ArrayDeque<MeshBuffer>()
@@ -83,26 +70,12 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
     private lateinit var clouds: Map<Cloud, MeshBuffer>
 
     private val backgroundBirdMesh = Mesh()
-    private val animals = Animals(animalsIgnoreWalker)
     private val animalMesh = Mesh()
     private val viewMatrix = FloatArray(MATRIX_SIZE)
     private var view = fieldOfView(width = 1, height = 1)
 
-    private var distance = 0.0
-    private var seconds = 0.0
-    private var walking = false
-    private val walkingPace = WalkingPace(world)
-    private val headMovement = HeadMovement()
-    private var headShift = HeadShift(across = 0.0, up = 0.0)
-
-    /** 1 hides everything, 0 is clear. */
-    private var openingHaze = 1.0
-
-    /** Whether the last frame drawn had every strip it should. */
-    private var sceneComplete = false
-
     override val canHoldStill: Boolean
-        get() = sceneComplete && openingHaze == 0.0
+        get() = scene.canHoldStill
 
     override fun onGraphicsReady() {
         stripProgram = ShaderProgram(STRIP_VERTEX_SHADER, STRIP_FRAGMENT_SHADER)
@@ -112,7 +85,6 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
 
         // Any older buffers went with the graphics they belonged to.
         strips.clear()
-        animals.clear()
         spareBuffers.clear()
         backgroundBirds = MeshBuffer()
         animalBuffer = MeshBuffer()
@@ -120,7 +92,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         mountains = createBuffer(Mesh().also(world::buildMountains))
         clouds = world.clouds().associateWith { createBuffer(it.mesh) }
 
-        startAgainBehindHaze()
+        scene.hideUntilRebuilt()
     }
 
     private fun createBuffer(mesh: Mesh) = MeshBuffer().apply { upload(mesh) }
@@ -132,71 +104,44 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
 
     override fun draw(elapsedSeconds: Float) {
         val chosen = settings
-        val detail = chosen.detail
-        if (detail != stripDetail) rebuildAt(detail)
-        if (walking) moveForward(elapsedSeconds.toDouble().coerceAtMost(LONGEST_FRAME_SECONDS), chosen)
+        scene.changeLevelOfDetail(chosen.detail)
+        scene.tick(
+            elapsedSeconds.toDouble(),
+            levelSpeed = chosen.speed.metresPerSecond,
+            speedChangesOnHills = chosen.speedChangesOnHills,
+            realisticMovement = chosen.realisticMovement,
+        )
+        recycleBuffersOfDroppedStrips()
         uploadStripIfReady()
-        discardPassedStrips()
-        val missingStrip = nearestMissingStrip(distance, strips.keys)
-        sceneComplete = missingStrip == null
-        if (missingStrip == null) walking = true else stripBuilder.buildIfFree(missingStrip, stripDetail)
+        scene.nearestMissingStrip?.let { stripBuilder.buildIfFree(it, scene.levelOfDetail) }
         drawScene()
     }
 
     override fun finish() = stripBuilder.finish()
 
-    private fun rebuildAt(detail: Detail) {
-        stripDetail = detail
-        spareBuffers.addAll(strips.values)
-        strips.clear()
-        animals.clear()
-        startAgainBehindHaze()
-    }
-
-    private fun startAgainBehindHaze() {
-        walking = false
-        openingHaze = 1.0
-        sceneComplete = false
-    }
-
-    private fun moveForward(frameSeconds: Double, chosen: WalkSettings) {
-        seconds += frameSeconds
-        val speed = walkingPace.nextSpeed(
-            frameSeconds,
-            distance,
-            levelSpeed = chosen.speed.metresPerSecond,
-            changesOnHills = chosen.speedChangesOnHills,
-        )
-        val metresWalked = frameSeconds * speed
-        distance += metresWalked
-        headShift = headMovement.nextShift(frameSeconds, metresWalked, on = chosen.realisticMovement)
-        openingHaze = (openingHaze - frameSeconds / SECONDS_TO_CLEAR_HAZE).coerceAtLeast(0.0)
+    private fun recycleBuffersOfDroppedStrips() {
+        for (strip in strips.keys - scene.strips) strips.remove(strip)?.let(spareBuffers::add)
     }
 
     private fun uploadStripIfReady() {
         val built = stripBuilder.takeStripOrNull() ?: return
-        if (built.detail == stripDetail) {
+        if (scene.isWaitingForStrip(built.strip, built.detail)) {
             val buffer = spareBuffers.removeFirstOrNull() ?: MeshBuffer()
             buffer.upload(built.mesh)
             strips[built.strip] = buffer
-            built.animal?.let { animals.put(built.strip, it) }
+            scene.addFinishedStrip(built.strip, built.animal)
         }
         stripBuilder.release()
     }
 
-    private fun discardPassedStrips() {
-        val around = stripsAround(distance)
-        val passed = strips.keys - around
-        for (strip in passed) strips.remove(strip)?.let(spareBuffers::add)
-        animals.keepOnly(around)
-    }
-
     /** Goes from near to far, so that hidden parts aren't coloured only to be covered up. */
     private fun drawScene() {
-        val camera = world.cameraAt(distance).shiftedBy(headShift)
-        val theme = world.themeAt(distance)
+        val camera = scene.camera
+        val theme = world.themeAt(scene.metresFromStart)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
-        if (walking) {
+        if (scene.isWalking) {
+            // After any strip has been added, so that its animal is checked before it is drawn.
+            scene.letAnimalsLeave(view)
             GLES30.glEnable(GLES30.GL_DEPTH_TEST)
             GLES30.glDepthFunc(GLES30.GL_LESS)
             camera.writeViewMatrix(view, NEAR_SCENERY_FROM_METRES, NEAR_SCENERY_TO_METRES, viewMatrix)
@@ -210,22 +155,21 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
 
     private fun drawNearScenery(camera: Camera, theme: Theme) {
         stripProgram.start(theme)
-        stripProgram.set("swayAngle", (seconds * SWAY_RATE % WHOLE_TURN_RADIANS).toFloat())
+        stripProgram.set("swayAngle", (scene.secondsWalked * SWAY_RATE % WHOLE_TURN_RADIANS).toFloat())
         GLES30.glDepthRangef(NEAR_SCENERY_DEPTH, FOOTHILLS_DEPTH)
-        for (strip in stripsAround(distance)) {
+        for (strip in stripsAround(scene.metresFromStart)) {
             val buffer = strips[strip] ?: continue
             buffer.drawAt(stripStart(strip) - camera.position, stripProgram)
         }
         drawAnimals(camera)
         backgroundBirdMesh.clear()
-        buildBackgroundBirds(seconds, backgroundBirdMesh)
+        buildBackgroundBirds(scene.secondsWalked, backgroundBirdMesh)
         backgroundBirds.upload(backgroundBirdMesh)
         backgroundBirds.drawAt(AT_THE_CAMERA, stripProgram)
     }
 
     private fun drawAnimals(camera: Camera) {
-        animals.letAnimalsLeave(seconds, camera, view)
-        for (inView in animals.animalsInView(seconds, camera)) {
+        for (inView in scene.animalsInView()) {
             animalMesh.clear()
             animalMesh.addAnimalToMesh(inView.animal, inView.moment)
             animalBuffer.upload(animalMesh)
@@ -249,7 +193,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
     private fun drawClouds(theme: Theme) {
         cloudProgram.start(theme)
         GLES30.glDepthRangef(CLOUDS_DEPTH, DEEPEST)
-        for ((cloud, buffer) in clouds) buffer.drawAt(cloud.positionAt(seconds), cloudProgram)
+        for ((cloud, buffer) in clouds) buffer.drawAt(cloud.positionAt(scene.secondsWalked), cloudProgram)
     }
 
     /** At the very back of the depth range, so it fills in only what nothing else has covered. */
@@ -270,7 +214,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
         use()
         setMatrix("view", viewMatrix)
         setSkyColours(theme)
-        set("openingHaze", openingHaze.toFloat())
+        set("openingHaze", scene.hazeLeft.toFloat())
     }
 
     private fun ShaderProgram.setSkyColours(theme: Theme) {

@@ -27,7 +27,7 @@ private val STRAIGHT_UP = Point(0.0, 1.0, 0.0)
 class Camera(val position: Point, val forward: Point, val right: Point, val up: Point)
 
 /** Moves where the camera is, not where it points, so the far hills stay still. */
-fun Camera.shiftedBy(shift: HeadShift): Camera =
+internal fun Camera.shiftedBy(shift: HeadShift): Camera =
     Camera(position + right * shift.across + STRAIGHT_UP * shift.up, forward, right, up)
 
 fun World.cameraAt(distance: Double): Camera {
