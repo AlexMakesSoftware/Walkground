@@ -1,6 +1,6 @@
 # Walkground
 
-An Android live wallpaper: a slow walk through made-up low-poly landscapes, different each time. It works offline and needs Android 8.0 or later. It hasn't been released yet.
+An Android live wallpaper: a slow walk through made-up low-poly landscapes, different each time. It works offline and needs Android 8.0 or later.
 
 ![Five scenes from Walkground](docs/screenshots.jpg)
 
@@ -8,12 +8,20 @@ It only draws while you can see it. While it's showing, it used about 1.2% of th
 
 ## Install
 
-Walkground will be on [F-Droid](https://f-droid.org/), and nowhere else. It isn't there yet.
+Download the APK, such as `walkground-0.1.0.apk`, from the [releases page](https://github.com/AlexMakesSoftware/Walkground/releases), and open it on your phone. You don't need to sign in. It isn't on [F-Droid](https://f-droid.org/) yet.
 
+To check that a download is ours, run `apksigner verify --print-certs` on it (`apksigner` comes with the Android SDK's build tools). The certificate's SHA-256 digest should be:
+
+```
+REPLACE-WITH-THE-RELEASE-KEY-FINGERPRINT
+```
+
+- **Android will ask you to allow the install.** It asks you to let your browser, or whichever app you opened the file with, install apps.
 - **Google may offer to scan it.** Android may say it doesn't recognise the app and offer to send it to Google. Walkground works the same either way.
+- **Updates don't come by themselves.** Walkground has no internet access, so it can't check for them. Download the newer APK and open it, which keeps your settings. Or let [Obtainium](https://github.com/ImranR98/Obtainium), an app that watches GitHub releases, tell you about them: give it this repository's address.
 - **From 2027, there may be an extra step.** You may need to turn on "Allow apps from unverified developers" in Developer options. You only do this once, but it includes a 24-hour wait. When asked how long to allow them for, choose indefinitely, or updates will fail.
 
-The extra step is there because we won't register with Google, which wants the developer's legal name and address. See [ADR 4](docs/adr/0004-publish-without-registering-with-google.md).
+The extra step is there because we won't register with Google, which wants the developer's legal name and address. See [ADR 4](docs/adr/0004-publish-without-registering-with-google.md). Why we sign releases ourselves is in [ADR 8](docs/adr/0008-sign-releases-and-offer-them-on-github.md).
 
 ## Build
 
@@ -50,6 +58,16 @@ Run `./phone.sh` without a command to see what else it does, such as taking scre
 ## Version numbers
 
 Version numbers follow [semver](https://semver.org/).
+
+## Make a release
+
+This is for the maintainer, as it needs the signing key.
+
+1. Set `versionName` and `versionCode` in `app/build.gradle.kts`, and write the release notes in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
+2. Commit, then tag that commit `v<version>` and push the tag.
+3. Log in with `gh auth login`, set `ANDROID_HOME` as for a build, and set `WALKGROUND_KEYSTORE` to where the key is.
+4. In a terminal, run `./release.sh <version>`, for example `./release.sh 0.1.0`. It builds from the tag on GitHub, asks for the key's password, signs the APK and creates a draft release. With `--dry-run`, it stops before the draft. Either way, it prints where the signed APK is.
+5. Download the draft's APK and try it, then publish the draft on GitHub.
 
 ## How it was made
 
