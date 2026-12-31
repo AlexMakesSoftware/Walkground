@@ -54,7 +54,7 @@ class DiagnosticsFromTest {
     }
 
     @Test
-    fun `everything can be chosen together`() {
+    fun `everything can be chosen together, in any order`() {
         val metresPerSecond = 3.0
         val choices = mapOf(
             "landscape" to "DESERT",
@@ -70,7 +70,13 @@ class DiagnosticsFromTest {
             sidePathsOften = true,
             metresPerSecond,
         )
-        assertEquals(expected, diagnosticsFrom(choices))
+        for (first in choices.keys) {
+            // A map keeps the order its entries were added in.
+            val firstToLast = mapOf(first to choices.getValue(first)) + (choices - first)
+            for (order in listOf(firstToLast.toList(), firstToLast.toList().reversed())) {
+                assertEquals("$order", expected, diagnosticsFrom(order.toMap()))
+            }
+        }
     }
 
     @Test

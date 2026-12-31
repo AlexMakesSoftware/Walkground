@@ -74,16 +74,22 @@ require_unlocked() {
 
 # --- Settings ---
 
+# Prints "none" if there's no file. If it can't be read, that mustn't look like "none", or start would save over it.
 saved_settings() {
-    adb shell "if [ -e $SAVED_SETTINGS ]; then cat $SAVED_SETTINGS; fi"
+    local saved
+    saved=$(adb shell "if [ -e $SAVED_SETTINGS ]; then cat $SAVED_SETTINGS; else echo none; fi") && [[ -n $saved ]] ||
+        fail "Couldn't read the settings saved on the phone, so nothing was changed. Try again."
+    echo "$saved"
 }
 
 start() {
+    local saved
     require_unlocked
-    if [[ -n $(saved_settings) ]]; then
-        echo "An earlier run wasn't finished. Keeping the settings it saved."
-    else
+    saved=$(saved_settings)
+    if [[ $saved == none ]]; then
         save_settings
+    else
+        echo "An earlier run wasn't finished. Keeping the settings it saved."
     fi
     adb shell svc power stayon true
     adb shell settings put system screen_off_timeout $AWAKE_MILLISECONDS
@@ -98,19 +104,22 @@ save_settings() {
         [[ $value =~ ^(null|-?[0-9]+)$ ]] || fail "Can't read the phone's setting $setting. Nothing was changed."
         lines+="$setting $value"$'\n'
     done
-    # Moved into place, so that a half-written file is never taken for the saved settings.
-    adb shell "cat > $SAVED_SETTINGS.new && mv $SAVED_SETTINGS.new $SAVED_SETTINGS" <<<"$lines"
+    # Moved into place only once it's complete, so that a half-written file is never taken for the saved settings.
+    printf '%s' "$lines" | adb shell "cat >$SAVED_SETTINGS.new &&
+        [ \$(wc -l <$SAVED_SETTINGS.new) -eq ${#SETTINGS[@]} ] &&
+        mv $SAVED_SETTINGS.new $SAVED_SETTINGS" ||
+        fail "Couldn't save the phone's settings, so nothing was changed. Try again."
 }
 
 finish() {
     local saved
     saved=$(saved_settings)
-    if [[ -n $saved ]]; then
+    if [[ $saved == none ]]; then
+        echo "No saved settings to put back."
+    else
         restore_settings "$saved"
         adb shell rm "$SAVED_SETTINGS"
         echo "The phone's settings are back as they were."
-    else
-        echo "No saved settings to put back."
     fi
     # Left only if the phone was unplugged during a recording.
     adb shell "rm -rf $PHONE_CAPTURES.*"
@@ -120,7 +129,6 @@ finish() {
 restore_settings() {
     local namespace name value
     while read -r namespace name value; do
-        [[ -n $namespace ]] || continue
         if [[ $value == null ]]; then
             adb shell settings delete "$namespace" "$name" </dev/null >/dev/null
         else
@@ -156,7 +164,9 @@ send_choices() {
 
 # For when the app may be missing, a release build, or older than DiagnosticsReceiver.
 reset_diagnostics() {
-    if [[ $(send_choices "") == *'data="done"'* ]]; then
+    local outcome
+    outcome=$(send_choices "")
+    if [[ $outcome == *'data="done"'* ]]; then
         echo "Diagnostics: everything as normal"
     else
         echo "Diagnostics left alone: the installed Walkground, if any, can't be sent choices."
@@ -192,7 +202,7 @@ applied_wallpaper() {
 # Android itself is connected to the applied wallpaper. Anything else that's connected is showing a preview.
 preview_is_open() {
     local connections
-    connections=$(adb shell dumpsys activity services "$SERVICE")
+    connections=$(adb shell dumpsys activity services "$SERVICE") || fail "Couldn't ask the phone about open previews."
     grep 'Client AppBindRecord' <<<"$connections" | grep -qv ':system/1000}'
 }
 
@@ -254,8 +264,9 @@ landscape_variation() {
 
 # --- Captures ---
 
-# Prints "preview", "settings", "notification" or "other". It's "other" if any other app can be seen as well, as in a
-# split screen. It's "notification" while Samsung's own kind of pop-up shows, which start can't turn off.
+# Prints "preview", "settings", "notification" or "other". It's "other" if any window can be seen that isn't known to be
+# harmless, such as a split screen, a chat bubble or a picture-in-picture. It's "notification" while Samsung's own kind
+# of pop-up shows, which start can't turn off.
 # Walkground's preview belongs to Android, and so does any other wallpaper's, but only Walkground's holds a window of
 # Walkground's own.
 what_is_in_front() {
@@ -269,7 +280,11 @@ what_is_in_front() {
             /^  Window #/ { window = window_id() }
             match($0, / package=[^ ]+/) { package[window] = substr($0, RSTART + 9, RLENGTH - 9) }
             /^ *mParentWindow=/ { parent[window] = window_id() }
-            /^ *mActivityRecord=/ { in_activity[window] = 1 }
+            # Only Android itself can have windows of these types.
+            / ty=(STATUS_BAR|NAVIGATION_BAR|NAVIGATION_BAR_PANEL|WALLPAPER)( |$)/ { harmless[window] = 1 }
+            # The handle of the edge panel on a Samsung, at the side of the screen. The open panel fills the screen.
+            /^  Window #/ { is_edge_panel = /edgepanel\.app\.CocktailBarService/ }
+            /^ *mAttrs=/ && is_edge_panel && !/\(fillxfill\)/ { harmless[window] = 1 }
             /shown=true .*mDrawState=HAS_DRAWN/ { drawn[window] = 1 }
             /^  Window #.*EdgeLightingWindow/ { samsung_pop_up = window }
             /^ *isVisible=true/ { visible[window] = 1 }
@@ -284,7 +299,8 @@ what_is_in_front() {
                     }
                 }
                 for (window in visible)
-                    if (window in in_activity && package[window] != app && window != focused) answer = "other"
+                    if (package[window] != app && package[window] != previewer && !(window in harmless))
+                        answer = "other"
                 if (samsung_pop_up in visible) answer = "notification"
                 print answer
             }'
@@ -294,8 +310,9 @@ what_is_in_front() {
 require_only_walkground_showing() {
     case $(what_is_in_front) in
         preview | settings) ;;
-        notification) fail "A notification popped up. $1" ;;
-        *) fail "Something other than Walkground's own preview or settings page is showing. $1" ;;
+        notification) fail "$1 A notification popped up. Try again." ;;
+        *) fail "$1 Only Walkground's own preview or settings page may be showing. Close any other app, chat bubble or \
+floating window, run ./phone.sh preview, then try again." ;;
     esac
 }
 
