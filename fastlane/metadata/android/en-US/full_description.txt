@@ -1,0 +1,33 @@
+Walkground is a live wallpaper that takes you on a slow walk through made-up low-poly landscapes. Every walk is different.
+
+<ul>
+<li><b>Seven landscapes:</b> meadow, birch wood, woodland, pine forest, snowy pines, savanna and desert. Each leads gently into the next.</li>
+<li><b>Things to spot:</b> birds, rabbits, squirrels, lizards and mushrooms.</li>
+<li><b>Settings:</b> walking speed, level of detail, how the walk moves, and which landscapes appear.</li>
+<li><b>Light on battery:</b> it only draws while you can see it, and pauses while Battery Saver is on.</li>
+<li><b>Private:</b> it works offline, asks for no permissions, and has no adverts or tracking.</li>
+</ul>
+
+To use it, open Walkground, tap "Preview wallpaper", then set it from there.
+
+It needs Android 8.0 or later, and a phone with OpenGL ES 3.0, which almost all have.
+
+<b>Installing Walkground</b>
+
+Android may say it doesn't recognise this app and offer to send it to Google for scanning. That's up to you: Walkground works the same either way.
+
+From 2027, you may also need to turn on "Allow apps from unverified developers" in Developer options. You only do this once, but it includes a 24-hour wait. When asked how long to allow them for, choose indefinitely, or updates will fail.
+
+<b>Why the extra steps?</b>
+
+From 2027, Google plans to restrict apps whose developers haven't handed over their legal name and address, even for free apps that never go near its store. I think that betrays the open spirit Android was built on. I have refused.
+
+I'm not alone: F-Droid, the Electronic Frontier Foundation, the Free Software Foundation and dozens of other organisations have called on Google to drop the rule.
+
+It's your phone, and you should decide what runs on it. By installing Walkground from F-Droid, you're showing that Android doesn't have to be a walled garden. To do more, visit keepandroidopen.org, which explains how to complain to your country's regulator. In the UK, that's the Competition and Markets Authority.
+
+<b>How it was made</b>
+
+Walkground was built by my own network of AI software development agents, under my close personal supervision. I'm a professional software developer with over two decades of commercial experience. The work was test-driven, followed SOLID design principles, and was reviewed by both me and the agents.
+
+The source code is at https://github.com/AlexMakesSoftware/Walkground
