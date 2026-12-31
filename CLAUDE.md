@@ -82,10 +82,8 @@ each one does.
 
 1. `./phone.sh start`. If it says the phone is locked, ask the maintainer to unlock it. Never try to get past the lock.
 2. `install`, `choose`, `preview`, `screenshots` and `record`, as needed. Captures are only ever of Walkground's own preview
-   or settings page.
+   or settings page. If a notification pops up or another app shows, the capture is deleted: take it again.
 3. `./phone.sh finish`, even if the check fails. It puts the phone's settings and Diagnostics back.
-
-Look through captures for pop-up notifications before sharing them: `start` can't turn off Samsung's own kind.
 
 Leave checks that turn the screen off until last, because they may lock the phone.
 

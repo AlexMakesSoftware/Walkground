@@ -89,7 +89,6 @@ start() {
     adb shell settings put system screen_off_timeout $AWAKE_MILLISECONDS
     adb shell settings put global heads_up_notifications_enabled 0
     echo "The phone will stay awake until you run: ./phone.sh finish"
-    echo "Look out for pop-up notifications in captures: a Samsung phone still shows its own kind."
 }
 
 save_settings() {
@@ -233,7 +232,8 @@ preview() {
         sleep 0.2
     done
     sleep $HAZE_CLEARING_SECONDS
-    [[ $(what_is_in_front) == preview ]] || fail "The preview opened, but something else is now in front."
+    [[ $(what_is_in_front) == preview ]] ||
+        fail "The preview opened, but something else came in front or a notification popped up. Try again."
     echo "The preview is showing."
 }
 
@@ -254,7 +254,8 @@ landscape_variation() {
 
 # --- Captures ---
 
-# Prints "preview", "settings" or "other". It's "other" if any other app can be seen as well, as in a split screen.
+# Prints "preview", "settings", "notification" or "other". It's "other" if any other app can be seen as well, as in a
+# split screen. It's "notification" while Samsung's own kind of pop-up shows, which start can't turn off.
 # Walkground's preview belongs to Android, and so does any other wallpaper's, but only Walkground's holds a window of
 # Walkground's own.
 what_is_in_front() {
@@ -270,6 +271,7 @@ what_is_in_front() {
             /^ *mParentWindow=/ { parent[window] = window_id() }
             /^ *mActivityRecord=/ { in_activity[window] = 1 }
             /shown=true .*mDrawState=HAS_DRAWN/ { drawn[window] = 1 }
+            /^  Window #.*EdgeLightingWindow/ { samsung_pop_up = window }
             /^ *isVisible=true/ { visible[window] = 1 }
             END {
                 answer = "other"
@@ -283,17 +285,18 @@ what_is_in_front() {
                 }
                 for (window in visible)
                     if (window in in_activity && package[window] != app && window != focused) answer = "other"
+                if (samsung_pop_up in visible) answer = "notification"
                 print answer
             }'
 }
 
-walkground_is_in_front() {
-    [[ $(what_is_in_front) =~ ^(preview|settings)$ ]]
-}
-
-require_walkground_in_front() {
-    walkground_is_in_front ||
-        fail "Not capturing: only Walkground's own preview or settings page may be in front. Run ./phone.sh preview."
+# Takes what to say has happened to the capture if not.
+require_only_walkground_showing() {
+    case $(what_is_in_front) in
+        preview | settings) ;;
+        notification) fail "A notification popped up. $1" ;;
+        *) fail "Something other than Walkground's own preview or settings page is showing. $1" ;;
+    esac
 }
 
 folder=""
@@ -315,7 +318,7 @@ delete_unfinished_capture() {
 }
 
 begin_capture() {
-    require_walkground_in_front
+    require_only_walkground_showing "Nothing was captured."
     trap delete_unfinished_capture EXIT
     trap 'exit 1' INT TERM HUP
     folder=$(mktemp -d "${TMPDIR:-/tmp}/walkground-XXXXXX")
@@ -334,9 +337,9 @@ screenshots() {
     begin_capture
     for ((number = 1; number <= count; number++)); do
         ((number == 1)) || sleep "$seconds_apart"
-        walkground_is_in_front || fail "Something else came in front, so these pictures have been deleted."
+        require_only_walkground_showing "The pictures have been deleted."
         adb exec-out screencap -p >"$folder/$(printf '%03d' "$number").png"
-        walkground_is_in_front || fail "Something else came in front, so these pictures have been deleted."
+        require_only_walkground_showing "The pictures have been deleted."
     done
     montage "$folder"/*.png -tile "${SHEET_COLUMNS}x" -geometry "${SHEET_PICTURE_WIDTH}x+4+4" "$folder/contact-sheet.png"
     end_capture
@@ -350,15 +353,15 @@ record() {
     begin_capture
     video=$folder/video.mp4
     phone_folder=$(adb shell mktemp -d "$PHONE_CAPTURES.XXXXXX")
-    require_walkground_in_front
+    require_only_walkground_showing "Nothing was captured."
     adb shell "echo \$\$ >$phone_folder/pid; exec screenrecord --time-limit $seconds $phone_folder/video.mp4" </dev/null &
     recorder=$!
     while kill -0 $recorder 2>/dev/null; do
-        walkground_is_in_front || fail "Something else came in front, so this recording has been deleted."
+        require_only_walkground_showing "The recording has been deleted."
         sleep $RECORDING_CHECK_SECONDS
     done
     wait $recorder || fail "The recording failed."
-    walkground_is_in_front || fail "Something else came in front, so this recording has been deleted."
+    require_only_walkground_showing "The recording has been deleted."
     adb pull "$phone_folder/video.mp4" "$video" >/dev/null
     length=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$video")
     ffmpeg -v error -i "$video" -frames:v 1 -vf \
