@@ -3,7 +3,8 @@
 #
 #   ./phone.sh start                                Stop the phone sleeping, and turn pop-up notifications off
 #   ./phone.sh install                              Build the debug app and install it over the old one
-#   ./phone.sh choose [name=value ...]              Set Diagnostics choices. Any not named are as normal
+#   ./phone.sh choose [name=value ...]              Set Diagnostics choices. Any not named are as normal. If the home
+#                                                   screen is showing, its wallpaper picks them up straight away
 #   ./phone.sh preview                              Open a fresh preview, and wait until it's showing
 #   ./phone.sh screenshots [count] [seconds apart]  Save pictures and a contact sheet (4, 2 seconds apart)
 #   ./phone.sh record [seconds]                     Save a video, up to 180 seconds, and a contact sheet (10 seconds)
@@ -30,6 +31,7 @@ CLOSING_SECONDS=5
 OPENING_SECONDS=30
 # After an install, Android takes a moment to start the applied wallpaper again, or to give up on it.
 WALLPAPER_RESTART_SECONDS=4
+WALLPAPER_HIDING_SECONDS=2
 
 # A preview opens on black and then plain sky, neither of which varies from left to right. A landscape does. This band
 # of the picture, once scaled to 100 by 100, is above the preview's own buttons. Plain sky measured under 0.001 there,
@@ -149,7 +151,10 @@ choose() {
     done
     outcome=$(send_choices "$extras")
     case $outcome in
-        *'result=-1, data="done"'*) echo "Diagnostics: ${*:-everything as normal}" ;;
+        *'result=-1, data="done"'*)
+            show_wallpaper_again
+            echo "Diagnostics: ${*:-everything as normal}"
+            ;;
         *'data="'*)
             outcome=${outcome#*data=\"}
             fail "${outcome%\"*}"
@@ -162,11 +167,29 @@ send_choices() {
     adb shell "am broadcast --user current --include-stopped-packages -n $APP/.DiagnosticsReceiver$1"
 }
 
+# The applied wallpaper reads the choices each time it's shown. Hiding it behind another screen does that without turning
+# the phone's screen off, which could lock it. If it's hidden already, it reads them when it's next shown.
+show_wallpaper_again() {
+    home_screen_is_showing || return 0
+    adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
+    sleep $WALLPAPER_HIDING_SECONDS
+    adb shell input keyevent KEYCODE_HOME
+}
+
+home_screen_is_showing() {
+    local home_app focus
+    home_app=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN \
+        -c android.intent.category.HOME | tail -n 1)
+    focus=$(adb shell 'dumpsys window displays | grep "mCurrentFocus=Window"') || return 1
+    [[ $home_app == */* && $focus == *" ${home_app%%/*}/"* ]]
+}
+
 # For when the app may be missing, a release build, or older than DiagnosticsReceiver.
 reset_diagnostics() {
     local outcome
     outcome=$(send_choices "")
     if [[ $outcome == *'data="done"'* ]]; then
+        show_wallpaper_again
         echo "Diagnostics: everything as normal"
     else
         echo "Diagnostics left alone: the installed Walkground, if any, can't be sent choices."

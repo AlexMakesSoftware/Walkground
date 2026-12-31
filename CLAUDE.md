@@ -61,8 +61,8 @@ case, and breaks when world generation changes.
   ticket, so the check can be repeated.
 - In a debug build, the settings page has a Diagnostics section: it makes one kind of animal or landscape turn up all
   the time, or stops animals leaving. Choices take effect when a preview is opened. `./phone.sh choose` sets the same
-  choices, and also the walking speed, which reaches the applied wallpaper too, the next time it's shown. It lives in
-  `app/src/debug`, so it isn't in a release.
+  choices, and also the walking speed, which reaches the applied wallpaper too, straight away if the home screen is
+  showing. It lives in `app/src/debug`, so it isn't in a release.
 - Scripted scenes are #44. Until then, force anything Diagnostics can't with a temporary change, and never commit it.
 - Don't compare screenshots automatically.
 
@@ -85,7 +85,9 @@ each one does.
    or settings page. If a notification pops up or another app shows, the capture is deleted: take it again.
 3. `./phone.sh finish`, even if the check fails. It puts the phone's settings and Diagnostics back.
 
-Leave checks that turn the screen off until last, because they may lock the phone.
+Never turn the phone's screen off, because that may lock it, unless the maintainer has agreed to it for that check. Leave
+any such check until last. To hide the applied wallpaper and show it again, open another screen and go back to the home
+screen.
 
 ## Agent skills
 
