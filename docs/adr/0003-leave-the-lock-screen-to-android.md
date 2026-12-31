@@ -4,7 +4,7 @@
 
 ## Context
 
-The original specification wanted lock-screen display to be the app's own option, off by default. We found no public Android call that lets an app choose which screen a live wallpaper appears on. The app can only open Android's preview, and any choice between home and lock screen is made there.
+We first wanted lock-screen display to be the app's own option, off by default. We found no public Android call that lets an app choose which screen a live wallpaper appears on. The app can only open Android's preview, and any choice between home and lock screen is made there.
 
 ## Decision
 

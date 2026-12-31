@@ -1,7 +1,7 @@
 # Walkground
 
-An Android live wallpaper: a slow walk through generated low-poly landscapes. Spec in `fn_spec.md`, design in
-`design/proposal.md`, decisions in `docs/adr/`.
+An Android live wallpaper: a slow walk through generated low-poly landscapes. Decisions are in
+`docs/adr/`.
 
 ## No personal details
 
@@ -18,27 +18,15 @@ set in this repository's git config; don't change it.
 
 ## Build and check
 
-Needs a full JDK 17 or later (a JRE has no compiler) and the Android SDK with platform 36 and build tools 36.0.0. Point
-`ANDROID_HOME` at the SDK, and `JAVA_HOME` at the JDK if it isn't the default Java. Then, from the repository root:
-
-```
-./check.sh                     # unit tests, lint and a release compile: run before every commit
-./gradlew assembleDebug        # build; the APK lands in app/build/outputs/apk/debug/
-./gradlew testDebugUnitTest    # unit tests: quick, run them every time
-./gradlew systemTest           # system tests: slow, run only when asked
-./gradlew lintDebug            # lint; any warning fails it
-```
-
-In a fresh clone, run `git config core.hooksPath .githooks` once, so that a push runs `check.sh` first.
+See `README.md` for what's needed and the commands. Run `./check.sh` before every commit, and the unit tests every time.
 
 These cover both modules:
 
 - `world`: what's in the world and how it behaves. It can't use `Mesh`, OpenGL or Android (ADR 5).
 - `app`: turning that into triangles, drawing them, and everything to do with Android. Tests that build triangles go here.
 
-Run the system tests only when the maintainer asks for them. If a change seems to need them, say so and let the maintainer
-decide. Never put a long-running or on-screen check in the unit tests: propose a system test instead, and only if it's
-essential.
+Never put a long-running or on-screen check in the unit tests. There are no system tests: don't add one without the
+maintainer's yes.
 
 ### Unit tests
 
@@ -65,15 +53,6 @@ case, and breaks when world generation changes.
   showing. It lives in `app/src/debug`, so it isn't in a release.
 - Scripted scenes are #44. Until then, force anything Diagnostics can't with a temporary change, and never commit it.
 - Don't compare screenshots automatically.
-
-### System tests
-
-There are none at present. A system test is marked `@Category(SystemTest::class)`.
-
-- Never add or change one without the maintainer. First propose, in plain English: what fault it would catch, who would
-  notice, why a unit test can't catch it, and how long it takes. Then wait for a yes.
-- Write it with the maintainer, one test at a time.
-- Show it failing on a deliberately broken version before keeping it.
 
 ## Testing on a phone
 
