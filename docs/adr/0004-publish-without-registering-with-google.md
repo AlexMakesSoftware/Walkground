@@ -1,6 +1,6 @@
 # 4. Publish without registering with Google
 
-**Status:** accepted, 28 December 2026
+**Status:** accepted, 28 December 2026. Parts were replaced by [ADR 8](0008-sign-releases-and-offer-them-on-github.md) on 31 December 2026, and are struck through.
 
 ## Context
 
@@ -14,14 +14,14 @@ Separately, Play Protect, the malware scanner on most Android phones, may ask to
 ## Decision
 
 - **Never register with Google,** and give it none of the maintainer's personal data. Keeping that data private matters more than an easier install.
-- **Let F-Droid build and sign the app,** as it does by default.
-- **Make F-Droid the only place to download it.**
+- ~~**Let F-Droid build and sign the app,** as it does by default.~~ Replaced by ADR 8.
+- ~~**Make F-Droid the only place to download it.**~~ Replaced by ADR 8.
 
 ## Options not taken
 
 - **Register a full or limited account:** both need the maintainer's legal name and address.
-- **Sign releases with our own key:** F-Droid allows this if its build matches ours exactly. That means more work and a key that must never be lost. Its main benefit was making it easier to register later.
-- **Offer our own download as well:** it would have a different signature from F-Droid's, so people couldn't switch between the two without reinstalling.
+- ~~**Sign releases with our own key:** F-Droid allows this if its build matches ours exactly. That means more work and a key that must never be lost. Its main benefit was making it easier to register later.~~ Replaced by ADR 8.
+- ~~**Offer our own download as well:** it would have a different signature from F-Droid's, so people couldn't switch between the two without reinstalling.~~ Replaced by ADR 8.
 
 ## Consequences
 
