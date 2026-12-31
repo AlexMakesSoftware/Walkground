@@ -58,6 +58,14 @@ tag_status=0
 git ls-remote --exit-code "$REPOSITORY_URL" "refs/tags/$tag" >/dev/null || tag_status=$?
 [[ $tag_status != "$NO_SUCH_REF" ]] || fail "There's no tag $tag on GitHub. Push it first."
 [[ $tag_status == 0 ]] || fail "Couldn't ask GitHub for the tag $tag."
+# gh release create would add a second draft beside an existing one. The list includes drafts, and unlike asking for
+# one release, it only fails if the lookup itself does.
+if ! $dry_run; then
+    released_tags=$(gh api --paginate "repos/$REPOSITORY/releases" --jq '.[].tag_name') ||
+        fail "Couldn't ask GitHub for the existing releases."
+    ! grep -qxF "$tag" <<<"$released_tags" ||
+        fail "There's already a release or draft for $tag. If it's a leftover draft, delete it on GitHub."
+fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -104,5 +112,6 @@ fi
 
 gh release create "$tag" "$signed" --repo "$REPOSITORY" --verify-tag --draft \
     --title "Walkground $version" --notes-file "$notes" ||
-    fail "Couldn't create the draft release. The signed APK is still at $signed"
+    fail "Creating the draft release failed. It may have left a draft behind: delete that on GitHub before trying again.
+The signed APK is still at $signed"
 echo "Try the draft's APK, then publish the draft on GitHub."

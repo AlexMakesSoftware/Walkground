@@ -29,7 +29,7 @@ Separately, Play Protect, the malware scanner on most Android phones, may ask to
 - The README and the F-Droid listing must explain this.
 - Users may see Play Protect's scanning prompt. We can't prevent that, and Walkground doesn't depend on their answer.
 - Someone else could register our app ID with Google. We accept that risk.
-- Moving to our own signing key later could make existing users uninstall and reinstall.
+- ~~Moving to our own signing key later could make existing users uninstall and reinstall.~~ Replaced by ADR 8.
 
 ## Sources
 
