@@ -28,7 +28,7 @@ The extra step is there because we won't register with Google, which wants the d
 [Obtainium](https://github.com/ImranR98/Obtainium) is a free app that installs other apps from places like GitHub, and tells you when there's a new version.
 
 1. Install Obtainium, from [F-Droid](https://f-droid.org/packages/dev.imranr.obtainium.fdroid/) or its own [releases page](https://github.com/ImranR98/Obtainium/releases).
-2. Open it and go to **Add app**.
+2. Open it and tap **Add**.
 3. Under **App source URL**, paste `https://github.com/AlexMakesSoftware/Walkground`, and tap **Add**.
 4. On Walkground's page in Obtainium, tap **Install**. If Android asks, allow Obtainium to install apps.
 
