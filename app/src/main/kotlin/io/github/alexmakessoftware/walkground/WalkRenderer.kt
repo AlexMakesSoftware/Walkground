@@ -126,7 +126,7 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
     }
 
     private fun collectFinishedStrip() {
-        val built = stripBuilder.takeStripOrNull() ?: return
+        val built = stripBuilder.takeStrip() ?: return
         if (scene.isWaitingForStrip(built.strip, built.detail)) {
             val buffer = spareBuffers.removeFirstOrNull() ?: MeshBuffer()
             buffer.upload(built.mesh)

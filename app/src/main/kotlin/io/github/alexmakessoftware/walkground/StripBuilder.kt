@@ -17,7 +17,7 @@ class BuiltStrip(val strip: Int, val detail: Detail, val mesh: Mesh, val animal:
 
 /**
  * Builds strips on a thread of its own, one at a time, reusing one mesh. It never says when a strip is ready:
- * [buildIfFree] and [takeStripOrNull] are designed to be polled, such as once a frame. Every function must be called
+ * [buildIfFree] and [takeStrip] are designed to be polled, such as once a frame. Every function must be called
  * from the same thread, and none of them waits.
  */
 class StripBuilder(private val world: World) {
@@ -48,7 +48,7 @@ class StripBuilder(private val world: World) {
     }
 
     /** Hands a strip over once. Null when none is ready. */
-    fun takeStripOrNull(): BuiltStrip? {
+    fun takeStrip(): BuiltStrip? {
         // Clearing it when there's none could lose a strip that's finished at that moment.
         val taken = builtStrip ?: return null
         builtStrip = null

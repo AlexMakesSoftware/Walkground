@@ -63,7 +63,7 @@ class StripBuilderTest {
     private fun waitForStrip(from: StripBuilder = builder): BuiltStrip {
         val deadline = System.currentTimeMillis() + LONGEST_WAIT_MILLIS
         while (System.currentTimeMillis() < deadline) {
-            from.takeStripOrNull()?.let { return it }
+            from.takeStrip()?.let { return it }
             Thread.sleep(1)
         }
         throw AssertionError("No strip was finished in time")
@@ -80,14 +80,14 @@ class StripBuilderTest {
 
     @Test
     fun `has nothing finished before it is asked`() {
-        assertNull(builder.takeStripOrNull())
+        assertNull(builder.takeStrip())
     }
 
     @Test
     fun `builds the same triangles as buildStrip, and hands them over once`() {
         builder.buildIfFree(3, Detail.MEDIUM)
         assertBuilt(3, waitForStrip())
-        assertNull(builder.takeStripOrNull())
+        assertNull(builder.takeStrip())
     }
 
     @Test
@@ -110,7 +110,7 @@ class StripBuilderTest {
         builder.buildIfFree(6, Detail.MEDIUM)
         Thread.sleep(LONG_ENOUGH_TO_BUILD_MILLIS)
         assertBuilt(3, built)
-        assertNull(builder.takeStripOrNull())
+        assertNull(builder.takeStrip())
     }
 
     @Test
