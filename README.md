@@ -37,3 +37,7 @@ Run `./phone.sh` without a command to see what else it does, such as taking scre
 - `world`: what's in the world and how it behaves. It can't use OpenGL or Android.
 - `app`: turning that into triangles, drawing them, and everything to do with Android.
 - [`docs/adr`](docs/adr/): the main decisions, and why.
+
+## How it was made
+
+Built with [Claude Code](https://claude.com/claude-code), working from a written spec and designs agreed ticket by ticket. Core logic developed test-first (TDD), manually reviewed (after an automated review), and often reworked as a result. The look and movement were judged by hand on a real phone. Using the [Matt Pocock skills](https://github.com/mattpocock/skills) for software development.
