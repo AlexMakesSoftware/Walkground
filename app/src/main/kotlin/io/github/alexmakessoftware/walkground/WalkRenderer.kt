@@ -111,19 +111,21 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
             speedChangesOnHills = chosen.speedChangesOnHills,
             realisticMovement = chosen.realisticMovement,
         )
-        recycleBuffersOfDroppedStrips()
-        uploadStripIfReady()
-        scene.nearestMissingStrip?.let { stripBuilder.buildIfFree(it, scene.levelOfDetail) }
+        if (scene.isMissingStrips) {
+            freeUnusedBuffers()
+            collectFinishedStrip()
+            requestNextStrip()
+        }
         drawScene()
     }
 
     override fun finish() = stripBuilder.finish()
 
-    private fun recycleBuffersOfDroppedStrips() {
+    private fun freeUnusedBuffers() {
         for (strip in strips.keys - scene.strips) strips.remove(strip)?.let(spareBuffers::add)
     }
 
-    private fun uploadStripIfReady() {
+    private fun collectFinishedStrip() {
         val built = stripBuilder.takeStripOrNull() ?: return
         if (scene.isWaitingForStrip(built.strip, built.detail)) {
             val buffer = spareBuffers.removeFirstOrNull() ?: MeshBuffer()
@@ -132,6 +134,10 @@ class WalkRenderer(private val world: World, settings: WalkSettings, animalsIgno
             scene.addFinishedStrip(built.strip, built.animal)
         }
         stripBuilder.release()
+    }
+
+    private fun requestNextStrip() {
+        scene.nearestMissingStrip?.let { stripBuilder.buildIfFree(it, scene.levelOfDetail) }
     }
 
     /** Goes from near to far, so that hidden parts aren't coloured only to be covered up. */

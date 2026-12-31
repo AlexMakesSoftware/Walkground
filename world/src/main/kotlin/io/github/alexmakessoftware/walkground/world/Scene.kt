@@ -45,9 +45,13 @@ class Scene(
     val nearestMissingStrip: Int?
         get() = stripQueue.nearestMissing(metresFromStart)
 
+    /** True when any strip that should exist isn't held. */
+    val isMissingStrips: Boolean
+        get() = nearestMissingStrip != null
+
     /** No strip is missing, and the haze has cleared. */
     val canHoldStill: Boolean
-        get() = nearestMissingStrip == null && hazeLeft == 0.0
+        get() = !isMissingStrips && hazeLeft == 0.0
 
     fun tick(elapsedSeconds: Double, levelSpeed: Double, speedChangesOnHills: Boolean, realisticMovement: Boolean) {
         if (!isWalking) return
@@ -73,7 +77,7 @@ class Scene(
     fun addFinishedStrip(strip: Int, animal: Animal?) {
         stripQueue.add(strip)
         animal?.let { animals.put(strip, it) }
-        if (nearestMissingStrip == null) isWalking = true
+        if (!isMissingStrips) isWalking = true
     }
 
     /** Drops every strip and animal. The walker stays put, with only sky showing until all the strips are ready. */
