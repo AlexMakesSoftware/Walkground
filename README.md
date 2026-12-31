@@ -18,10 +18,21 @@ REPLACE-WITH-THE-RELEASE-KEY-FINGERPRINT
 
 - **Android will ask you to allow the install.** It asks you to let your browser, or whichever app you opened the file with, install apps.
 - **Google may offer to scan it.** Android may say it doesn't recognise the app and offer to send it to Google. Walkground works the same either way.
-- **Updates don't come by themselves.** Walkground has no internet access, so it can't check for them. Download the newer APK and open it, which keeps your settings. Or let [Obtainium](https://github.com/ImranR98/Obtainium), an app that watches GitHub releases, tell you about them: give it this repository's address.
+- **Updates don't come by themselves.** Walkground has no internet access, so it can't check for them. Download the newer APK and open it, which keeps your settings. Or [use Obtainium](#install-with-obtainium), which tells you about them.
 - **From 2027, there may be an extra step.** You may need to turn on "Allow apps from unverified developers" in Developer options. You only do this once, but it includes a 24-hour wait. When asked how long to allow them for, choose indefinitely, or updates will fail.
 
 The extra step is there because we won't register with Google, which wants the developer's legal name and address. See [ADR 4](docs/adr/0004-publish-without-registering-with-google.md). Why we sign releases ourselves is in [ADR 8](docs/adr/0008-sign-releases-and-offer-them-on-github.md).
+
+### Install with Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) is a free app that installs other apps from places like GitHub, and tells you when there's a new version.
+
+1. Install Obtainium, from [F-Droid](https://f-droid.org/packages/dev.imranr.obtainium.fdroid/) or its own [releases page](https://github.com/ImranR98/Obtainium/releases).
+2. Open it and go to **Add app**.
+3. Under **App source URL**, paste `https://github.com/AlexMakesSoftware/Walkground`, and tap **Add**.
+4. On Walkground's page in Obtainium, tap **Install**. If Android asks, allow Obtainium to install apps.
+
+When there's a new version, tap **Update** on the same page. If you've already installed Walkground from the releases page, you can still add it to Obtainium without uninstalling it.
 
 ## Build
 
